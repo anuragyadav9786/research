@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 
-import { listFunds } from "@/lib/api";
 import { plainCategory } from "@/lib/plainCategory";
 import type { FundSummary } from "@/types/fund";
 
@@ -23,8 +22,10 @@ export function HomeSearch() {
     if (term.length < MIN_LETTERS) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      listFunds({ search: term, limit: 6 })
-        .then((r) => {
+      fetch(`/search-suggestions?q=${encodeURIComponent(term)}`)
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Suggestions unavailable");
+          const r: { items: FundSummary[] } = await response.json();
           if (!cancelled) setResults({ query: term, funds: r.items });
         })
         .catch(() => {
