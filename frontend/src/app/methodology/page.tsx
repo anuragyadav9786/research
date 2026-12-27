@@ -73,9 +73,7 @@ export default function MethodologyPage() {
           <p>
             Where a fund has a stated benchmark index (e.g. Nifty 50 TRI, Nifty Midcap 150 TRI), all benchmark
             comparisons on that fund&rsquo;s page — returns, drawdown, beta, alpha, capture ratios — are computed
-            from that fund&rsquo;s own actual linked benchmark series, not a generic stand-in index. The one
-            exception is the homepage, where a single representative index fund is used so several different
-            funds can be shown against one consistent reference point.
+            from that fund&rsquo;s own actual linked benchmark series, not a generic stand-in index.
           </p>
         </Section>
 
