@@ -10,7 +10,6 @@ from datetime import date
 import pytest
 
 import data_pipeline.orchestration.benchmark_catalogue_sync as sync_module
-from app.api.funds import _substituted_official_benchmark
 from app.core.database import SessionLocal
 from app.models.reference import Benchmark, Scheme
 from data_pipeline.orchestration.benchmark_catalogue_sync import (
@@ -111,10 +110,8 @@ def test_sync_is_idempotent_no_duplicate_benchmark_rows(db, restore_scheme_state
     assert count == 1
 
 
-def test_sync_overrides_bse_benchmark_with_confirmed_nifty_equivalent(db, restore_scheme_state, monkeypatch):
-    """Explicit user-approved override (no confirmed BSE TRI data source
-    yet): a BSE-branded benchmark in _BSE_TO_NIFTY_OVERRIDE is assigned as
-    its Nifty equivalent instead, not left BSE-branded."""
+def test_sync_stores_a_bse_benchmark_exactly_as_disclosed(db, restore_scheme_state, monkeypatch):
+    name = "BSE 100 TRI (Catalogue Sync Test)"
     monkeypatch.setattr(
         sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
     )
@@ -122,47 +119,17 @@ def test_sync_overrides_bse_benchmark_with_confirmed_nifty_equivalent(db, restor
         sync_module,
         "fetch_scheme_performance",
         lambda investment_type, sub_category_id, report_date: [
-            SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark="BSE 100 TRI"),
+            SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark=name),
         ],
     )
 
     result = run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
 
-    assert result.schemes_matched == 1
-    assert result.distinct_benchmarks_assigned == {"Nifty 100 TRI": "NSE"}
-
+    assert result.distinct_benchmarks_assigned == {name: "BSE"}
     scheme = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).first()
     db.refresh(scheme)
-    benchmark = db.get(Benchmark, scheme.benchmark_id)
-    assert benchmark.name == "Nifty 100 TRI"
-    assert benchmark.provider == "NSE"
-
-
-def test_sync_leaves_unconfirmed_bse_benchmark_unmatched(db, restore_scheme_state, monkeypatch):
-    """A BSE-branded benchmark NOT in the override table is reported as
-    unmatched, never guessed at or assigned a BSE-only Benchmark row."""
-    monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
-    )
-    monkeypatch.setattr(
-        sync_module,
-        "fetch_scheme_performance",
-        lambda investment_type, sub_category_id, report_date: [
-            SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark="S&P BSE Sensex TRI"),
-        ],
-    )
-
-    scheme = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).first()
-    benchmark_id_before = scheme.benchmark_id
-
-    result = run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
-
-    assert result.schemes_matched == 0
-    assert result.benchmarks_created == 0
-    assert any("S&P BSE Sensex TRI" in reason for reason in result.schemes_unmatched)
-
-    db.refresh(scheme)
-    assert scheme.benchmark_id == benchmark_id_before
+    assert scheme.benchmark.name == name
+    assert scheme.benchmark.benchmark_type == "TRI"
 
 
 def test_sync_falls_back_to_an_earlier_report_date_when_todays_has_no_data(db, restore_scheme_state, monkeypatch):
@@ -273,36 +240,3 @@ def test_sync_reassigns_benchmark_if_amfi_disclosed_one_changes(db, restore_sche
 def test_total_return_index_spelling_is_typed_as_tri():
     assert _benchmark_type_for("NIFTY 500 Multicap 50:25:25 Total Return Index") == "TRI"
     assert _benchmark_type_for("Nifty Conglomerate 50 Index") == "PRICE"
-
-
-def test_sync_keeps_official_name_and_page_reports_bse_substitution(db, restore_scheme_state, monkeypatch):
-    scheme = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).first()
-    had_nifty_100 = db.query(Benchmark).filter(Benchmark.name == "Nifty 100 TRI").count() > 0
-    original_benchmark_id, original_official = scheme.benchmark_id, scheme.official_benchmark_name
-    monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
-    )
-    monkeypatch.setattr(
-        sync_module,
-        "fetch_scheme_performance",
-        lambda investment_type, sub_category_id, report_date: [
-            SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark="BSE 100 TRI"),
-        ],
-    )
-
-    try:
-        run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
-        db.refresh(scheme)
-
-        assert scheme.benchmark.name == "Nifty 100 TRI"
-        assert scheme.official_benchmark_name == "BSE 100 TRI"
-        assert _substituted_official_benchmark(scheme) == "BSE 100 TRI"
-
-        scheme.official_benchmark_name = "Nifty 100 TRI"
-        assert _substituted_official_benchmark(scheme) is None
-    finally:
-        scheme.benchmark_id, scheme.official_benchmark_name = original_benchmark_id, original_official
-        db.commit()
-        if not had_nifty_100:
-            db.query(Benchmark).filter(Benchmark.name == "Nifty 100 TRI").delete()
-            db.commit()

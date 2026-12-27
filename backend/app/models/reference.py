@@ -83,8 +83,8 @@ class Scheme(Base):
     benchmark_id: Mapped[int | None] = mapped_column(ForeignKey("benchmarks.id"))
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False)  # e.g. Large Cap, Mid Cap, Debt...
-    # The benchmark exactly as the AMC discloses it (via AMFI). Can differ
-    # from `benchmark`, e.g. a BSE index we compare using its Nifty peer.
+    # Unused since benchmarks are stored exactly as disclosed. Kept so that
+    # rolling back to an earlier version stays safe.
     official_benchmark_name: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
