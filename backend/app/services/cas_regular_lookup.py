@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.models.reference import AMC, FundFamily, Scheme, SchemeVariant
 from app.repositories import fund_repository
 from data_pipeline.normalization.scheme_identity import parse_option, parse_plan
+from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
 from data_pipeline.sources.amfi.client import NavFetchError, fetch_navall
 from data_pipeline.sources.amfi.parser import RawNavRecord, parse_navall
 from data_pipeline.sources.mfapi.client import MfApiFetchError, fetch_scheme_history
@@ -52,10 +53,10 @@ def resolve_isins(db: Session, isins: set[str]) -> dict[str, ResolvedHolding]:
         .filter(SchemeVariant.isin.in_(isins), SchemeVariant.plan == "direct", SchemeVariant.option == "growth")
         .all()
     )
-    resolved = {
-        variant.isin: ResolvedHolding(scheme, "direct", fund_repository.get_nav_series(db, variant.id))
-        for variant, scheme in rows
-    }
+    resolved = {}
+    for variant, scheme in rows:
+        ensure_nav_history(db, variant)  # first request for a fund loads and keeps its history
+        resolved[variant.isin] = ResolvedHolding(scheme, "direct", fund_repository.get_nav_series(db, variant.id))
 
     missing = isins - resolved.keys()
     if missing:

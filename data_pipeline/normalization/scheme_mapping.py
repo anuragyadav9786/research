@@ -8,6 +8,10 @@ confidently parsed (see scheme_identity.py) rather than guessing at it.
 Onboarding runs before this mapping step (in nav_ingestion.py), so a
 scheme onboarded from today's file can still match today's NAV row.
 
+NAVs are stored only for funds someone has asked for (those with history
+loaded, see lazy_nav_backfill.py); the rest are left out of both lists, so
+the database grows with use rather than with the size of the market.
+
 Records that remain unmatched here — mostly ones onboarding itself
 skipped, since a schemevariant that doesn't exist can't be matched by
 definition — are reported as "unmapped" in the ingestion log, visible,
@@ -52,6 +56,8 @@ def map_to_scheme_variants(db: Session, records: list[ValidatedNavRecord]) -> Ma
         if variant is None and rec.isin_div_reinvestment:
             variant = by_isin.get(rec.isin_div_reinvestment)
 
+        if variant is not None and variant.nav_history_backfilled_at is None:
+            continue  # nobody has asked for this fund yet, so its NAVs are not stored
         if variant is not None:
             matched.append(MappedNavRecord(scheme_variant_id=variant.id, record=rec))
         else:

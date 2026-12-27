@@ -23,7 +23,7 @@ Live site: https://frontend-ebon-nu-37.vercel.app
 | File | What it does |
 | --- | --- |
 | `ci.yml` | Tests every push and pull request |
-| `daily-nav-ingestion.yml` | Loads new NAVs every morning |
+| `daily-nav-ingestion.yml` | Adds the latest NAV each morning for funds someone has viewed |
 | `keep-alive.yml` | Keeps the free Render server awake |
 
 ## Run it locally
