@@ -6,6 +6,9 @@ name: Backend Keep-Alive
 # to the health endpoint keeps the service warm so nobody sees that delay.
 # This is purely a keep-alive — /api/health does a lightweight DB
 # connectivity check and nothing else, no meaningful load added.
+#
+# It doubles as an uptime check: an error response fails the run (after two
+# retries, so a brief restart does not), instead of passing silently.
 
 on:
   workflow_dispatch: {}
@@ -24,6 +27,6 @@ jobs:
         # the one case this ping exists to handle. This still comfortably
         # fits inside the 10-minute schedule interval.
         run: |
-          curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" \
+          curl -sS --fail --retry 2 --retry-delay 30 -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" \
             --max-time 90 \
             "https://thinkfin-backend.onrender.com/api/health"
