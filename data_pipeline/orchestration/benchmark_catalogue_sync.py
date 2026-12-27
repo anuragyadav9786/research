@@ -38,6 +38,7 @@ this is never silently wrong again.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -115,7 +116,8 @@ def _provider_for(benchmark_name: str) -> str | None:
 
 
 def _benchmark_type_for(benchmark_name: str) -> str:
-    return "TRI" if "tri" in benchmark_name.casefold() else "PRICE"
+    # AMCs write it both ways: "... TRI" and "... Total Return Index".
+    return "TRI" if re.search(r"\btri\b|total returns?\b", benchmark_name, re.IGNORECASE) else "PRICE"
 
 
 @dataclass
@@ -179,6 +181,10 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
             if scheme is None:
                 result.schemes_unmatched.append(row.scheme_name)
                 continue
+
+            # What the fund itself discloses, kept even when the index we
+            # compare against differs, so the fund page can say so.
+            scheme.official_benchmark_name = row.benchmark
 
             # Apply the explicit, user-approved BSE->Nifty override (see
             # _BSE_TO_NIFTY_OVERRIDE above) before matching/creating the

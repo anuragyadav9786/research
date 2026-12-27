@@ -177,3 +177,19 @@ def test_served_benchmark_type_is_fixed_to_tri():
     # nseindia.com endpoint this replaced, which served both price and TRI
     # variants depending on the symbol queried.
     assert NSEProvider.served_benchmark_type == "TRI"
+
+
+def test_multicap_long_name_is_queried_by_index_name(monkeypatch):
+    def handler(request):
+        cinfo = json.loads(request.content)["cinfo"]
+        # Only the second spelling is recognised: the first returns empty.
+        return httpx.Response(200, json=REAL_SAMPLE_RESPONSE if "Nifty 500 Multicap" in cinfo else [])
+
+    calls = _patch_client(monkeypatch, handler)
+    points = NSEProvider().fetch_range(
+        "NIFTY 500 Multicap 50:25:25 Total Return Index", date(2026, 10, 16), date(2026, 10, 19)
+    )
+
+    assert len(points) == 2
+    assert len(calls) == 2
+    assert all("Total Return" not in json.loads(c.content)["cinfo"] for c in calls)

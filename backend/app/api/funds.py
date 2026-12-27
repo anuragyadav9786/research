@@ -98,9 +98,17 @@ def _fund_summary(scheme: Scheme) -> FundSummary:
     )
 
 
+def _substituted_official_benchmark(scheme: Scheme) -> str | None:
+    official = scheme.official_benchmark_name
+    if scheme.benchmark is None or not official or not official.casefold().startswith(("bse", "s&p bse")):
+        return None
+    return None if official == scheme.benchmark.name else official
+
+
 def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
     return FundDetail(
         **_fund_summary(scheme).model_dump(),
+        official_benchmark_name=_substituted_official_benchmark(scheme),
         variants=[_variant_summary(db, v) for v in scheme.variants if v.plan == "direct" and v.option == "growth"],
     )
 

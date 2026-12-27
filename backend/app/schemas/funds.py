@@ -54,6 +54,9 @@ class CategoryGroupsResponse(BaseModel):
 
 
 class FundDetail(FundSummary):
+    # Set only when we compare against a different index than the one the
+    # fund officially discloses (today: BSE shown as its Nifty peer).
+    official_benchmark_name: str | None = None
     variants: list[VariantSummary]
 
 
