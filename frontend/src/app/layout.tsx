@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ThinkFin — Mutual Fund Decision Intelligence",
-  description: "ThinkFin research platform",
+  title: "ThinkFin — Free mutual fund research",
+  description: "Search any mutual fund and see how it has done, in plain words.",
 };
 
 export default function RootLayout({

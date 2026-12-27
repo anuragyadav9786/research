@@ -3,7 +3,7 @@
 // "Scheme" vs "Schemes"), matched via /research's category filter (a
 // case-insensitive substring match, not exact — see fund_repository.py) so
 // a single fixed label like "Large Cap" still works across every AMC's own
-// wording. Shared between the homepage and the command bar's category
+// wording. Used by the command bar's category
 // shortcut.
 export const FUND_CATEGORIES = ["Large Cap", "Flexi Cap", "Mid Cap", "Small Cap", "Debt"];
 
@@ -21,7 +21,7 @@ export interface Persona {
   href?: string;
 }
 
-// The homepage's 4 persona quick-start cards. Each is a real, honest
+// The persona filters behind /research?persona=. Each is a real, honest
 // entry point built on what this platform can actually verify today:
 // AMFI's own equity/debt category taxonomy (asset class is a legitimate
 // first-order risk lens — debt/hybrid carries materially less NAV
