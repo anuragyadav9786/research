@@ -113,7 +113,12 @@ def run_precompute(db: Session) -> PrecomputeResult:
         result = PrecomputeResult(run_id=run.id)
         all_rows: list[dict] = []
 
-        variants = db.query(SchemeVariant).options(joinedload(SchemeVariant.scheme)).all()
+        variants = (
+            db.query(SchemeVariant)
+            .options(joinedload(SchemeVariant.scheme))
+            .filter(SchemeVariant.plan == "direct", SchemeVariant.option == "growth")
+            .all()
+        )
         for variant in variants:
             nav = fund_repository.get_nav_series(db, variant.id)
             if nav.empty:

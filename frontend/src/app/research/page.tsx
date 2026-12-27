@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
-import { ApiError, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
+import { ApiError, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { PERSONAS } from "@/lib/constants";
 
 export const metadata = { title: "Research — ThinkFin" };
@@ -15,16 +15,39 @@ export default async function ResearchPage({
   searchParams: Promise<{
     search?: string;
     category?: string;
+    group?: string;
+    sub?: string;
     amc?: string;
     page?: string;
     persona?: string;
     discover?: string;
   }>;
 }) {
-  const { search, category, amc, page: pageParam, persona: personaId, discover } = await searchParams;
+  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
 
   const { filters: discoveryFilters } = await getDiscoveryFilters().catch(() => ({ filters: [] }));
+
+  const { groups } = await getCategories().catch(() => ({ groups: [] }));
+  const activeGroup = groups.find((g) => g.group === group);
+
+  function categoryUrl(nextGroup?: string, nextSub?: string) {
+    const qs = new URLSearchParams();
+    if (search) qs.set("search", search);
+    if (amc) qs.set("amc", amc);
+    if (nextGroup) qs.set("group", nextGroup);
+    if (nextSub) qs.set("sub", nextSub);
+    const query = qs.toString();
+    return query ? `/research?${query}` : "/research";
+  }
+
+  function chipClass(active: boolean) {
+    return `rounded-full border px-3 py-1.5 text-xs transition-colors ${
+      active
+        ? "border-indigo-700 bg-indigo-900/40 text-indigo-200"
+        : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-100"
+    }`;
+  }
 
   // Discover mode is a separate view from the search/category/amc listing
   // below — its results (DiscoverFundsResponse) carry a different shape
@@ -43,6 +66,8 @@ export default async function ResearchPage({
     : await listFunds({
         search,
         category,
+        group,
+        sub_category: sub,
         amc,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
@@ -57,6 +82,8 @@ export default async function ResearchPage({
     const qs = new URLSearchParams();
     if (search) qs.set("search", search);
     if (category) qs.set("category", category);
+    if (group) qs.set("group", group);
+    if (sub) qs.set("sub", sub);
     if (amc) qs.set("amc", amc);
     if (persona) qs.set("persona", persona.id);
     if (targetPage > 1) qs.set("page", String(targetPage));
@@ -170,7 +197,7 @@ export default async function ResearchPage({
               >
                 Search
               </button>
-              {(search || category || amc) && (
+              {(search || category || group || amc) && (
                 <Link
                   href="/research"
                   className="rounded-md border border-slate-800 px-4 py-2 text-sm text-slate-400 hover:text-slate-100"
@@ -178,7 +205,37 @@ export default async function ResearchPage({
                   Clear
                 </Link>
               )}
+              {group && <input type="hidden" name="group" value={group} />}
+              {sub && <input type="hidden" name="sub" value={sub} />}
             </form>
+
+            {groups.length > 0 && (
+              <nav aria-label="Fund categories" className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <Link href={categoryUrl()} className={chipClass(!group && !category)}>
+                    All funds
+                  </Link>
+                  {groups.map((g) => (
+                    <Link key={g.group} href={categoryUrl(g.group)} className={chipClass(g.group === group)}>
+                      {g.group} <span className="text-slate-500">{g.count}</span>
+                    </Link>
+                  ))}
+                </div>
+                {activeGroup && (
+                  <div className="flex flex-wrap gap-2">
+                    {activeGroup.sub_categories.map((c) => (
+                      <Link
+                        key={c.name}
+                        href={categoryUrl(activeGroup.group, c.name === sub ? undefined : c.name)}
+                        className={chipClass(c.name === sub)}
+                      >
+                        {c.name} <span className="text-slate-500">{c.count}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </nav>
+            )}
 
             {funds.length === 0 ? (
               <p className="text-slate-500 text-sm py-8">No funds match this search.</p>

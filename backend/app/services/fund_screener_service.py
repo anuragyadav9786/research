@@ -38,6 +38,7 @@ def get_fund_screener(db: Session, sort_by: str, sort_dir: str, limit: int) -> d
         .join(Scheme, Scheme.id == SchemeVariant.scheme_id)
         .join(FundFamily, FundFamily.id == Scheme.fund_family_id)
         .join(AMC, AMC.id == FundFamily.amc_id)
+        .where(SchemeVariant.plan == "direct", SchemeVariant.option == "growth")
     ).all()
 
     as_of_date = None

@@ -15,6 +15,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.reference import AMC, FundFamily, Scheme, Sector, Security
+from app.repositories.fund_repository import HAS_DIRECT_GROWTH
 from app.models.timeseries import PortfolioHolding, PortfolioSnapshot
 
 SEARCH_RESULT_LIMIT = 20
@@ -76,7 +77,7 @@ def get_holders(db: Session, security_id: int) -> list[HolderRow]:
         .join(Scheme, PortfolioSnapshot.scheme_id == Scheme.id)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
         .join(AMC, FundFamily.amc_id == AMC.id)
-        .filter(PortfolioHolding.security_id == security_id)
+        .filter(PortfolioHolding.security_id == security_id, HAS_DIRECT_GROWTH)
         .order_by(PortfolioHolding.weight_pct.desc())
         .all()
     )

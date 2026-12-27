@@ -48,7 +48,7 @@ import {
   volatilityContextSentence,
 } from "@/lib/metricInterpretation";
 import { buildResearchSummary } from "@/lib/researchSummary";
-import type { DrawdownResponse, NavHistoryResponse, Option, Plan, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
+import type { DrawdownResponse, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
 import type { MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { StressTestResponse } from "@/types/stressTest";
 
@@ -68,15 +68,13 @@ export default async function FundDetailPage({
   searchParams,
 }: {
   params: Promise<{ fundId: string }>;
-  searchParams: Promise<{ plan?: string; option?: string; window?: string }>;
+  searchParams: Promise<{ window?: string }>;
 }) {
   const { fundId: fundIdParam } = await params;
   const fundId = Number(fundIdParam);
   if (!Number.isInteger(fundId)) notFound();
 
   const sp = await searchParams;
-  const plan: Plan = sp.plan === "regular" ? "regular" : "direct";
-  const option: Option = sp.option === "idcw" ? "idcw" : "growth";
   const windowYears = ROLLING_WINDOW_OPTIONS.includes(Number(sp.window)) ? Number(sp.window) : 3;
 
   let fund;
@@ -87,16 +85,14 @@ export default async function FundDetailPage({
     throw err;
   }
 
-  // Portfolio and category-benchmark are both variant-independent
-  // (holdings, and this fund's own category/benchmark, don't change with
-  // plan/option), so they're fetched separately and still render even if
-  // the requested plan/option combination doesn't exist.
+  // Portfolio and category-benchmark are scheme-level (holdings, category and
+  // benchmark), so they're fetched separately and still render even if the
+  // NAV-based figures below can't be loaded.
   const [portfolio, categoryBenchmark] = await Promise.all([
     getFundPortfolio(fundId),
     getFundCategoryBenchmark(fundId).catch(() => null),
   ]);
 
-  const variantParams = { plan, option };
   let returns: ReturnsResponse | null = null;
   let risk: RiskResponse | null = null;
   let rolling: RollingReturnsResponse | null = null;
@@ -115,42 +111,35 @@ export default async function FundDetailPage({
     // start that same fetch before any has committed the "done" flag.
     // Awaiting one first means it's already committed by the time the
     // rest run, so they see it and skip straight to a fast local read.
-    navHistory = await getFundNavHistory(fundId, variantParams);
+    navHistory = await getFundNavHistory(fundId);
 
     // getFundIntelligence bundles returns + risk + rolling(3y) + drawdown
     // into one backend call instead of four separate ones. It only
     // computes the 3-year rolling case, so a non-default window still
     // needs its own request — done in the same Promise.all as the two
     // endpoints /intelligence doesn't cover at all.
-    const intelligence = await getFundIntelligence(fundId, variantParams);
+    const intelligence = await getFundIntelligence(fundId);
     returns = intelligence.returns;
     risk = intelligence.risk;
     drawdown = intelligence.drawdown;
 
     [rolling, marketRegimes, stressTest] = await Promise.all([
-      windowYears === 3 ? Promise.resolve(intelligence.rolling_3y) : getFundRollingReturns(fundId, { ...variantParams, window_years: windowYears }),
-      getFundMarketRegimes(fundId, variantParams),
-      getFundStressTest(fundId, variantParams),
+      windowYears === 3 ? Promise.resolve(intelligence.rolling_3y) : getFundRollingReturns(fundId, { window_years: windowYears }),
+      getFundMarketRegimes(fundId),
+      getFundStressTest(fundId),
     ]);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      variantError = `This fund has no ${plan}/${option} variant.`;
+      variantError = "This fund has no Direct Plan, Growth option.";
     } else {
       throw err;
     }
   }
 
-  const currentVariant = fund.variants.find((v) => v.plan === plan && v.option === option);
-  const availablePlans = new Set(fund.variants.map((v) => v.plan));
-  const availableOptions = new Set(fund.variants.filter((v) => v.plan === plan).map((v) => v.option));
+  const currentVariant = fund.variants.find((v) => v.plan === "direct" && v.option === "growth");
 
-  function urlFor(overrides: { plan?: Plan; option?: Option; window?: number }) {
-    const qs = new URLSearchParams({
-      plan: overrides.plan ?? plan,
-      option: overrides.option ?? option,
-      window: String(overrides.window ?? windowYears),
-    });
-    return `/research/${fundId}?${qs.toString()}`;
+  function urlFor(overrides: { window: number }) {
+    return `/research/${fundId}?window=${overrides.window}`;
   }
 
   return (
@@ -182,41 +171,9 @@ export default async function FundDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex rounded-md border border-slate-800 overflow-hidden text-sm">
-            {(["direct", "regular"] as Plan[]).map((p) => (
-              <Link
-                key={p}
-                href={urlFor({ plan: p })}
-                aria-disabled={!availablePlans.has(p)}
-                className={`px-3 py-1.5 capitalize ${FOCUS_RING} ${
-                  p === plan
-                    ? "bg-indigo-900/60 text-indigo-200"
-                    : availablePlans.has(p)
-                      ? "hover:bg-slate-900 text-slate-300"
-                      : "text-slate-700 pointer-events-none"
-                }`}
-              >
-                {p}
-              </Link>
-            ))}
-          </div>
-          <div className="flex rounded-md border border-slate-800 overflow-hidden text-sm">
-            {(["growth", "idcw"] as Option[]).map((o) => (
-              <Link
-                key={o}
-                href={urlFor({ option: o })}
-                className={`px-3 py-1.5 uppercase ${FOCUS_RING} ${
-                  o === option
-                    ? "bg-indigo-900/60 text-indigo-200"
-                    : availableOptions.has(o)
-                      ? "hover:bg-slate-900 text-slate-300"
-                      : "text-slate-700 pointer-events-none"
-                }`}
-              >
-                {o}
-              </Link>
-            ))}
-          </div>
+          <span className="rounded-md border border-slate-800 px-3 py-1.5 text-sm text-slate-400">
+            Direct Plan · Growth
+          </span>
           {currentVariant?.latest_nav != null && (
             <div className="text-sm text-slate-400">
               Latest NAV: <span className="text-slate-100 font-medium">{formatNav(currentVariant.latest_nav)}</span>{" "}
@@ -230,11 +187,7 @@ export default async function FundDetailPage({
 
         {variantError ? (
           <div className="rounded-lg border border-amber-900 bg-amber-950/40 p-6 text-sm text-amber-200">
-            {variantError} Try{" "}
-            <Link href={`/research/${fundId}`} className={`underline rounded-sm ${FOCUS_RING}`}>
-              the direct/growth variant
-            </Link>
-            .
+            {variantError}
           </div>
         ) : (
           <>
@@ -244,7 +197,7 @@ export default async function FundDetailPage({
                 Point-to-point figures — each depends on the exact day measured. See Rolling Returns below for how
                 consistent this fund&rsquo;s outcomes actually were.
               </p>
-              <UnifiedReturnCards fundId={fund.id} plan={plan} option={option} returns={returns!} />
+              <UnifiedReturnCards fundId={fund.id} returns={returns!} />
 
               <div className="mt-3">
                 <Disclosure label="What does this mean?">
@@ -547,7 +500,7 @@ export default async function FundDetailPage({
                   </p>
                 )}
                 <div className="pt-4 border-t border-slate-900">
-                  <RollingReturnBarChart fundId={fundId} plan={plan} option={option} />
+                  <RollingReturnBarChart fundId={fundId} />
                 </div>
               </div>
             </section>
@@ -657,7 +610,7 @@ export default async function FundDetailPage({
 
             <section>
               <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">ThinkFin AI Summary</h2>
-              <AiSummaryPanel fundId={fundId} plan={plan} option={option} />
+              <AiSummaryPanel fundId={fundId} />
             </section>
           </>
         )}

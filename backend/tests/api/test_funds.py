@@ -103,7 +103,7 @@ def test_get_fund_detail_includes_both_variants(seeded_fund_id):
     body = response.json()
     assert body["scheme_name"] == "Northbridge Bluechip Equity Fund"
     plans = {v["plan"] for v in body["variants"]}
-    assert plans == {"direct", "regular"}
+    assert plans == {"direct"}
     for variant in body["variants"]:
         assert variant["latest_nav"] is not None
         assert variant["latest_nav_date"] is not None
@@ -400,14 +400,21 @@ def test_unknown_fund_returns_404():
     assert response.status_code == 404
 
 
-def test_unknown_variant_returns_404(seeded_fund_id):
-    response = client.get(f"/api/funds/{seeded_fund_id}/returns", params={"option": "idcw"})
-    assert response.status_code == 404
+def test_old_plan_and_option_params_are_ignored(seeded_fund_id):
+    plain = client.get(f"/api/funds/{seeded_fund_id}/returns")
+    old = client.get(f"/api/funds/{seeded_fund_id}/returns", params={"plan": "regular", "option": "idcw"})
+    assert old.status_code == 200
+    assert old.json() == plain.json()
 
 
-def test_invalid_plan_query_param_returns_422(seeded_fund_id):
-    response = client.get(f"/api/funds/{seeded_fund_id}/returns", params={"plan": "not-a-real-plan"})
-    assert response.status_code == 422
+def test_categories_are_grouped_and_filter_the_list():
+    groups = {g["group"]: g for g in client.get("/api/funds/categories").json()["groups"]}
+    large = next(c for c in groups["Equity"]["sub_categories"] if c["name"] == "Large Cap")
+
+    listed = client.get("/api/funds", params={"group": "Equity", "sub_category": "Large Cap", "limit": 2000}).json()
+    assert len(listed["items"]) == large["count"] >= 1
+    count = client.get("/api/funds/count", params={"group": "Equity"}).json()["count"]
+    assert count == groups["Equity"]["count"]
 
 
 def test_get_discovery_filters_lists_named_filters():

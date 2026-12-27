@@ -21,6 +21,7 @@ class CASMatchedHolding(BaseModel):
     fund_id: int
     scheme_name: str = Field(..., description="This platform's own name for the matched scheme")
     isin: str
+    plan: str = Field("direct", description="'direct' or 'regular', the plan the statement holds")
     market_value: float = Field(..., description="Market value as stated in the CAS, as of its generation date")
     weight_pct: float = Field(..., description="market_value as a % of the total across every matched holding")
 
@@ -118,6 +119,7 @@ class CASSchemeOverview(BaseModel):
     fund_id: int
     scheme_name: str
     isin: str
+    plan: str = Field("direct", description="'direct' or 'regular', the plan the statement holds")
     invested_amount: float = Field(..., description="Real external money paid in (Purchase + SIP only, never switch-in)")
     realized_gain: float = Field(..., description="Gain/loss already locked in by past redemptions/switch-outs")
     remaining_units: float

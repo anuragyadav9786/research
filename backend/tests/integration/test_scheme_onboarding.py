@@ -53,11 +53,13 @@ def test_onboards_amc_family_scheme_and_variants(db):
 
         assert result.amcs_created == 1
         assert result.fund_families_created == 1
-        assert result.schemes_created == 1  # both Direct/Regular rows share one base scheme
-        assert result.variants_created == 2
-        assert len(result.skipped) == 1
-        assert result.skipped[0].reason == "could not determine plan from ''"
-        assert result.skipped[0].scheme_code == "ONB700003"
+        assert result.schemes_created == 1  # only the Direct row is stored
+        assert result.variants_created == 1
+        assert {(k.scheme_code, k.reason) for k in result.skipped} >= {
+            ("ONB700003", "could not determine plan from ''"),
+        }
+        assert "regular_plan_not_tracked" in {k.reason for k in result.skipped}
+        assert len(result.skipped) == 2
 
         amc = db.query(AMC).filter(AMC.name == TEST_AMC_NAME).one()
         family = db.query(FundFamily).filter(FundFamily.amc_id == amc.id).one()
@@ -68,9 +70,9 @@ def test_onboards_amc_family_scheme_and_variants(db):
         assert scheme.category == "Equity Scheme - Large Cap Fund"
 
         variants = db.query(SchemeVariant).filter(SchemeVariant.scheme_id == scheme.id).all()
-        assert {v.plan for v in variants} == {"direct", "regular"}
+        assert {v.plan for v in variants} == {"direct"}
         assert {v.option for v in variants} == {"growth"}
-        assert {v.amfi_code for v in variants} == {"ONB700001", "ONB700002"}
+        assert {v.amfi_code for v in variants} == {"ONB700001"}
     finally:
         _cleanup(db)
 
@@ -103,7 +105,7 @@ def test_rerunning_onboarding_is_idempotent(db):
         first = onboard_schemes(db, raw_records)
         second = onboard_schemes(db, raw_records)
 
-        assert first.variants_created == 2
+        assert first.variants_created == 1
         assert second.variants_created == 0  # already onboarded — matched by amfi_code, not recreated
 
         variant_count = (
@@ -111,6 +113,6 @@ def test_rerunning_onboarding_is_idempotent(db):
             .filter(SchemeVariant.amfi_code.in_(["ONB700001", "ONB700002"]))
             .count()
         )
-        assert variant_count == 2  # no duplicates from the second run
+        assert variant_count == 1  # no duplicates from the second run
     finally:
         _cleanup(db)

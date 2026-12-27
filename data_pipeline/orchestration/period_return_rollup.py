@@ -11,7 +11,7 @@ discards the snapshots once done. Nothing beyond the computed return
 itself is persisted, so storage is bounded at
 (eligible scheme count x 6 periods) regardless of how long this runs.
 
-Eligible scope: Regular Plan + Growth option, AND Scheme.benchmark_id set
+Eligible scope: Direct Plan + Growth option, AND Scheme.benchmark_id set
 (see _eligible_variants). benchmark_id is only ever set by
 benchmark_catalogue_sync.py, itself driven by AMFI's own real Equity
 (investmentTypeList id=1) classification — so this is a real-data-backed
@@ -98,7 +98,7 @@ def _months_before(d: date, months: int) -> date:
 
 
 def _eligible_variants(db: Session) -> dict[str, int]:
-    """{amfi_code: scheme_variant_id} for Regular Plan + Growth option
+    """{amfi_code: scheme_variant_id} for Direct Plan + Growth option
     scheme_variants whose Scheme has a real, AMFI-confirmed benchmark_id
     (set only by benchmark_catalogue_sync.py, itself driven by AMFI's own
     Equity classification) — the fund screener's scope."""
@@ -106,7 +106,7 @@ def _eligible_variants(db: Session) -> dict[str, int]:
         select(SchemeVariant.amfi_code, SchemeVariant.id)
         .join(Scheme, Scheme.id == SchemeVariant.scheme_id)
         .where(
-            SchemeVariant.plan == "regular",
+            SchemeVariant.plan == "direct",
             SchemeVariant.option == "growth",
             SchemeVariant.amfi_code.is_not(None),
             Scheme.benchmark_id.is_not(None),

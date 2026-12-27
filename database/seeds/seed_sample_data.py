@@ -262,11 +262,7 @@ def seed(db) -> None:
         FundManagerHistory(scheme_id=scheme_debt.id, manager_id=mgr_c.id, start_date=date(2017, 9, 1), end_date=None),
     ])
 
-    # --- Scheme variants (direct/regular x growth) + synthetic NAV ---
-    # Direct plans carry a small, permanent expense-ratio edge over regular
-    # plans (lower TER -> higher NAV growth over time) — this is a realistic
-    # *mechanism*, not a copied real-world number; the edge size is an
-    # illustrative assumption, not sourced from any factsheet.
+    # --- Scheme variants (Direct Plan, Growth only) + synthetic NAV ---
     scheme_configs = [
         (scheme_bluechip, "BLC", 100.0, 0.12, 0.15),
         (scheme_flexicap, "FLX", 50.0, 0.13, 0.17),
@@ -276,10 +272,11 @@ def seed(db) -> None:
     variants_by_scheme: dict[int, dict[str, SchemeVariant]] = {}
     code_counter = 1
     for scheme, code_prefix, start_nav, drift, vol in scheme_configs:
-        regular_path = simulate_gbm_series(rng, n_days, start_nav, drift - 0.012, vol)
+        # Unused, but drawn so the direct series stay the same as before.
+        simulate_gbm_series(rng, n_days, start_nav, drift - 0.012, vol)
         direct_path = simulate_gbm_series(rng, n_days, start_nav, drift - 0.004, vol)
         variants_by_scheme[scheme.id] = {}
-        for plan, path in (("regular", regular_path), ("direct", direct_path)):
+        for plan, path in (("direct", direct_path),):
             variant = SchemeVariant(
                 scheme_id=scheme.id,
                 plan=plan,

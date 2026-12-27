@@ -6,8 +6,6 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { ApiError, getFundRollingReturnSeries } from "@/lib/api";
 import { formatDate, formatPct } from "@/lib/format";
 import type {
-  Option,
-  Plan,
   RollingReturnPoint,
   RollingReturnSeriesResponse,
   RollingSeriesLookback,
@@ -67,7 +65,7 @@ function RollingReturnTooltip({
   );
 }
 
-export function RollingReturnBarChart({ fundId, plan, option }: { fundId: number; plan: Plan; option: Option }) {
+export function RollingReturnBarChart({ fundId }: { fundId: number }) {
   const [window, setWindow] = useState<RollingSeriesWindow>("3m");
   const [lookback, setLookback] = useState<RollingSeriesLookback>("1y");
   const [data, setData] = useState<RollingReturnSeriesResponse | null>(null);
@@ -76,7 +74,7 @@ export function RollingReturnBarChart({ fundId, plan, option }: { fundId: number
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    getFundRollingReturnSeries(fundId, { plan, option, window, lookback })
+    getFundRollingReturnSeries(fundId, { window, lookback })
       .then((result) => {
         if (!cancelled) setData(result);
       })
@@ -87,7 +85,7 @@ export function RollingReturnBarChart({ fundId, plan, option }: { fundId: number
     return () => {
       cancelled = true;
     };
-  }, [fundId, plan, option, window, lookback]);
+  }, [fundId, window, lookback]);
 
   const selectClass =
     "rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-300 focus:outline-none focus:border-slate-600";

@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from app.core.database import SessionLocal
-from app.models.reference import AMC, FundFamily, Scheme
+from app.models.reference import AMC, FundFamily, Scheme, SchemeVariant
 from app.models.timeseries import DataSource, PortfolioSnapshot
 from app.repositories import amc_repository
 
@@ -35,6 +35,8 @@ def amc_with_schemes(db):
     scheme_without_holdings = Scheme(fund_family_id=family.id, name="Test Fund B", category="Debt")
     db.add_all([scheme_with_holdings, scheme_without_holdings])
     db.flush()
+    db.add_all([SchemeVariant(scheme_id=s.id, plan="direct", option="growth") for s in (scheme_with_holdings, scheme_without_holdings)])
+    db.flush()
 
     source = DataSource(name="AMC Repository Test Source", url="https://example.com", source_type="amc")
     db.add(source)
@@ -48,6 +50,7 @@ def amc_with_schemes(db):
     db.rollback()
     db.query(PortfolioSnapshot).filter(PortfolioSnapshot.scheme_id == scheme_with_holdings.id).delete()
     db.query(DataSource).filter(DataSource.id == source.id).delete()
+    db.query(SchemeVariant).filter(SchemeVariant.scheme_id.in_([scheme_with_holdings.id, scheme_without_holdings.id])).delete()
     db.query(Scheme).filter(Scheme.fund_family_id == family.id).delete()
     db.query(FundFamily).filter(FundFamily.id == family.id).delete()
     db.query(AMC).filter(AMC.id == amc.id).delete()

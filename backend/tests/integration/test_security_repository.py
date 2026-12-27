@@ -12,7 +12,7 @@ from datetime import date
 import pytest
 
 from app.core.database import SessionLocal
-from app.models.reference import AMC, FundFamily, Scheme, Security
+from app.models.reference import AMC, FundFamily, Scheme, SchemeVariant, Security
 from app.models.timeseries import DataSource, PortfolioHolding, PortfolioSnapshot
 from app.repositories import security_repository
 
@@ -49,6 +49,8 @@ def shared_security_across_two_amcs(db):
     scheme_b = Scheme(fund_family_id=family_b.id, name="Test Fund (AMC B)", category="Equity")
     db.add_all([scheme_a, scheme_b])
     db.flush()
+    db.add_all([SchemeVariant(scheme_id=s.id, plan="direct", option="growth") for s in (scheme_a, scheme_b)])
+    db.flush()
 
     snapshot_a = PortfolioSnapshot(scheme_id=scheme_a.id, as_of_date=date(2026, 9, 30), source_id=source.id)
     snapshot_b = PortfolioSnapshot(scheme_id=scheme_b.id, as_of_date=date(2026, 9, 30), source_id=source.id)
@@ -68,6 +70,7 @@ def shared_security_across_two_amcs(db):
     db.rollback()
     db.query(PortfolioHolding).filter(PortfolioHolding.security_id == security.id).delete()
     db.query(PortfolioSnapshot).filter(PortfolioSnapshot.id.in_([snapshot_a.id, snapshot_b.id])).delete()
+    db.query(SchemeVariant).filter(SchemeVariant.scheme_id.in_([scheme_a.id, scheme_b.id])).delete()
     db.query(Scheme).filter(Scheme.id.in_([scheme_a.id, scheme_b.id])).delete()
     db.query(FundFamily).filter(FundFamily.id.in_([family_a.id, family_b.id])).delete()
     db.query(AMC).filter(AMC.id.in_([amc_a.id, amc_b.id])).delete()

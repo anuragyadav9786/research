@@ -56,3 +56,15 @@ def _pin_risk_free_rate(monkeypatch):
     lazy_risk_free_rate_module._reset_in_process_cache_for_tests()
     yield
     lazy_risk_free_rate_module._reset_in_process_cache_for_tests()
+
+
+@pytest.fixture(autouse=True)
+def no_amfi_lookup_for_statements(monkeypatch):
+    """Reading a statement must not reach the real AMFI file from a test."""
+    from app.services import cas_regular_lookup
+
+    def offline(**_):
+        raise cas_regular_lookup.NavFetchError("offline in tests")
+
+    monkeypatch.setattr(cas_regular_lookup, "fetch_navall", offline)
+

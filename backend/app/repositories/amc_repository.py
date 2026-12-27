@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.reference import AMC, FundFamily, Scheme
 from app.models.timeseries import PortfolioSnapshot
+from app.repositories.fund_repository import HAS_DIRECT_GROWTH
 
 
 @dataclass
@@ -46,6 +47,7 @@ def list_amcs(db: Session) -> list[AmcSummaryRow]:
         db.query(AMC.id, func.count(Scheme.id))
         .join(FundFamily, FundFamily.amc_id == AMC.id)
         .join(Scheme, Scheme.fund_family_id == FundFamily.id)
+        .filter(HAS_DIRECT_GROWTH)
         .group_by(AMC.id)
         .all()
     )
@@ -54,6 +56,7 @@ def list_amcs(db: Session) -> list[AmcSummaryRow]:
         .join(FundFamily, FundFamily.amc_id == AMC.id)
         .join(Scheme, Scheme.fund_family_id == FundFamily.id)
         .join(PortfolioSnapshot, PortfolioSnapshot.scheme_id == Scheme.id)
+        .filter(HAS_DIRECT_GROWTH)
         .group_by(AMC.id)
         .all()
     )
@@ -78,7 +81,7 @@ def list_schemes_for_amc(db: Session, amc_id: int) -> list[AmcSchemeRow]:
     schemes = (
         db.query(Scheme)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
-        .filter(FundFamily.amc_id == amc_id)
+        .filter(FundFamily.amc_id == amc_id, HAS_DIRECT_GROWTH)
         .options(joinedload(Scheme.fund_family), joinedload(Scheme.benchmark))
         .order_by(Scheme.name)
         .all()

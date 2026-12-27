@@ -242,7 +242,10 @@ export function CasUploadPanel({
             <ul className="text-sm text-slate-300 space-y-1">
               {result.matched_holdings.map((h) => (
                 <li key={h.isin} className="flex justify-between max-w-md">
-                  <span>{h.scheme_name}</span>
+                  <span>
+                    {h.scheme_name}
+                    {h.plan === "regular" && <span className="ml-2 text-xs text-slate-500">Regular Plan</span>}
+                  </span>
                   <span className="font-mono tabular-nums">{formatRupees(h.market_value)}</span>
                 </li>
               ))}

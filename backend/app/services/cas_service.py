@@ -1,16 +1,16 @@
 """Matches parsed CAS holdings (data_pipeline/normalization/cas_parser.py)
 against this platform's own fund catalog, by ISIN — the same identifier
-the CAS itself states, and already a unique column on SchemeVariant, so
-this is a direct lookup, never a fuzzy name match. A holding whose ISIN
-isn't in our database is reported as unmatched, not dropped silently or
+the CAS itself states, never a fuzzy name match (Regular Plan ISINs are
+looked up in AMFI's file, see cas_regular_lookup.py). A holding whose ISIN
+can't be found is reported as unmatched, not dropped silently or
 substituted with a guess.
 """
 from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.models.reference import Scheme, SchemeVariant
 from app.services.cas_portfolio_service import build_cas_overview
+from app.services.cas_regular_lookup import resolve_isins
 from data_pipeline.normalization.cas_parser import parse_cas_text, statement_end_date
 
 
@@ -22,20 +22,11 @@ def build_cas_parse_response(db: Session, text: str) -> dict:
     matched: list[dict] = []
     unmatched: list[dict] = []
 
-    isins = [h.isin for h in holdings]
-    variants_by_isin: dict[str, SchemeVariant] = {}
-    if isins:
-        rows = (
-            db.query(SchemeVariant, Scheme)
-            .join(Scheme, SchemeVariant.scheme_id == Scheme.id)
-            .filter(SchemeVariant.isin.in_(isins))
-            .all()
-        )
-        for variant, scheme in rows:
-            variants_by_isin[variant.isin] = (variant, scheme)
+    # One lookup shared by both views, so a regular plan is fetched once.
+    resolved = resolve_isins(db, {h.isin for h in holdings} | {t.isin for t in parsed.transactions})
 
     for holding in holdings:
-        found = variants_by_isin.get(holding.isin)
+        found = resolved.get(holding.isin)
         if found is None:
             unmatched.append(
                 {
@@ -46,12 +37,12 @@ def build_cas_parse_response(db: Session, text: str) -> dict:
                 }
             )
             continue
-        _variant, scheme = found
         matched.append(
             {
-                "fund_id": scheme.id,
-                "scheme_name": scheme.name,
+                "fund_id": found.scheme.id,
+                "scheme_name": found.scheme.name,
                 "isin": holding.isin,
+                "plan": found.plan,
                 "market_value": holding.market_value,
             }
         )
@@ -68,5 +59,5 @@ def build_cas_parse_response(db: Session, text: str) -> dict:
         "unmatched_holdings": unmatched,
         "total_market_value": total_market_value,
         "matched_market_value": round(matched_market_value, 2),
-        "overview": build_cas_overview(db, parsed.transactions),
+        "overview": build_cas_overview(db, parsed.transactions, resolved),
     }

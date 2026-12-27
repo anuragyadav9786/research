@@ -74,7 +74,8 @@ from analytics.portfolio_valuation import (
 from analytics.returns import returns_series, simple_return_for_window
 from analytics.risk import annualized_volatility
 from analytics.xirr import xirr
-from app.models.reference import Benchmark, MarketRegime, Scheme, SchemeVariant
+from app.services.cas_regular_lookup import ResolvedHolding, resolve_isins
+from app.models.reference import Benchmark, MarketRegime, Scheme
 from app.repositories import fund_repository, market_regime_repository, portfolio_repository
 from app.schemas.market_regime import METHODOLOGY_NOTE as MARKET_REGIME_METHODOLOGY_NOTE
 from app.services import cas_insights_service, portfolio_analysis_service
@@ -122,20 +123,15 @@ _TRANSACTION_TYPE_DISPLAY_ORDER = [
 ]
 
 
-def build_cas_overview(db: Session, transactions: list[CASTransaction]) -> dict:
+def build_cas_overview(
+    db: Session, transactions: list[CASTransaction], resolved: dict[str, ResolvedHolding] | None = None
+) -> dict:
     by_isin: dict[str, list[CASTransaction]] = {}
     for t in transactions:
         by_isin.setdefault(t.isin, []).append(t)
 
-    variants_by_isin: dict[str, tuple[SchemeVariant, Scheme]] = {}
-    if by_isin:
-        rows = (
-            db.query(SchemeVariant, Scheme)
-            .join(Scheme, SchemeVariant.scheme_id == Scheme.id)
-            .filter(SchemeVariant.isin.in_(by_isin.keys()))
-            .all()
-        )
-        variants_by_isin = {variant.isin: (variant, scheme) for variant, scheme in rows}
+    if resolved is None:
+        resolved = resolve_isins(db, set(by_isin))
 
     per_scheme: list[dict] = []
     unmatched: list[dict] = []
@@ -182,17 +178,17 @@ def build_cas_overview(db: Session, transactions: list[CASTransaction]) -> dict:
     total_unrealized_gain = 0.0
 
     for isin, txns in by_isin.items():
-        found = variants_by_isin.get(isin)
-        if found is None:
+        found = resolved.get(isin)
+        if found is None or found.price_unavailable:
             unmatched.append({"isin": isin, "scheme_name": txns[0].scheme_name or isin})
             continue
 
-        variant, scheme = found
+        scheme = found.scheme
         matched_transactions.extend(txns)
         cost_basis = apply_fifo([(t.transaction_date, t.units, t.amount) for t in txns])
         realized_holding_days.extend(c.holding_period_days for c in cost_basis.consumptions)
 
-        nav_series = fund_repository.get_nav_series(db, variant.id)
+        nav_series = found.nav
         latest_nav = float(nav_series.iloc[-1]) if not nav_series.empty else None
         latest_nav_date = nav_series.index[-1].date() if not nav_series.empty else None
         current_value = cost_basis.remaining_units * latest_nav if latest_nav is not None else None
@@ -257,6 +253,7 @@ def build_cas_overview(db: Session, transactions: list[CASTransaction]) -> dict:
                 "fund_id": scheme.id,
                 "scheme_name": scheme.name,
                 "isin": isin,
+                "plan": found.plan,
                 "invested_amount": round(scheme_invested, 2),
                 "realized_gain": round(cost_basis.realized_gain, 2),
                 "remaining_units": round(cost_basis.remaining_units, 4),

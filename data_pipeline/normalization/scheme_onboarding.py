@@ -112,6 +112,13 @@ def _classify(raw_records: list[RawNavRecord], known_amfi_codes: set[str], known
             )
             continue
 
+        if plan != "direct":
+            # Direct Plan only: this platform serves retail direct
+            # investors. A statement holding a Regular Plan is priced on
+            # demand (app/services/cas_regular_lookup.py), never stored.
+            result.skipped.append(SkippedScheme(rec.scheme_code, rec.scheme_name, "regular_plan_not_tracked"))
+            continue
+
         option = parse_option(rec.option_raw)
         if option is None:
             result.skipped.append(
