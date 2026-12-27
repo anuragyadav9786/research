@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
-/* "Institutional Terminal" tokens — a deliberate dark, Bloomberg/Refinitiv-
-   grade palette distinct from the marketing site's light brand theme (the
-   previous --tf-* block here). Only three surface levels (canvas + two
-   elevated tiers) plus opacity-based borders, so they're defined as plain
-   CSS custom properties and referenced via Tailwind arbitrary-value
-   utilities (bg-[var(--surface-1)]) rather than remapped onto Tailwind's
-   named color scale — unlike the light theme's slate/indigo remap, these
-   values don't correspond to existing Tailwind names.
-   Functional colors (emerald/rose for returns/drawdowns, blue-600 for the
-   interactive accent) are Tailwind's own defaults — used directly as
-   utility classes, no token needed. Radius tokens carry over unchanged
-   from the light theme (the brand's rounder corners, not part of what's
-   changing here). */
+/* Light theme: warm white page, dark ink, teal for actions, blue for gains
+   and burnt orange for falls (easier to tell apart than green and red).
+
+   The pages were first built dark, with Tailwind's colour names (text-white,
+   text-slate-400, text-emerald-400 ...). Those names are remapped below so the
+   whole site follows from this file: "white" is the ink colour, the slate
+   scale runs light-to-dark in reverse, emerald reads as blue, rose as orange,
+   and blue/indigo as teal. */
 :root {
-  --canvas: #0a0d12;
-  --surface-1: #121721;
-  --surface-2: #161d2b;
-  --border-subtle: rgb(255 255 255 / 0.08);
-  --border-hover: rgb(255 255 255 / 0.18);
+  --canvas: #faf8f4;
+  --surface-1: #ffffff;
+  --surface-2: #f3f0e9;
+  --border-subtle: rgb(28 43 51 / 0.11);
+  --border-hover: rgb(28 43 51 / 0.28);
+  --chart-fund: #0f6e6a;
+  --chart-muted: #5f707a;
+  --chart-grid: #e5e0d4;
+  --gain: #1d6fb8;
+  --fall: #b45309;
 
   --tf-radius-xs: 10px;
   --tf-radius-sm: 12px;
@@ -29,17 +29,85 @@
   --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --background: var(--canvas);
-  --foreground: #f4f6f8;
+  --foreground: #1c2b33;
 }
 
 @theme {
+  --color-white: #1c2b33;
+  --color-slate-50: #0f1a20;
+  --color-slate-100: #1c2b33;
+  --color-slate-200: #2b3c46;
+  --color-slate-300: #3d505b;
+  --color-slate-400: #52636d;
+  --color-slate-500: #5a6a74;
+  --color-slate-600: #64747d;
+  --color-slate-700: #c9c2b4;
+  --color-slate-800: #e5e0d4;
+  --color-slate-900: #efebe2;
+  --color-slate-950: #f7f4ee;
+  --color-emerald-50: #0b3d68;
+  --color-emerald-100: #0f4a7c;
+  --color-emerald-200: #134f85;
+  --color-emerald-300: #155a96;
+  --color-emerald-400: #1d6fb8;
+  --color-emerald-500: #1d6fb8;
+  --color-emerald-600: #1d6fb8;
+  --color-emerald-700: #155a96;
+  --color-emerald-800: #9cc4e8;
+  --color-emerald-900: #cfe3f5;
+  --color-emerald-950: #e6f1fb;
+  --color-rose-50: #5f2c05;
+  --color-rose-100: #743606;
+  --color-rose-200: #8a3f07;
+  --color-rose-300: #9a4708;
+  --color-rose-400: #b45309;
+  --color-rose-500: #b45309;
+  --color-rose-600: #b45309;
+  --color-rose-700: #9a4708;
+  --color-rose-800: #f3c6a0;
+  --color-rose-900: #fbe3cf;
+  --color-rose-950: #fdf1e7;
+  --color-amber-50: #4d3305;
+  --color-amber-100: #5f3f06;
+  --color-amber-200: #6e4a08;
+  --color-amber-300: #7a520a;
+  --color-amber-400: #92600a;
+  --color-amber-500: #d99a2b;
+  --color-amber-600: #a86f10;
+  --color-amber-700: #92600a;
+  --color-amber-800: #f5d892;
+  --color-amber-900: #fbe7bc;
+  --color-amber-950: #fdf5e0;
+  --color-indigo-50: #063230;
+  --color-indigo-100: #08403e;
+  --color-indigo-200: #0a4f4c;
+  --color-indigo-300: #0c5c59;
+  --color-indigo-400: #0f6e6a;
+  --color-indigo-500: #0f6e6a;
+  --color-indigo-600: #0f6e6a;
+  --color-indigo-700: #0a4f4c;
+  --color-indigo-800: #a9d6d1;
+  --color-indigo-900: #d3eae7;
+  --color-indigo-950: #e9f5f3;
+  --color-blue-50: #063230;
+  --color-blue-100: #08403e;
+  --color-blue-200: #0a4f4c;
+  --color-blue-300: #0c5c59;
+  --color-blue-400: #0f6e6a;
+  --color-blue-500: #0f6e6a;
+  --color-blue-600: #0f6e6a;
+  --color-blue-700: #0a4f4c;
+  --color-blue-800: #a9d6d1;
+  --color-blue-900: #d3eae7;
+  --color-blue-950: #e9f5f3;
+
   --radius: var(--tf-radius-xs);
   --radius-sm: var(--tf-radius-sm);
   --radius-md: var(--tf-radius-btn);
   --radius-lg: var(--tf-radius-lg);
 
-  --font-sans: var(--font-inter);
-  --font-serif: var(--font-source-serif);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
 }
 

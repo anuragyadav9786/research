@@ -31,7 +31,7 @@ export function AiSummaryPanel({ fundId }: { fundId: number }) {
       <button
         onClick={handleGenerate}
         disabled={loading}
-        className="text-sm rounded-md border border-slate-700 bg-slate-800 px-4 py-2 hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+        className="text-sm rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 font-medium text-[#ffffff] hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
       >
         {loading ? "Generating…" : "Generate AI Summary"}
       </button>

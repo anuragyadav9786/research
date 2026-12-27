@@ -27,7 +27,7 @@ function rebaseTo100(points: NavPoint[]): Map<string, { rebased: number; raw: nu
 
 /** Custom tooltip, styled entirely with inline styles rather than Recharts'
  * contentStyle/labelStyle (which only cover the default label wrapper and
- * render illegibly on this dark theme — see RollingReturnBarChart.tsx's
+ * render illegibly on this theme — see RollingReturnBarChart.tsx's
  * equivalent fix). Shows only the real underlying figure (the fund's
  * actual NAV in rupees; the benchmark's actual index level) — the chart
  * itself stays rebased-to-100 so the two lines are visually comparable
@@ -51,23 +51,23 @@ function NavChartTooltip({
   return (
     <div
       style={{
-        background: "#0f172a",
-        border: "1px solid #334155",
+        background: "var(--surface-1)",
+        border: "1px solid var(--border-hover)",
         borderRadius: 6,
         padding: "8px 10px",
         fontSize: 12,
       }}
     >
-      <div style={{ color: "#e2e8f0", fontWeight: 600, marginBottom: 6, whiteSpace: "nowrap" }}>
+      <div style={{ color: "var(--foreground)", fontWeight: 600, marginBottom: 6, whiteSpace: "nowrap" }}>
         {formatDate(point.date)}
       </div>
       {point.fundNav !== undefined && (
-        <div style={{ color: "#818cf8" }}>
+        <div style={{ color: "var(--chart-fund)" }}>
           {fundLabel}: {formatNav(point.fundNav)}
         </div>
       )}
       {benchmarkLabel && point.benchmarkIndex !== undefined && (
-        <div style={{ color: "#94a3b8" }}>
+        <div style={{ color: "var(--chart-muted)" }}>
           {benchmarkLabel}: {point.benchmarkIndex.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
         </div>
       )}
@@ -114,22 +114,22 @@ export function NavChart({
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="date" tick={{ fill: "#94a3b8", fontSize: 11 }} minTickGap={50} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+            <XAxis dataKey="date" tick={{ fill: "var(--chart-muted)", fontSize: 11 }} minTickGap={50} />
             <YAxis
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
+              tick={{ fill: "var(--chart-muted)", fontSize: 11 }}
               width={44}
               domain={[(min: number) => Math.floor(min * 0.97), (max: number) => Math.ceil(max * 1.03)]}
             />
             <Tooltip content={<NavChartTooltip fundLabel={fundLabel} benchmarkLabel={benchmarkLabel} />} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line type="monotone" dataKey="fund" name={fundLabel} stroke="#818cf8" dot={false} strokeWidth={1.5} connectNulls />
+            <Line type="monotone" dataKey="fund" name={fundLabel} stroke="var(--chart-fund)" dot={false} strokeWidth={1.5} connectNulls />
             {benchmarkLabel && (
               <Line
                 type="monotone"
                 dataKey="benchmark"
                 name={benchmarkLabel}
-                stroke="#94a3b8"
+                stroke="var(--chart-muted)"
                 dot={false}
                 strokeWidth={1.5}
                 strokeDasharray="4 3"

@@ -168,7 +168,7 @@ export function OmniSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-2)]/60 px-2.5 py-1.5 sm:px-3 text-sm text-white/60 hover:border-[var(--border-hover)] hover:text-white/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+        className="flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-2)]/60 px-2.5 py-1.5 sm:px-3 text-sm text-white/75 hover:border-[var(--border-hover)] hover:text-white/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
       >
         <Search aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0" />
         {/* Always in the accessible tree (just visually hidden below sm:) so
@@ -179,7 +179,7 @@ export function OmniSearch() {
         <span className="sr-only sm:not-sr-only sm:inline">Search funds…</span>
         <kbd
           aria-hidden="true"
-          className="hidden sm:inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 text-[10px] font-mono text-white/50"
+          className="hidden sm:inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 text-[10px] font-mono text-white/70"
         >
           ⌘K
         </kbd>
@@ -198,7 +198,7 @@ export function OmniSearch() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
-              <Search className="h-4 w-4 text-white/50 flex-shrink-0" />
+              <Search className="h-4 w-4 text-white/70 flex-shrink-0" />
               <input
                 id="omni-search-input"
                 ref={inputRef}
@@ -209,14 +209,14 @@ export function OmniSearch() {
                 }}
                 onKeyDown={onInputKeyDown}
                 placeholder="Search funds, or try &ldquo;PPFAS vs Quant&rdquo;, &ldquo;Flexi Cap&rdquo;…"
-                className="flex-1 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-white/70 focus:outline-none"
               />
-              <kbd className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-white/50">
+              <kbd className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-white/70">
                 Esc
               </kbd>
             </div>
             <div className="max-h-80 overflow-y-auto py-2">
-              {loading && <p className="px-4 py-3 text-sm text-white/50">Searching…</p>}
+              {loading && <p className="px-4 py-3 text-sm text-white/70">Searching…</p>}
 
               {!loading && shortcut?.kind === "compare" && (
                 <button
@@ -227,7 +227,7 @@ export function OmniSearch() {
                   <span className="text-sm font-medium text-white">
                     Compare {shortcut.fundA.scheme_name} vs {shortcut.fundB.scheme_name} →
                   </span>
-                  <span className="text-xs text-white/50">Head-to-head comparison</span>
+                  <span className="text-xs text-white/70">Head-to-head comparison</span>
                 </button>
               )}
 
@@ -238,12 +238,12 @@ export function OmniSearch() {
                   className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left bg-blue-500/10 focus-visible:outline-none focus-visible:bg-blue-500/15"
                 >
                   <span className="text-sm font-medium text-white">Browse {shortcut.category} funds →</span>
-                  <span className="text-xs text-white/50">Category filter</span>
+                  <span className="text-xs text-white/70">Category filter</span>
                 </button>
               )}
 
               {!loading && !shortcut && query.trim().length > 0 && results.length === 0 && (
-                <p className="px-4 py-3 text-sm text-white/50">No funds found for &ldquo;{query}&rdquo;.</p>
+                <p className="px-4 py-3 text-sm text-white/70">No funds found for &ldquo;{query}&rdquo;.</p>
               )}
               {!loading &&
                 !shortcut &&
@@ -258,16 +258,16 @@ export function OmniSearch() {
                     }`}
                   >
                     <span className="text-sm text-white">{fund.scheme_name}</span>
-                    <span className="text-xs text-white/50">
+                    <span className="text-xs text-white/70">
                       {fund.amc_name} · {fund.category}
                     </span>
                   </button>
                 ))}
               {!loading && !shortcut && query.trim().length === 0 && (
-                <p className="px-4 py-3 text-sm text-white/50">Start typing to search funds…</p>
+                <p className="px-4 py-3 text-sm text-white/70">Start typing to search funds…</p>
               )}
             </div>
-            <div className="flex items-center justify-end gap-1 border-t border-[var(--border-subtle)] px-4 py-2 text-[11px] text-white/50">
+            <div className="flex items-center justify-end gap-1 border-t border-[var(--border-subtle)] px-4 py-2 text-[11px] text-white/70">
               <span>Press</span>
               <kbd className="rounded border border-[var(--border-subtle)] px-1 py-0.5 font-mono">Enter ↵</kbd>
               <span>to open</span>

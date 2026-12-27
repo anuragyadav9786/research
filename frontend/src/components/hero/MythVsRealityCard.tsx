@@ -41,26 +41,26 @@ export function MythVsRealityCard({ fund }: { fund: MythVsRealityData }) {
 
   return (
     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6 sm:p-8">
-      <p className="text-xs uppercase tracking-wide text-white/50">{fund.schemeName}</p>
-      <p className="text-xs text-white/50 mt-0.5">{fund.category}</p>
+      <p className="text-xs uppercase tracking-wide text-white/70">{fund.schemeName}</p>
+      <p className="text-xs text-white/70 mt-0.5">{fund.category}</p>
 
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 sm:divide-x sm:divide-[var(--border-subtle)]">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-white/50">What Standard Portals Show</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">What Standard Portals Show</p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white/5 px-4 py-2">
             <span className="font-mono tabular-nums text-2xl font-semibold text-white/90">
               {formatPct(fund.cagr3y, 1)}
             </span>
-            <span className="text-xs text-white/50">p.a. (3Y)</span>
+            <span className="text-xs text-white/70">p.a. (3Y)</span>
           </div>
-          <p className="mt-3 text-sm text-white/50">
+          <p className="mt-3 text-sm text-white/70">
             A single point-to-point snapshot — feels safe and clean, but depends entirely on the exact day you
             measure from.
           </p>
         </div>
 
         <div className="sm:pl-8">
-          <p className="text-xs font-medium uppercase tracking-wide text-white/50">
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">
             What Actually Happened (ThinkFin NAV Reality)
           </p>
 
@@ -97,26 +97,26 @@ export function MythVsRealityCard({ fund }: { fund: MythVsRealityData }) {
 
       {fund.maxDrawdown !== null && (
         <div className="mt-6 rounded-lg border border-[var(--border-subtle)] bg-white/5 p-4 sm:p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-white/50">In Rupee Terms</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">In Rupee Terms</p>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <div className="text-xs text-white/50">Hypothetical Investment</div>
+              <div className="text-xs text-white/70">Hypothetical Investment</div>
               <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
                 {formatLakh(ILLUSTRATIVE_PRINCIPAL)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-white/50">Worst Observed Drawdown</div>
+              <div className="text-xs text-white/70">Worst Observed Drawdown</div>
               <div className="font-mono tabular-nums text-rose-400 font-semibold mt-0.5">
                 {formatPct(fund.maxDrawdown, 1)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-white/50">Approx. Value at Trough</div>
+              <div className="text-xs text-white/70">Approx. Value at Trough</div>
               <div className="font-mono tabular-nums text-rose-400 font-semibold mt-0.5">{formatLakh(troughValue)}</div>
             </div>
             <div>
-              <div className="text-xs text-white/50">Recovery Period</div>
+              <div className="text-xs text-white/70">Recovery Period</div>
               <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
                 {fund.recovered === true && fund.recoveryDurationDays != null
                   ? `${fund.recoveryDurationDays} days`
@@ -126,18 +126,18 @@ export function MythVsRealityCard({ fund }: { fund: MythVsRealityData }) {
               </div>
             </div>
           </div>
-          <p className="mt-3 text-sm text-white/60">
+          <p className="mt-3 text-sm text-white/75">
             A strong long-term return can coexist with significant temporary losses. ThinkFin helps you understand
             the journey, not just the destination.
           </p>
-          <p className="mt-2 text-[11px] text-white/40">
+          <p className="mt-2 text-[11px] text-white/70">
             Illustrative only — assumes a lump-sum investment at the fund&rsquo;s pre-drawdown peak. Not an actual
             investment outcome, projection, or recommendation.
           </p>
         </div>
       )}
 
-      <p className="mt-6 pt-6 border-t border-[var(--border-subtle)] text-sm text-white/50">
+      <p className="mt-6 pt-6 border-t border-[var(--border-subtle)] text-sm text-white/70">
         Point-to-point returns depend entirely on the day you measure. Rolling consistency tells you what holding
         the fund actually felt like.
       </p>

@@ -157,18 +157,18 @@ export default async function Home({
       <main className="px-8 pt-10 pb-12 max-w-5xl mx-auto space-y-16">
         <section className="space-y-6">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium uppercase tracking-wide text-white/50">ThinkFin Decision Intelligence</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-white/70">ThinkFin Decision Intelligence</p>
             <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold leading-tight text-white">
               The return you&rsquo;re shown isn&rsquo;t the return you&rsquo;ll get.
             </h1>
             <p className="mt-3 text-base text-white/80">
               Go beyond returns. Understand how your mutual fund actually behaved.
             </p>
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-white/75">
               ThinkFin is a mutual fund research engine — not a returns calculator. It analyses{" "}
               {ANALYSIS_CAPABILITIES.join(", ")} to show you what an investor actually experienced, not just what the
               fund earned. Press{" "}
-              <kbd className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-white/50">
+              <kbd className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-white/70">
                 ⌘K
               </kbd>{" "}
               to search any fund or run &ldquo;X vs Y&rdquo;.
@@ -197,18 +197,18 @@ export default async function Home({
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-sm uppercase tracking-wide text-white/50">Start Here</h2>
+          <h2 className="text-sm uppercase tracking-wide text-white/70">Start Here</h2>
           <PersonaCards />
         </section>
 
         <section className="space-y-4">
           <div className="flex items-baseline justify-between flex-wrap gap-3">
-            <h2 className="text-sm uppercase tracking-wide text-white/50">Explore Funds</h2>
+            <h2 className="text-sm uppercase tracking-wide text-white/70">Explore Funds</h2>
             <div className="flex rounded-md border border-[var(--border-subtle)] overflow-hidden text-xs">
               <Link
                 href="/?tab=complete"
                 className={`px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
-                  activeTab === "complete" ? "bg-blue-500/15 text-blue-300" : "text-white/50 hover:bg-[var(--surface-2)]"
+                  activeTab === "complete" ? "bg-blue-500/15 text-blue-300" : "text-white/70 hover:bg-[var(--surface-2)]"
                 }`}
               >
                 Most Complete Data
@@ -216,7 +216,7 @@ export default async function Home({
               <Link
                 href="/?tab=all"
                 className={`px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
-                  activeTab === "all" ? "bg-blue-500/15 text-blue-300" : "text-white/50 hover:bg-[var(--surface-2)]"
+                  activeTab === "all" ? "bg-blue-500/15 text-blue-300" : "text-white/70 hover:bg-[var(--surface-2)]"
                 }`}
               >
                 All Funds
@@ -230,14 +230,14 @@ export default async function Home({
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-sm uppercase tracking-wide text-white/50">What You Can Do</h2>
+          <h2 className="text-sm uppercase tracking-wide text-white/70">What You Can Do</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {FEATURES.map((feature) => (
               <Link key={feature.href} href={feature.href} className={`${CARD_LINK_CLASS} p-6 space-y-3`}>
                 <feature.icon className="h-5 w-5 text-blue-500" />
                 <div>
                   <h3 className="text-sm font-semibold text-white">{feature.title}</h3>
-                  <p className="text-sm text-white/50 mt-1">{feature.description}</p>
+                  <p className="text-sm text-white/70 mt-1">{feature.description}</p>
                 </div>
               </Link>
             ))}
@@ -249,17 +249,12 @@ export default async function Home({
 }
 
 const CARD_LINK_CLASS =
-  "rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]";
+  "rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]";
 
-// Same navy-to-blue gradient as the marketing site's "retirement" goal card
-// (anuragyadav9786/new-design's goalVisuals.retirement) — used only for
-// fund cards specifically, not the plain CARD_LINK_CLASS cards elsewhere on
-// this page, so its own text colors are set explicitly (white-based)
-// rather than through the sitewide dark-theme tokens above, which assume
-// a near-black card background rather than this navy gradient.
+// Fund cards lift slightly on hover, unlike the plain link cards on this page.
 const FUND_CARD_CLASS =
-  "rounded-lg border border-white/10 text-white hover:-translate-y-0.5 hover:border-white/20 hover:shadow-lg hover:shadow-black/40 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]";
-const FUND_CARD_GRADIENT = "linear-gradient(160deg, #081b33 0%, #123262 55%, #1d5eff 130%)";
+  "rounded-lg border border-white/10 text-white hover:-translate-y-0.5 hover:border-white/20 hover:shadow-lg hover:shadow-black/10 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]";
+const FUND_CARD_GRADIENT = "var(--surface-1)";
 
 async function CompleteDataGrid({
   fundIds,
@@ -287,7 +282,7 @@ async function CompleteDataGrid({
   const availableIds = fundIds.filter((id) => funds.some((f) => f.id === id));
   if (availableIds.length === 0) {
     return (
-      <p className="text-sm text-white/50 py-6">
+      <p className="text-sm text-white/70 py-6">
         Featured funds are refreshing —{" "}
         <Link href="/research" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
           browse all funds →
@@ -317,8 +312,8 @@ async function CompleteDataGrid({
             </div>
             <div className="flex items-start justify-between pt-2 border-t border-white/10 text-xs">
               <div>
-                <div className="text-white/60">3Y CAGR</div>
-                <div className={`font-mono tabular-nums mt-0.5 ${m?.cagr3y != null ? signColorClass(m.cagr3y) : "text-white/40"}`}>
+                <div className="text-white/75">3Y CAGR</div>
+                <div className={`font-mono tabular-nums mt-0.5 ${m?.cagr3y != null ? signColorClass(m.cagr3y) : "text-white/70"}`}>
                   {m?.cagr3y != null ? `${m.cagr3y.toFixed(1)}%` : "—"}
                 </div>
                 {benchmark && (
@@ -331,7 +326,7 @@ async function CompleteDataGrid({
                 )}
               </div>
               <div className="text-right">
-                <div className="text-white/60">Max Drawdown</div>
+                <div className="text-white/75">Max Drawdown</div>
                 <div className="font-mono tabular-nums text-rose-400 mt-0.5">
                   {m?.maxDrawdown != null ? `${m.maxDrawdown.toFixed(1)}%` : "—"}
                 </div>
@@ -353,7 +348,7 @@ async function CompleteDataGrid({
 }
 
 function AllFundsGrid({ funds }: { funds: FundDetail[] }) {
-  if (funds.length === 0) return <p className="text-sm text-white/50">No funds available yet.</p>;
+  if (funds.length === 0) return <p className="text-sm text-white/70">No funds available yet.</p>;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {funds.map((fund) => {
@@ -372,7 +367,7 @@ function AllFundsGrid({ funds }: { funds: FundDetail[] }) {
               </p>
             </div>
             <div className="flex items-baseline justify-between pt-1 border-t border-white/10">
-              <span className="text-xs text-white/60">Latest NAV</span>
+              <span className="text-xs text-white/75">Latest NAV</span>
               <span className="text-sm font-mono tabular-nums text-white">
                 {variant?.latest_nav != null ? formatNav(variant.latest_nav) : "—"}
               </span>
@@ -423,7 +418,7 @@ async function MythVsRealitySection() {
     return (
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-2)] p-6">
         <h2 className="text-lg font-semibold text-white">Myth vs. Reality</h2>
-        <p className="text-sm text-white/50 mt-2">
+        <p className="text-sm text-white/70 mt-2">
           This comparison is temporarily unavailable while its fund data refreshes.{" "}
           <Link href="/research/compare" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
             Compare any two funds yourself →
