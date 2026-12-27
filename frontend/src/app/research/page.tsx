@@ -2,10 +2,11 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
-import { ApiError, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
+import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { PERSONAS } from "@/lib/constants";
+import { categoryChip, plainCategory, plainGroup } from "@/lib/plainCategory";
 
-export const metadata = { title: "Research — ThinkFin" };
+export const metadata = { title: "Find a fund — ThinkFin" };
 
 const PAGE_SIZE = 50;
 
@@ -42,12 +43,14 @@ export default async function ResearchPage({
   }
 
   function chipClass(active: boolean) {
-    return `rounded-full border px-3 py-1.5 text-xs transition-colors ${
+    return `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
       active
-        ? "border-indigo-700 bg-indigo-900/40 text-indigo-200"
-        : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-100"
+        ? "border-indigo-500 bg-indigo-500 font-semibold text-[#ffffff]"
+        : "border-slate-800 bg-[var(--surface-1)] text-slate-300 hover:border-slate-700"
     }`;
   }
+
+  const plainLabel = (raw: string) => plainCategory(raw)?.label ?? raw;
 
   // Discover mode is a separate view from the search/category/amc listing
   // below — its results (DiscoverFundsResponse) carry a different shape
@@ -73,6 +76,13 @@ export default async function ResearchPage({
         offset: (page - 1) * PAGE_SIZE,
       });
 
+  // The total is a nicety: the list still shows if counting fails.
+  const total = discover
+    ? null
+    : await countFunds({ search, category, group, sub_category: sub, amc })
+        .then((r) => r.count)
+        .catch(() => null);
+
   // Only trusted when it actually matches the category this persona
   // defines — a stray/stale ?persona= param on an otherwise different
   // filter shouldn't label results with the wrong persona's copy.
@@ -95,36 +105,16 @@ export default async function ResearchPage({
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <SiteHeader active="research" />
 
-      <main className="px-8 py-10 max-w-5xl mx-auto space-y-6">
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <div>
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <h1 className="text-2xl font-semibold">Fund Research</h1>
-            <div className="flex items-center gap-4 text-sm whitespace-nowrap">
-              <Link href="/research/amcs" className="text-indigo-400 hover:text-indigo-300">
-                Browse by AMC →
-              </Link>
-              <Link href="/research/securities" className="text-indigo-400 hover:text-indigo-300">
-                Search by Security →
-              </Link>
-              <Link href="/research/screener" className="text-indigo-400 hover:text-indigo-300">
-                Fund Screener →
-              </Link>
-            </div>
-          </div>
+          <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
+          <p className="mt-1 text-slate-400">Search by name, or pick what kind of fund you want.</p>
           {!discover && persona && (
-            <p className="text-indigo-400 text-sm mt-1">
+            <p className="text-indigo-500 text-sm mt-1">
               {persona.label}: {persona.description}
             </p>
           )}
-          {!discover && funds.length > 0 && (
-            <p className="text-slate-400 text-sm mt-1">
-              Showing {funds.length} fund{funds.length === 1 ? "" : "s"}
-              {page > 1 ? ` — page ${page}` : ""}.
-            </p>
-          )}
         </div>
-
-        <ExploreResearchFilters filters={discoveryFilters} activeKey={discover} />
 
         {discover ? (
           <div className="space-y-4">
@@ -156,7 +146,7 @@ export default async function ResearchPage({
                         <div>
                           <div className="font-medium">{item.scheme_name}</div>
                           <div className="text-sm text-slate-500 mt-0.5">
-                            {item.amc_name} · {item.category}
+                            {item.amc_name} · {plainLabel(item.category)}
                           </div>
                         </div>
                         <div className="text-sm text-right">
@@ -176,60 +166,51 @@ export default async function ResearchPage({
           </div>
         ) : (
           <>
-            <form method="get" className="flex flex-wrap gap-3">
+            <form
+              method="get"
+              role="search"
+              className="flex h-14 items-center gap-2 rounded-full border-2 border-indigo-500 bg-[var(--surface-1)] pl-5 pr-1.5 focus-within:ring-4 focus-within:ring-indigo-500/20"
+            >
               <input
-                type="text"
+                type="search"
                 name="search"
                 defaultValue={search ?? ""}
-                placeholder="Search by scheme name…"
-                className="flex-1 min-w-[200px] rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:border-slate-600"
-              />
-              <input
-                type="text"
-                name="amc"
-                defaultValue={amc ?? ""}
-                placeholder="Filter by AMC…"
-                className="min-w-[160px] rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:border-slate-600"
+                aria-label="Search for a fund by name"
+                placeholder="Fund or fund house…"
+                className="min-w-0 flex-1 bg-transparent focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 text-sm font-medium text-[#ffffff] hover:bg-indigo-700"
+                className="h-10 rounded-full bg-indigo-500 px-5 text-sm font-semibold text-[#ffffff] hover:bg-indigo-700"
               >
                 Search
               </button>
-              {(search || category || group || amc) && (
-                <Link
-                  href="/research"
-                  className="rounded-md border border-slate-800 px-4 py-2 text-sm text-slate-400 hover:text-slate-100"
-                >
-                  Clear
-                </Link>
-              )}
+              {amc && <input type="hidden" name="amc" value={amc} />}
               {group && <input type="hidden" name="group" value={group} />}
               {sub && <input type="hidden" name="sub" value={sub} />}
             </form>
 
             {groups.length > 0 && (
-              <nav aria-label="Fund categories" className="space-y-3">
+              <nav aria-label="Kinds of fund" className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   <Link href={categoryUrl()} className={chipClass(!group && !category)}>
-                    All funds
+                    All kinds
                   </Link>
                   {groups.map((g) => (
                     <Link key={g.group} href={categoryUrl(g.group)} className={chipClass(g.group === group)}>
-                      {g.group} <span className="text-slate-500">{g.count}</span>
+                      {plainGroup(g.group)}
                     </Link>
                   ))}
                 </div>
                 {activeGroup && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 rounded-2xl bg-slate-900 p-3">
                     {activeGroup.sub_categories.map((c) => (
                       <Link
                         key={c.name}
                         href={categoryUrl(activeGroup.group, c.name === sub ? undefined : c.name)}
                         className={chipClass(c.name === sub)}
                       >
-                        {c.name} <span className="text-slate-500">{c.count}</span>
+                        {categoryChip(activeGroup.group, c.name)}
                       </Link>
                     ))}
                   </div>
@@ -237,28 +218,42 @@ export default async function ResearchPage({
               </nav>
             )}
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+              <p aria-live="polite">
+                {total !== null && `${total.toLocaleString("en-IN")} fund${total === 1 ? "" : "s"}`}
+                {amc && ` from fund houses matching “${amc}”`}
+                {page > 1 && ` · page ${page}`}
+              </p>
+              {(search || category || group || amc) && (
+                <Link href="/research" className="underline underline-offset-4 hover:text-slate-200">
+                  Clear all
+                </Link>
+              )}
+            </div>
+
             {funds.length === 0 ? (
-              <p className="text-slate-500 text-sm py-8">No funds match this search.</p>
+              <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
+                No fund found. Try fewer words, such as the fund house name.
+              </p>
             ) : (
-              <div className="rounded-lg border border-slate-800 divide-y divide-slate-800">
+              <ul className="space-y-2">
                 {funds.map((fund) => (
-                  <Link
-                    key={fund.id}
-                    href={`/research/${fund.id}`}
-                    className="flex items-center justify-between px-5 py-4 hover:bg-slate-900 transition-colors"
-                  >
-                    <div>
-                      <div className="font-medium">{fund.scheme_name}</div>
-                      <div className="text-sm text-slate-500 mt-0.5">
-                        {fund.amc_name} · {fund.category}
-                      </div>
-                    </div>
-                    <div className="text-sm text-slate-500 text-right">
-                      {fund.benchmark_name && <div>vs {fund.benchmark_name}</div>}
-                    </div>
-                  </Link>
+                  <li key={fund.id}>
+                    <Link
+                      href={`/research/${fund.id}`}
+                      className="block rounded-2xl border border-slate-800 bg-[var(--surface-1)] px-5 py-4 transition-colors hover:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    >
+                      <span className="block font-semibold">{fund.scheme_name}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+                        <span className="rounded-full bg-indigo-900 px-2.5 py-0.5 text-xs font-semibold text-indigo-500">
+                          {plainLabel(fund.category)}
+                        </span>
+                        {fund.amc_name}
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </>
         )}
@@ -285,6 +280,23 @@ export default async function ResearchPage({
             )}
           </div>
         )}
+        <details open={Boolean(discover)} className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-5">
+          <summary className="cursor-pointer font-semibold">More ways to search, for detailed research</summary>
+          <div className="mt-4 space-y-4">
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link href="/research/amcs" className="text-indigo-500 underline underline-offset-4">
+                By fund house
+              </Link>
+              <Link href="/research/securities" className="text-indigo-500 underline underline-offset-4">
+                By a share or bond a fund holds
+              </Link>
+              <Link href="/research/screener" className="text-indigo-500 underline underline-offset-4">
+                Fund screener
+              </Link>
+            </div>
+            <ExploreResearchFilters filters={discoveryFilters} activeKey={discover} />
+          </div>
+        </details>
       </main>
     </div>
   );
