@@ -27,7 +27,7 @@ function rebaseTo100(points: NavPoint[]): Map<string, { rebased: number; raw: nu
 
 /** Custom tooltip, styled entirely with inline styles rather than Recharts'
  * contentStyle/labelStyle (which only cover the default label wrapper and
- * render illegibly on this theme — see RollingReturnBarChart.tsx's
+ * render illegibly on this theme — see MonthlyReturnChart.tsx's
  * equivalent fix). Shows only the real underlying figure (the fund's
  * actual NAV in rupees; the benchmark's actual index level) — the chart
  * itself stays rebased-to-100 so the two lines are visually comparable
