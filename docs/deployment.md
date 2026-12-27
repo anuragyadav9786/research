@@ -8,16 +8,9 @@ throwaway service container scoped to that one job run, not a real
 database:
 
 - **backend job**: spins up `postgres:16`, installs `backend/
-  requirements.txt`, runs `alembic upgrade head`, runs the Phase 2 sample
-  seed (`database/seeds/seed_sample_data.py` — entirely fictional data,
-  see that file's header), then runs the full `pytest` suite (159 tests
-  as of Phase 12).
+  requirements.txt`, runs `alembic upgrade head`, loads the fictional
+  sample data (`database/seeds/seed_sample_data.py`), then runs `pytest`.
 - **frontend job**: `npm ci`, `npm run build`, `npm run lint`.
-
-This exact sequence was manually verified against a genuinely fresh
-Postgres database (not the long-lived dev database used throughout this
-project's build) before being committed, specifically so "should pass in
-CI" wasn't just an assumption.
 
 ## Daily NAV ingestion: `.github/workflows/daily-nav-ingestion.yml`
 
@@ -39,21 +32,6 @@ project ref (`postgres.<project-ref>`, not bare `postgres`) — Supabase's
 copy-pasteable connection string already has this right, so prefer
 copying it whole over hand-editing the direct-connection one.
 
-A manual `workflow_dispatch` run was used to verify this end-to-end
-before enabling the schedule: `alembic upgrade head` applied cleanly
-against the live Supabase database, and `daily_pipeline` fetched real
-AMFI NAV data (downloaded=14361). **That run's `records_accepted` was 0**
-— expected, not a bug: this database currently only holds the fictional
-Phase 2 sample funds (see `database/seeds/seed_sample_data.py`), whose
-scheme codes don't match any real AMFI scheme, so every real record is
-correctly rejected as unmatched by `map_to_scheme_variants`. Nothing here
-will show real ingested data until real fund schemes are loaded.
-
-This also resolved a previously open question: this project's own
-sandboxed dev environment could not reach `amfiindia.com` at all
-(outbound blocked — see `docs/data-sources.md`), but a GitHub-hosted
-runner has ordinary internet access and reached it successfully.
-
 If the `DATABASE_URL` secret is ever removed, the workflow fails
 immediately with a clear `::error::` message naming exactly what's
 missing — never a cryptic connection failure buried in a Python
@@ -74,7 +52,7 @@ Build the factsheet-ingestion pipeline first (mirroring
 `data_pipeline/sources/amfi/`'s structure for a new `sources/amc_factsheets/`
 adapter), then this workflow.
 
-## Backend hosting (not yet chosen)
+## Backend hosting (Render)
 
 The FastAPI backend needs a host reachable from the deployed frontend.
 **Render** (free tier) is the chosen host — `render.yaml` at the repo
@@ -106,7 +84,7 @@ silently surprising.
 
 ## Frontend hosting
 
-Vercel, per the original architecture (`docs/BUILD_PLAN.md`). Deployed —
+Vercel, deployed —
 set the `NEXT_PUBLIC_API_URL` environment variable in the Vercel
 project's settings to the Render backend's public URL from above, then
 redeploy: Next.js inlines `NEXT_PUBLIC_*` variables at build time, so

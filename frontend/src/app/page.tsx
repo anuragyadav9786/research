@@ -36,16 +36,12 @@ import type { FundDetail, VariantSummary } from "@/types/fund";
 
 // A small, fixed-size sample rather than any kind of "top performers"
 // ranking — this platform has no popularity/AUM data to honestly back a
-// "top funds" claim. These three are real funds deliberately backfilled
-// with their full real NAV history (see the backfill_featured_funds
-// workflow step) so this page can show genuine multi-year numbers instead
-// of the "not enough history yet" every other fund still shows — real
-// AMFI ingestion for this platform only started a couple of days ago.
+// "top funds" claim. These three are real funds with long NAV history, so
+// the page can show genuine multi-year numbers.
 const FEATURED_FUND_IDS = [1833, 2236, 2140] as const; // Parag Parikh Flexi Cap, Mirae Asset Large Cap, Quant Small Cap
 
 // The hero's "Myth vs. Reality" anchor is built around one real fund —
-// same one as the hero cards' first entry, deliberately backfilled with
-// full real NAV history (see the backfill_featured_funds workflow step).
+// the same one as the hero cards' first entry.
 const MYTH_VS_REALITY_FUND_ID = FEATURED_FUND_IDS[0];
 
 // A real, currently-onboarded passive index fund, standing in for a

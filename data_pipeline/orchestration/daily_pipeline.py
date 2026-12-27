@@ -4,11 +4,7 @@ Wired to .github/workflows/daily-nav-ingestion.yml, run as:
 
     python -m data_pipeline.orchestration.daily_pipeline
 
-with DATABASE_URL pointing at the same database the backend uses. That
-workflow's schedule trigger is commented out until a real, CI-reachable
-Postgres instance (e.g. Supabase) is provisioned and its DATABASE_URL
-added as a repository secret — see docs/deployment.md. Until then this
-can still be run manually (`workflow_dispatch`) or from a local machine.
+with DATABASE_URL pointing at the same database the backend uses.
 """
 from __future__ import annotations
 

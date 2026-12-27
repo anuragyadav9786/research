@@ -80,10 +80,8 @@ class _UnconfirmedTier1Scraper(BaseScraper):
     """Shared NotImplementedError for an AMC whose real disclosure URL
     pattern has not been individually confirmed yet — the same one-AMC-
     at-a-time investigation PPFAS and Mirae Asset already went through
-    (a read-only debug step that fetches the real page, as this
-    project's own daily-nav-ingestion.yml already does for other AMCs:
-    see its `debug_amc_disclosure_url` / `debug_ppfas_disclosure` steps)
-    is needed before this can return real data instead of raising.
+    (fetch and read the real disclosure page) is needed before this can
+    return real data instead of raising.
     """
 
     disclosure_page_url: str
