@@ -34,6 +34,7 @@ from datetime import date
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from app.core.categories import OTHER, classify_category
 from app.models.reference import Benchmark, Scheme
 from app.repositories import fund_repository
 from app.services import fund_analytics_service
@@ -47,7 +48,13 @@ MAX_CATEGORY_SAMPLE = 100
 
 
 def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_free_rate_annual: float) -> dict:
-    schemes = fund_repository.list_schemes(db, category=category, limit=MAX_CATEGORY_SAMPLE)
+    # Peers across every spelling AMFI uses for this category. "Other" is a
+    # catch-all, so it only compares identical raw strings.
+    group, sub_category = classify_category(category)
+    if group == OTHER or sub_category == "Other":
+        schemes = fund_repository.list_schemes(db, category=category, limit=MAX_CATEGORY_SAMPLE)
+    else:
+        schemes = fund_repository.list_schemes(db, group=group, sub_category=sub_category, limit=MAX_CATEGORY_SAMPLE)
 
     cagr_values: list[float] = []
     drawdown_values: list[float] = []

@@ -3,13 +3,12 @@
 import { useState } from "react";
 
 import { ApiError, getFundAiSummary } from "@/lib/api";
-import type { Option, Plan } from "@/types/fund";
 import type { AISummaryResponse } from "@/types/aiSummary";
 
 /** On-demand, not auto-loaded: an LLM call has a real cost and this
  * project runs on a zero budget (Rule 5) — the user opts in per fund
  * rather than every page view triggering one. */
-export function AiSummaryPanel({ fundId, plan, option }: { fundId: number; plan: Plan; option: Option }) {
+export function AiSummaryPanel({ fundId }: { fundId: number }) {
   const [result, setResult] = useState<AISummaryResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +17,7 @@ export function AiSummaryPanel({ fundId, plan, option }: { fundId: number; plan:
     setLoading(true);
     setError(null);
     try {
-      const data = await getFundAiSummary(fundId, { plan, option });
+      const data = await getFundAiSummary(fundId);
       setResult(data);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not generate a summary.");

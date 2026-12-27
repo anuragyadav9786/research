@@ -38,6 +38,21 @@ class FundSummary(BaseModel):
     benchmark_name: str | None
 
 
+class CategoryCount(BaseModel):
+    name: str
+    count: int
+
+
+class CategoryGroup(BaseModel):
+    group: str
+    count: int
+    sub_categories: list[CategoryCount]
+
+
+class CategoryGroupsResponse(BaseModel):
+    groups: list[CategoryGroup]
+
+
 class FundDetail(FundSummary):
     variants: list[VariantSummary]
 

@@ -11,9 +11,10 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.categories import classify_category
 from app.models.reference import AMC, Benchmark, FundBenchmarkHistory, FundFamily, Scheme, SchemeVariant
 from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory
 
@@ -24,6 +25,25 @@ from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory
 # happen to share a few trigrams, so results stop feeling like typo
 # tolerance and start feeling random.
 FUZZY_SEARCH_THRESHOLD = 0.3
+
+
+# A scheme without a Direct Growth variant is not part of the catalogue.
+HAS_DIRECT_GROWTH = Scheme.variants.any(and_(SchemeVariant.plan == "direct", SchemeVariant.option == "growth"))
+
+
+def list_categories(db: Session) -> list[tuple[str, int]]:
+    """(raw category, scheme count) for every scheme in the catalogue."""
+    rows = db.query(Scheme.category, func.count(Scheme.id)).filter(HAS_DIRECT_GROWTH).group_by(Scheme.category).all()
+    return [(category, count) for category, count in rows]
+
+
+def _raw_categories(db: Session, group: str, sub_category: str | None) -> list[str]:
+    matches = []
+    for raw, _ in list_categories(db):
+        raw_group, raw_sub = classify_category(raw)
+        if raw_group == group and (sub_category is None or raw_sub == sub_category):
+            matches.append(raw)
+    return matches
 
 
 def _category_filter(category: str):
@@ -53,13 +73,18 @@ def list_schemes(
     amc_name: str | None = None,
     limit: int | None = None,
     offset: int = 0,
+    group: str | None = None,
+    sub_category: str | None = None,
 ) -> list[Scheme]:
     query = (
         db.query(Scheme)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
         .join(AMC, FundFamily.amc_id == AMC.id)
         .options(joinedload(Scheme.fund_family).joinedload(FundFamily.amc), joinedload(Scheme.benchmark))
+        .filter(HAS_DIRECT_GROWTH)
     )
+    if group:
+        query = query.filter(Scheme.category.in_(_raw_categories(db, group, sub_category)))
     if search:
         query = query.filter(_name_search_filter(search))
     if category:
@@ -80,13 +105,21 @@ def list_schemes(
 
 
 def count_schemes(
-    db: Session, search: str | None = None, category: str | None = None, amc_name: str | None = None
+    db: Session,
+    search: str | None = None,
+    category: str | None = None,
+    amc_name: str | None = None,
+    group: str | None = None,
+    sub_category: str | None = None,
 ) -> int:
     query = (
         db.query(Scheme)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
         .join(AMC, FundFamily.amc_id == AMC.id)
+        .filter(HAS_DIRECT_GROWTH)
     )
+    if group:
+        query = query.filter(Scheme.category.in_(_raw_categories(db, group, sub_category)))
     if search:
         query = query.filter(_name_search_filter(search))
     if category:
@@ -104,7 +137,7 @@ def get_scheme(db: Session, scheme_id: int) -> Scheme | None:
             joinedload(Scheme.benchmark),
             joinedload(Scheme.variants),
         )
-        .filter(Scheme.id == scheme_id)
+        .filter(Scheme.id == scheme_id, HAS_DIRECT_GROWTH)
         .first()
     )
 

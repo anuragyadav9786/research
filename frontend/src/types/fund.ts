@@ -4,13 +4,10 @@
 // (e.g. generating types from the OpenAPI schema at /openapi.json) rather
 // than trusting these types blindly forever.
 
-export type Plan = "direct" | "regular";
-export type Option = "growth" | "idcw";
-
 export interface VariantSummary {
   id: number;
-  plan: Plan;
-  option: Option;
+  plan: "direct";
+  option: "growth";
   amfi_code: string | null;
   isin: string | null;
   latest_nav: number | null;
@@ -246,4 +243,10 @@ export interface IntelligenceResponse {
   rolling_3y: RollingReturnsResponse;
   drawdown: DrawdownResponse;
   disclaimer: string;
+}
+
+export interface CategoryGroup {
+  group: string;
+  count: number;
+  sub_categories: { name: string; count: number }[];
 }

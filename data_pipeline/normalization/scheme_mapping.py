@@ -36,7 +36,9 @@ class MappingResult:
 
 
 def map_to_scheme_variants(db: Session, records: list[ValidatedNavRecord]) -> MappingResult:
-    variants = db.query(SchemeVariant).all()
+    # Direct + Growth only, so NAVs stop accumulating for any other variant
+    # still in the table.
+    variants = db.query(SchemeVariant).filter(SchemeVariant.plan == "direct", SchemeVariant.option == "growth").all()
     by_amfi_code = {v.amfi_code: v for v in variants if v.amfi_code}
     by_isin = {v.isin: v for v in variants if v.isin}
 

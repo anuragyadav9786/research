@@ -1,6 +1,6 @@
 """End-to-end test of the fund screener's daily rollup against the real
 local Postgres database (Phase 2 seed data must be loaded — see
-seed_sample_data.py: 4 schemes x {regular, direct} plans, option=growth
+seed_sample_data.py: 4 schemes x direct plan, option=growth
 always, 3 equity + 1 debt, each with a distinct amfi_code "SMP<code>R/D<n>").
 The network fetch is monkeypatched — this sandbox's outbound access to
 portal.amfiindia.com, while confirmed working earlier this session, isn't
@@ -52,7 +52,7 @@ def test_months_before_handles_month_length_and_leap_years():
     assert _months_before(date(2024, 3, 31), 1) == date(2024, 2, 29)
 
 
-def test_eligible_variants_excludes_direct_plan_and_schemes_with_no_benchmark(seeded_variants, db):
+def test_eligible_variants_excludes_regular_plan_and_schemes_with_no_benchmark(seeded_variants, db):
     """Real production never sets Scheme.benchmark_id automatically except
     via benchmark_catalogue_sync.py (AMFI's own confirmed Equity
     classification) — so this test controls benchmark_id directly, rather
@@ -73,29 +73,31 @@ def test_eligible_variants_excludes_direct_plan_and_schemes_with_no_benchmark(se
         for scheme_id, original in original_benchmark_ids.items():
             scheme = db.get(Scheme, scheme_id)
             scheme.benchmark_id = original if scheme_id in equity_scheme_ids else None
+        # A Regular Plan row left over from before Direct-only must not count.
+        db.add(SchemeVariant(scheme_id=min(equity_scheme_ids), plan="regular", option="growth", amfi_code="ROLLREG001"))
         db.commit()
 
         eligible = _eligible_variants(db)
 
-        regular_codes = {v.amfi_code for v in seeded_variants if v.plan == "regular" and v.scheme_id in equity_scheme_ids}
-        direct_codes = {v.amfi_code for v in seeded_variants if v.plan == "direct"}
+        direct_codes = {v.amfi_code for v in seeded_variants if v.scheme_id in equity_scheme_ids}
         debt_codes = {v.amfi_code for v in seeded_variants if v.scheme_id in debt_scheme_ids}
 
-        # Every regular-plan, confirmed-benchmark seeded code is present...
-        assert regular_codes <= eligible.keys()
-        # ...and no direct-plan or no-benchmark (debt) seeded code leaked in.
-        assert not (direct_codes & eligible.keys())
+        # Every direct-plan, confirmed-benchmark seeded code is present...
+        assert direct_codes <= eligible.keys()
+        # ...and no regular-plan or no-benchmark (debt) seeded code leaked in.
+        assert "ROLLREG001" not in eligible
         assert not (debt_codes & eligible.keys())
     finally:
         for scheme_id, original in original_benchmark_ids.items():
             db.get(Scheme, scheme_id).benchmark_id = original
+        db.query(SchemeVariant).filter(SchemeVariant.amfi_code == "ROLLREG001").delete()
         db.commit()
 
 
 def test_rollup_computes_real_returns_and_overwrites_on_rerun(seeded_variants, db, monkeypatch):
     today = date(2026, 10, 20)
-    # One regular+growth, non-debt seeded variant to track through the run.
-    tracked = next(v for v in seeded_variants if v.plan == "regular" and not v.scheme.category.lower().startswith("debt"))
+    # One direct+growth, non-debt seeded variant to track through the run.
+    tracked = next(v for v in seeded_variants if v.plan == "direct" and not v.scheme.category.lower().startswith("debt"))
 
     all_eligible_codes = _eligible_variants(db).keys()
 

@@ -35,6 +35,7 @@ from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_fre
 from data_pipeline.orchestration.precompute_metrics import RISK_OPTIONAL_FIELDS, RISK_REQUIRED_FIELDS
 from app.schemas.funds import (
     CategoryBenchmarkResponse,
+    CategoryGroupsResponse,
     DiscoverFundsResponse,
     DiscoveryFiltersResponse,
     DrawdownResponse,
@@ -51,6 +52,7 @@ from app.schemas.funds import (
     RollingReturnsResponse,
     VariantSummary,
 )
+from app.core.categories import GROUP_ORDER, classify_category
 from app.schemas.ai_explanation import AISummaryResponse
 from app.schemas.market_regime import MarketRegimeBehaviorResponse
 from app.schemas.overlap import OverlapResponse
@@ -99,7 +101,7 @@ def _fund_summary(scheme: Scheme) -> FundSummary:
 def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
     return FundDetail(
         **_fund_summary(scheme).model_dump(),
-        variants=[_variant_summary(db, v) for v in scheme.variants],
+        variants=[_variant_summary(db, v) for v in scheme.variants if v.plan == "direct" and v.option == "growth"],
     )
 
 
@@ -110,13 +112,12 @@ def _resolve_scheme(db: Session, fund_id: int) -> Scheme:
     return scheme
 
 
-def _resolve_variant(db: Session, scheme: Scheme, plan: str, option: str) -> SchemeVariant:
-    variant = fund_repository.get_variant(db, scheme.id, plan, option)
+def _resolve_variant(db: Session, scheme: Scheme) -> SchemeVariant:
+    """The scheme's Direct Plan, Growth option variant, the only one this
+    platform shows. Old `plan`/`option` query parameters are ignored."""
+    variant = fund_repository.get_variant(db, scheme.id, "direct", "growth")
     if variant is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Fund {scheme.id} has no {plan}/{option} variant",
-        )
+        raise HTTPException(status_code=404, detail=f"Fund {scheme.id} has no direct/growth variant")
     # First-view lazy backfill (Phase 15): fetches this variant's full NAV
     # history from mfapi.in the first time it's ever requested, then
     # persists it — every request after that is a no-op here. Never raises:
@@ -183,10 +184,12 @@ def list_funds(
     ),
     category: str | None = Query(None, description="Case-insensitive substring match, e.g. 'Large Cap'. Comma-separated terms OR together, e.g. 'Small Cap,Mid Cap'."),
     amc: str | None = Query(None, description="Case-insensitive substring match on AMC name"),
+    group: str | None = Query(None, description="Category group from /api/funds/categories, e.g. \'Equity\'"),
+    sub_category: str | None = Query(None, description="Category within the group, e.g. \'Large Cap\'"),
     limit: int = Query(
         50, gt=0, le=2000,
         description="Max funds to return. The 2000 ceiling covers 'give me every fund' "
-        "callers (a plan/option selector, say) as well as paged browsing.",
+        "callers (a fund <select>, say) as well as paged browsing.",
     ),
     offset: int = Query(0, ge=0, description="Number of funds to skip, for paging"),
     db: Session = Depends(get_db),
@@ -195,7 +198,8 @@ def list_funds(
     # whether a next page exists, without a separate COUNT(*) query over
     # what's now a 1,800+ row table.
     schemes = fund_repository.list_schemes(
-        db, search=search, category=category, amc_name=amc, limit=limit + 1, offset=offset
+        db, search=search, category=category, amc_name=amc, limit=limit + 1, offset=offset,
+        group=group, sub_category=sub_category,
     )
     has_more = len(schemes) > limit
     return {"items": [_fund_summary(s) for s in schemes[:limit]], "has_more": has_more}
@@ -208,11 +212,39 @@ def count_funds(
     ),
     category: str | None = Query(None, description="Case-insensitive substring match, e.g. 'Large Cap'. Comma-separated terms OR together, e.g. 'Small Cap,Mid Cap'."),
     amc: str | None = Query(None, description="Case-insensitive substring match on AMC name"),
+    group: str | None = Query(None, description="Category group from /api/funds/categories, e.g. \'Equity\'"),
+    sub_category: str | None = Query(None, description="Category within the group, e.g. \'Large Cap\'"),
     db: Session = Depends(get_db),
 ) -> dict:
     """A lightweight total count — e.g. the dashboard's "Funds Covered"
     tile — without downloading every fund just to read len(list)."""
-    return {"count": fund_repository.count_schemes(db, search=search, category=category, amc_name=amc)}
+    return {
+        "count": fund_repository.count_schemes(
+            db, search=search, category=category, amc_name=amc, group=group, sub_category=sub_category
+        )
+    }
+
+
+@router.get("/categories", response_model=CategoryGroupsResponse)
+def get_categories(db: Session = Depends(get_db)) -> dict:
+    """Fund counts by category group and category, with AMFI's differing
+    spellings of one category merged (app/core/categories.py)."""
+    counts: dict[str, dict[str, int]] = {}
+    for raw, count in fund_repository.list_categories(db):
+        group, sub_category = classify_category(raw)
+        subs = counts.setdefault(group, {})
+        subs[sub_category] = subs.get(sub_category, 0) + count
+    return {
+        "groups": [
+            {
+                "group": group,
+                "count": sum(counts[group].values()),
+                "sub_categories": [{"name": name, "count": n} for name, n in sorted(counts[group].items())],
+            }
+            for group in GROUP_ORDER
+            if group in counts
+        ]
+    }
 
 
 @router.get("/discover/filters", response_model=DiscoveryFiltersResponse)
@@ -263,12 +295,10 @@ def get_fund(fund_id: int, db: Session = Depends(get_db)) -> FundDetail:
 @router.get("/{fund_id}/returns", response_model=ReturnsResponse)
 def get_fund_returns(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     return fund_analytics_service.compute_returns(nav, variant.nav_history_backfilled_at is not None)
 
@@ -276,8 +306,6 @@ def get_fund_returns(
 @router.get("/{fund_id}/investment-value", response_model=InvestmentValueResponse)
 def get_fund_investment_value(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     lumpsum: float | None = Query(None, gt=0, description="One-time lumpsum amount invested at each window's start"),
     sip_amount: float | None = Query(None, gt=0, description="Amount contributed each SIP installment"),
     sip_frequency: Literal["daily", "weekly", "monthly"] | None = Query(None, description="Required if sip_amount is given"),
@@ -292,7 +320,7 @@ def get_fund_investment_value(
         raise HTTPException(status_code=422, detail="sip_frequency is required when sip_amount is given")
 
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     return fund_analytics_service.compute_investment_value(
         nav, lumpsum, sip_amount, sip_frequency, variant.nav_history_backfilled_at is not None
@@ -302,12 +330,10 @@ def get_fund_investment_value(
 @router.get("/{fund_id}/nav-history", response_model=NavHistoryResponse)
 def get_fund_nav_history(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
     return {
@@ -321,12 +347,10 @@ def get_fund_nav_history(
 @router.get("/{fund_id}/risk", response_model=RiskResponse)
 def get_fund_risk(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
 
     cached = _risk_from_cache(db, variant)
     if cached is not None:
@@ -341,13 +365,11 @@ def get_fund_risk(
 @router.get("/{fund_id}/rolling-returns", response_model=RollingReturnsResponse)
 def get_fund_rolling_returns(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     window_years: float = Query(3.0, gt=0, le=10, description="Rolling window length in years, e.g. 1, 3, 5"),
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
     return fund_analytics_service.compute_rolling_returns(nav, benchmark, window_years)
@@ -356,8 +378,6 @@ def get_fund_rolling_returns(
 @router.get("/{fund_id}/rolling-returns-series", response_model=RollingReturnSeriesResponse)
 def get_fund_rolling_returns_series(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     window: Literal["1m", "3m", "6m", "1y"] = Query("3m", description="Rolling window length"),
     lookback: Literal["1y", "3y", "5y", "10y"] = Query("1y", description="How far back the chart goes"),
     db: Session = Depends(get_db),
@@ -367,7 +387,7 @@ def get_fund_rolling_returns_series(
     from /rolling-returns, which reports a distribution summary rather than
     a time series."""
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     return fund_analytics_service.compute_rolling_return_series(nav, window, lookback)
 
@@ -375,12 +395,10 @@ def get_fund_rolling_returns_series(
 @router.get("/{fund_id}/drawdown", response_model=DrawdownResponse)
 def get_fund_drawdown(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     return fund_analytics_service.compute_drawdown(nav)
 
@@ -404,8 +422,6 @@ def get_fund_category_benchmark(fund_id: int, db: Session = Depends(get_db)) -> 
 @router.get("/{fund_id}/market-regimes", response_model=MarketRegimeBehaviorResponse)
 def get_fund_market_regimes(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     """Fund behaviour across defined market regimes (Phase 10). See
@@ -413,7 +429,7 @@ def get_fund_market_regimes(
     regimes are illustrative windows over synthetic data, not verified
     historical market classifications."""
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
     regimes = market_regime_repository.list_regimes(db)
@@ -423,8 +439,6 @@ def get_fund_market_regimes(
 @router.get("/{fund_id}/stress-test", response_model=StressTestResponse)
 def get_fund_stress_test(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     """Hypothetical stress scenarios (Phase 11) — see
@@ -435,7 +449,7 @@ def get_fund_stress_test(
     explicitly marked unavailable rather than estimated with invented
     sensitivities."""
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
 
@@ -466,8 +480,6 @@ def get_fund_stress_test(
 @router.get("/{fund_id}/ai-summary", response_model=AISummaryResponse)
 def get_fund_ai_summary(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     """AI Explanation Layer (Phase 12). The AI computes nothing — it only
@@ -476,7 +488,7 @@ def get_fund_ai_summary(
     number in its output is verified against those same facts before
     being returned. See ai_explanation_service.py's module docstring."""
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
     risk_free_rate = get_current_risk_free_rate(db)
@@ -565,12 +577,10 @@ def get_fund_overlap(fund_id: int, compare_to: int = Query(..., description="Fun
 @router.get("/{fund_id}/intelligence", response_model=IntelligenceResponse)
 def get_fund_intelligence(
     fund_id: int,
-    plan: Literal["direct", "regular"] = "direct",
-    option: Literal["growth", "idcw"] = "growth",
     db: Session = Depends(get_db),
 ) -> dict:
     scheme = _resolve_scheme(db, fund_id)
-    variant = _resolve_variant(db, scheme, plan, option)
+    variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
     risk_free_rate = get_current_risk_free_rate(db)

@@ -4,6 +4,7 @@ export interface CASMatchedHolding {
   fund_id: number;
   scheme_name: string;
   isin: string;
+  plan: "direct" | "regular";
   market_value: number;
   weight_pct: number;
 }
@@ -46,6 +47,7 @@ export interface CASSchemeOverview {
   fund_id: number;
   scheme_name: string;
   isin: string;
+  plan: "direct" | "regular";
   invested_amount: number;
   realized_gain: number;
   remaining_units: number;

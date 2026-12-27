@@ -17,6 +17,8 @@ from datetime import date
 
 from app.core.database import SessionLocal
 from app.main import app
+from app.services import cas_regular_lookup
+from data_pipeline.sources.mfapi.client import MfApiFetchError
 from app.models.reference import AMC, Benchmark, FundFamily, Scheme, SchemeVariant, Security, Sector
 from app.models.timeseries import BenchmarkHistory, DataSource, NavHistory, PortfolioHolding, PortfolioSnapshot
 
@@ -109,7 +111,7 @@ def test_scheme(db):
     scheme = Scheme(fund_family_id=family.id, name="CAS Test Flexi Cap Fund", category="Equity - Flexi Cap")
     db.add(scheme)
     db.flush()
-    variant = SchemeVariant(scheme_id=scheme.id, plan="regular", option="growth", isin=TEST_ISIN)
+    variant = SchemeVariant(scheme_id=scheme.id, plan="direct", option="growth", isin=TEST_ISIN)
     db.add(variant)
     db.flush()
 
@@ -293,7 +295,7 @@ def second_test_scheme(db):
     scheme = Scheme(fund_family_id=family.id, name="CAS Test Debt Liquid Fund", category="Debt - Liquid")
     db.add(scheme)
     db.flush()
-    variant = SchemeVariant(scheme_id=scheme.id, plan="regular", option="growth", isin=SECOND_TEST_ISIN)
+    variant = SchemeVariant(scheme_id=scheme.id, plan="direct", option="growth", isin=SECOND_TEST_ISIN)
     db.add(variant)
     db.flush()
 
@@ -534,7 +536,7 @@ def twr_test_scheme(db):
     scheme = Scheme(fund_family_id=family.id, name="CAS Test TWR Flexi Cap Fund", category="Equity - Flexi Cap")
     db.add(scheme)
     db.flush()
-    variant = SchemeVariant(scheme_id=scheme.id, plan="regular", option="growth", isin=TWR_TEST_ISIN)
+    variant = SchemeVariant(scheme_id=scheme.id, plan="direct", option="growth", isin=TWR_TEST_ISIN)
     db.add(variant)
     db.flush()
 
@@ -826,7 +828,7 @@ def look_through_test_scheme(db):
     scheme = Scheme(fund_family_id=family.id, name="CAS Test Look-Through Fund", category="Equity - Flexi Cap")
     db.add(scheme)
     db.flush()
-    variant = SchemeVariant(scheme_id=scheme.id, plan="regular", option="growth", isin=LOOK_THROUGH_TEST_ISIN)
+    variant = SchemeVariant(scheme_id=scheme.id, plan="direct", option="growth", isin=LOOK_THROUGH_TEST_ISIN)
     db.add(variant)
     db.flush()
 
@@ -927,7 +929,7 @@ def exited_test_scheme(db):
     scheme = Scheme(fund_family_id=family.id, name="CAS Test Exited Fund", category="Equity - Flexi Cap")
     db.add(scheme)
     db.flush()
-    variant = SchemeVariant(scheme_id=scheme.id, plan="regular", option="growth", isin=EXITED_TEST_ISIN)
+    variant = SchemeVariant(scheme_id=scheme.id, plan="direct", option="growth", isin=EXITED_TEST_ISIN)
     db.add(variant)
     db.flush()
 
@@ -1040,3 +1042,59 @@ def test_image_only_pdf_returns_clear_error():
     )
     assert response.status_code == 422
     assert "no extractable text" in response.json()["detail"].lower()
+
+
+def _regular_plan_sources(monkeypatch, history):
+    """Stand-ins for AMFI's file and mfapi.in: TEST_ISIN is the Regular Plan of test_scheme."""
+    navall = (
+        "Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date\n\n"
+        "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)\n\n"
+        f"{TEST_AMC_NAME}\n"
+        f"CASREG001;{TEST_ISIN};-;CAS Test Flexi Cap Fund;Regular Plan;Growth;30.0000;22-Sep-2026\n"
+    )
+    monkeypatch.setattr(cas_regular_lookup, "fetch_navall", lambda **_: navall)
+    monkeypatch.setattr(cas_regular_lookup, "fetch_scheme_history", history)
+
+
+def _make_direct_isin_differ(db, scheme):
+    db.query(SchemeVariant).filter(SchemeVariant.scheme_id == scheme.id).update({"isin": "INFDIRECT001"})
+    db.commit()
+
+
+def _upload():
+    response = client.post(
+        "/api/portfolio/cas/parse", files={"file": ("cas.pdf", _pdf_with_lines(CAS_LINES), "application/pdf")}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_regular_plan_is_priced_on_demand_and_not_stored(db, test_scheme, monkeypatch):
+    _make_direct_isin_differ(db, test_scheme)
+    _regular_plan_sources(monkeypatch, lambda code, **_: {"data": [{"date": "22-09-2026", "nav": "30.0"}]})
+    variants_before = db.query(SchemeVariant).count()
+    navs_before = db.query(NavHistory).count()
+
+    body = _upload()
+
+    assert body["matched_holdings"][0]["fund_id"] == test_scheme.id
+    assert body["matched_holdings"][0]["plan"] == "regular"
+    priced = body["overview"]["per_scheme"][0]
+    assert priced["plan"] == "regular"
+    assert priced["current_nav"] == pytest.approx(30.0)  # the regular plan's NAV, not the direct one's 32
+    assert db.query(SchemeVariant).count() == variants_before
+    assert db.query(NavHistory).count() == navs_before
+
+
+def test_regular_plan_without_navs_stays_out_of_the_overview(db, test_scheme, monkeypatch):
+    def unavailable(code, **_):
+        raise MfApiFetchError("down")
+
+    _make_direct_isin_differ(db, test_scheme)
+    _regular_plan_sources(monkeypatch, unavailable)
+
+    body = _upload()
+
+    assert body["matched_holdings"][0]["plan"] == "regular"
+    assert TEST_ISIN in {u["isin"] for u in body["overview"]["unmatched_schemes"]}
+    assert body["overview"]["per_scheme"] == []

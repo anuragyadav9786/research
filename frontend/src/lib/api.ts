@@ -1,6 +1,7 @@
 import type { AmcDetailResponse, AmcListResponse } from "@/types/amc";
 import type { SecurityHoldersResponse, SecuritySearchResponse } from "@/types/security";
 import type {
+  CategoryGroup,
   CategoryBenchmarkResponse,
   DiscoverFundsResponse,
   DiscoveryFiltersResponse,
@@ -12,8 +13,6 @@ import type {
   IntelligenceResponse,
   InvestmentValueResponse,
   NavHistoryResponse,
-  Option,
-  Plan,
   ReturnsResponse,
   RiskResponse,
   RollingReturnSeriesResponse,
@@ -93,6 +92,8 @@ async function apiPost<T>(path: string, payload: unknown): Promise<T> {
 export interface FundListFilters {
   search?: string;
   category?: string;
+  group?: string;
+  sub_category?: string;
   amc?: string;
   limit?: number;
   offset?: number;
@@ -107,7 +108,7 @@ export function countFunds(filters: Omit<FundListFilters, "limit" | "offset"> = 
   return apiGet<{ count: number }>("/api/funds/count", filters);
 }
 
-// A handful of pages need every fund for a plan/option-style <select> —
+// A handful of pages need every fund for a fund <select> —
 // not a paged browsing list. 2000 matches the backend's own ceiling
 // (see funds.py's list_funds), comfortably above the current fund count.
 const ALL_FUNDS_LIMIT = 2000;
@@ -120,47 +121,45 @@ export function getFund(fundId: number): Promise<FundDetail> {
   return apiGet<FundDetail>(`/api/funds/${fundId}`);
 }
 
-export interface VariantParams {
-  plan?: Plan;
-  option?: Option;
-  [key: string]: string | number | undefined;
+export function getFundReturns(fundId: number): Promise<ReturnsResponse> {
+  return apiGet<ReturnsResponse>(`/api/funds/${fundId}/returns`);
 }
 
-export function getFundReturns(fundId: number, params: VariantParams = {}): Promise<ReturnsResponse> {
-  return apiGet<ReturnsResponse>(`/api/funds/${fundId}/returns`, params);
-}
-
-export function getFundRisk(fundId: number, params: VariantParams = {}): Promise<RiskResponse> {
-  return apiGet<RiskResponse>(`/api/funds/${fundId}/risk`, params);
+export function getFundRisk(fundId: number): Promise<RiskResponse> {
+  return apiGet<RiskResponse>(`/api/funds/${fundId}/risk`);
 }
 
 export function getFundInvestmentValue(
   fundId: number,
-  params: VariantParams & { lumpsum?: number; sip_amount?: number; sip_frequency?: SipFrequency } = {},
+  params: { lumpsum?: number; sip_amount?: number; sip_frequency?: SipFrequency } = {},
 ): Promise<InvestmentValueResponse> {
   return apiGet<InvestmentValueResponse>(`/api/funds/${fundId}/investment-value`, params);
 }
 
 export function getFundRollingReturns(
   fundId: number,
-  params: VariantParams & { window_years?: number } = {},
+  params: { window_years?: number } = {},
 ): Promise<RollingReturnsResponse> {
   return apiGet<RollingReturnsResponse>(`/api/funds/${fundId}/rolling-returns`, params);
 }
 
 export function getFundRollingReturnSeries(
   fundId: number,
-  params: VariantParams & { window?: RollingSeriesWindow; lookback?: RollingSeriesLookback } = {},
+  params: { window?: RollingSeriesWindow; lookback?: RollingSeriesLookback } = {},
 ): Promise<RollingReturnSeriesResponse> {
   return apiGet<RollingReturnSeriesResponse>(`/api/funds/${fundId}/rolling-returns-series`, params);
 }
 
-export function getFundDrawdown(fundId: number, params: VariantParams = {}): Promise<DrawdownResponse> {
-  return apiGet<DrawdownResponse>(`/api/funds/${fundId}/drawdown`, params);
+export function getFundDrawdown(fundId: number): Promise<DrawdownResponse> {
+  return apiGet<DrawdownResponse>(`/api/funds/${fundId}/drawdown`);
 }
 
 export function getFundCategoryBenchmark(fundId: number): Promise<CategoryBenchmarkResponse> {
   return apiGet<CategoryBenchmarkResponse>(`/api/funds/${fundId}/category-benchmark`);
+}
+
+export function getCategories(): Promise<{ groups: CategoryGroup[] }> {
+  return apiGet<{ groups: CategoryGroup[] }>("/api/funds/categories");
 }
 
 export function getDiscoveryFilters(): Promise<DiscoveryFiltersResponse> {
@@ -187,8 +186,8 @@ export function getFundOverlap(fundId: number, compareTo: number): Promise<Overl
   return apiGet<OverlapResponse>(`/api/funds/${fundId}/overlap`, { compare_to: compareTo });
 }
 
-export function getFundNavHistory(fundId: number, params: VariantParams = {}): Promise<NavHistoryResponse> {
-  return apiGet<NavHistoryResponse>(`/api/funds/${fundId}/nav-history`, params);
+export function getFundNavHistory(fundId: number): Promise<NavHistoryResponse> {
+  return apiGet<NavHistoryResponse>(`/api/funds/${fundId}/nav-history`);
 }
 
 export function analysePortfolio(holdings: PortfolioHoldingInput[]): Promise<PortfolioAnalysisResponse> {
@@ -246,26 +245,25 @@ export async function compareCasStatements(
 
 export function getFundMarketRegimes(
   fundId: number,
-  params: VariantParams = {},
 ): Promise<MarketRegimeBehaviorResponse> {
-  return apiGet<MarketRegimeBehaviorResponse>(`/api/funds/${fundId}/market-regimes`, params);
+  return apiGet<MarketRegimeBehaviorResponse>(`/api/funds/${fundId}/market-regimes`);
 }
 
 export function listMarketRegimes(): Promise<MarketRegimeSummary[]> {
   return apiGet<MarketRegimeSummary[]>("/api/market/regimes");
 }
 
-export function getFundStressTest(fundId: number, params: VariantParams = {}): Promise<StressTestResponse> {
-  return apiGet<StressTestResponse>(`/api/funds/${fundId}/stress-test`, params);
+export function getFundStressTest(fundId: number): Promise<StressTestResponse> {
+  return apiGet<StressTestResponse>(`/api/funds/${fundId}/stress-test`);
 }
 
 // Bundles returns + risk + rolling(3y) + drawdown into one backend call
 // instead of four — the fund detail page uses this for everything except
 // a non-default rolling window, which still needs its own request.
-export function getFundIntelligence(fundId: number, params: VariantParams = {}): Promise<IntelligenceResponse> {
-  return apiGet<IntelligenceResponse>(`/api/funds/${fundId}/intelligence`, params);
+export function getFundIntelligence(fundId: number): Promise<IntelligenceResponse> {
+  return apiGet<IntelligenceResponse>(`/api/funds/${fundId}/intelligence`);
 }
 
-export function getFundAiSummary(fundId: number, params: VariantParams = {}): Promise<AISummaryResponse> {
-  return apiGet<AISummaryResponse>(`/api/funds/${fundId}/ai-summary`, params);
+export function getFundAiSummary(fundId: number): Promise<AISummaryResponse> {
+  return apiGet<AISummaryResponse>(`/api/funds/${fundId}/ai-summary`);
 }

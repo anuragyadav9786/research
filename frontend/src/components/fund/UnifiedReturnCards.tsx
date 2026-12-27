@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useInvestmentInputs } from "@/components/fund/InvestmentContext";
 import { ApiError, getFundInvestmentValue } from "@/lib/api";
 import { formatLakh, formatMonthYear, formatPct, formatRupees, signColorClass } from "@/lib/format";
-import type { InvestmentValueResponse, Option, Plan, ReturnsResponse, ReturnWindow } from "@/types/fund";
+import type { InvestmentValueResponse, ReturnsResponse, ReturnWindow } from "@/types/fund";
 
 const WINDOW_KEYS = ["1y", "3y", "5y", "7y", "10y"] as const;
 const WINDOW_LABELS: Record<(typeof WINDOW_KEYS)[number], string> = {
@@ -43,13 +43,9 @@ function unavailableAriaLabel(key: (typeof WINDOW_KEYS)[number], w: ReturnWindow
  * return" — the amount first, the rate underneath it. */
 export function UnifiedReturnCards({
   fundId,
-  plan,
-  option,
   returns,
 }: {
   fundId: number;
-  plan: Plan;
-  option: Option;
   returns: ReturnsResponse;
 }) {
   const { lumpsum, sipAmount, sipFrequency, hasLumpsum, hasSip } = useInvestmentInputs();
@@ -65,8 +61,6 @@ export function UnifiedReturnCards({
     setError(null);
     const timer = setTimeout(() => {
       getFundInvestmentValue(fundId, {
-        plan,
-        option,
         ...(hasLumpsum ? { lumpsum } : {}),
         ...(hasSip ? { sip_amount: sipAmount, sip_frequency: sipFrequency } : {}),
       })
@@ -74,7 +68,7 @@ export function UnifiedReturnCards({
         .catch((err) => setError(err instanceof ApiError ? err.message : "Could not calculate investment value."));
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [fundId, plan, option, hasLumpsum, lumpsum, hasSip, sipAmount, sipFrequency]);
+  }, [fundId, hasLumpsum, lumpsum, hasSip, sipAmount, sipFrequency]);
 
   const showAmounts = hasLumpsum || hasSip;
 

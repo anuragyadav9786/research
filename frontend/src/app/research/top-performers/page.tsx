@@ -41,7 +41,7 @@ export default async function TopPerformersPage({
         <div className="max-w-2xl">
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-white">Top Performers</h1>
           <p className="mt-2 text-sm text-white/60">
-            The {CARD_LIMIT} highest real returns over the selected period, across Regular Plan, Growth-option
+            The {CARD_LIMIT} highest real returns over the selected period, across Direct Plan, Growth-option
             funds. Simple point-to-point returns (not XIRR or time-weighted) — see{" "}
             <Link href="/methodology" className="text-blue-400 hover:text-blue-300">
               Data &amp; Methodology

@@ -33,10 +33,10 @@ def two_seeded_funds_with_returns(db):
     assert bluechip is not None and flexicap is not None, "requires Phase 2 seed data to be loaded"
 
     bluechip_variant = db.query(SchemeVariant).filter(
-        SchemeVariant.scheme_id == bluechip.id, SchemeVariant.plan == "regular"
+        SchemeVariant.scheme_id == bluechip.id, SchemeVariant.plan == "direct"
     ).first()
     flexicap_variant = db.query(SchemeVariant).filter(
-        SchemeVariant.scheme_id == flexicap.id, SchemeVariant.plan == "regular"
+        SchemeVariant.scheme_id == flexicap.id, SchemeVariant.plan == "direct"
     ).first()
 
     source = DataSource(name="TEST FUND SCREENER SOURCE", source_type="manual")
