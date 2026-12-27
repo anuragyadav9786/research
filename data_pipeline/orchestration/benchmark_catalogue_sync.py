@@ -90,6 +90,23 @@ def _normalize(name: str) -> str:
     return " ".join(name.casefold().split())
 
 
+def _match_key(name: str) -> str:
+    """Ignores the differences seen between how AMFI's report and our own
+    catalogue spell one scheme: "(formerly ...)" notes, punctuation,
+    spacing ("Multi Cap"/"Multicap") and "&"/"and"."""
+    text = re.sub(r"\(\s*(formerly|erstwhile).*$", "", name.casefold())
+    return re.sub(r"[^a-z0-9]", "", text.replace("&", "and"))
+
+
+def _unique_by_match_key(schemes: list[Scheme]) -> dict[str, Scheme]:
+    """Keys shared by two schemes are left out, so a loose match can never
+    pick the wrong one."""
+    by_key: dict[str, list[Scheme]] = {}
+    for scheme in schemes:
+        by_key.setdefault(_match_key(scheme.name), []).append(scheme)
+    return {key: found[0] for key, found in by_key.items() if len(found) == 1}
+
+
 def _provider_for(benchmark_name: str) -> str | None:
     normalized = benchmark_name.casefold()
     if normalized.startswith(_NSE_PREFIX):
@@ -126,7 +143,9 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
     requested_date = report_date or date.today()
     result = CatalogueSyncResult()
 
-    schemes_by_normalized_name = {_normalize(s.name): s for s in db.query(Scheme).all()}
+    all_schemes = db.query(Scheme).all()
+    schemes_by_normalized_name = {_normalize(s.name): s for s in all_schemes}
+    schemes_by_match_key = _unique_by_match_key(all_schemes)
     benchmark_by_name: dict[str, Benchmark] = {b.name: b for b in db.query(Benchmark).all()}
 
     try:
@@ -161,7 +180,9 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
                 result.schemes_unmatched.append(f"{row.scheme_name} (no benchmark disclosed)")
                 continue
 
-            scheme = schemes_by_normalized_name.get(_normalize(row.scheme_name))
+            scheme = schemes_by_normalized_name.get(_normalize(row.scheme_name)) or schemes_by_match_key.get(
+                _match_key(row.scheme_name)
+            )
             if scheme is None:
                 result.schemes_unmatched.append(row.scheme_name)
                 continue
