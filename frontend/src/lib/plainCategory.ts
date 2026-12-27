@@ -26,3 +26,26 @@ export function plainCategory(category: string): { label: string; description: s
   const match = PLAIN_CATEGORIES.find(([pattern]) => pattern.test(category));
   return match ? { label: match[1], description: match[2] } : null;
 }
+
+const PLAIN_GROUPS: Record<string, string> = {
+  Equity: "Company shares",
+  Hybrid: "Mixed",
+  Debt: "Lending",
+  "Index Funds & ETFs": "Index funds and ETFs",
+  "Fund of Funds": "Fund of funds",
+  "Retirement, Children & Life Cycle": "Retirement and children",
+  Other: "Other",
+};
+
+/** Plain names for the category groups the fund list filters by. */
+export function plainGroup(group: string): string {
+  return PLAIN_GROUPS[group] ?? group;
+}
+
+/** A category chip reads in plain words, with the official term after it so
+ * people who know the term can still find it. */
+export function categoryChip(group: string, name: string): string {
+  const plain = plainCategory(`${group} ${name}`)?.label;
+  const generic = [plainGroup(group), "Company shares", "Lending", "Mixed", "Follows an index"];
+  return plain && !generic.includes(plain) && plain.toLowerCase() !== name.toLowerCase() ? `${plain} · ${name}` : name;
+}
