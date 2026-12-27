@@ -159,8 +159,19 @@ export default async function FundDetailPage({
             <h1 className="text-2xl font-semibold mt-2">{fund.scheme_name}</h1>
             <p className="text-slate-400 text-sm mt-1">
               {fund.amc_name} · {fund.category}
-              {fund.benchmark_name && <> · Benchmark: {fund.benchmark_name}</>}
+              {fund.benchmark_name && (
+                <>
+                  {" "}
+                  · {fund.official_benchmark_name ? "Compared with" : "Benchmark"}: {fund.benchmark_name}
+                </>
+              )}
             </p>
+            {fund.official_benchmark_name && (
+              <p className="text-slate-500 text-xs mt-1">
+                Official benchmark: {fund.official_benchmark_name}. We compare with {fund.benchmark_name}, a similar
+                but not identical index.
+              </p>
+            )}
           </div>
           <Link
             href={`/research/compare?a=${fundId}`}

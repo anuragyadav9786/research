@@ -10,6 +10,7 @@ from datetime import date
 import pytest
 
 import data_pipeline.orchestration.benchmark_catalogue_sync as sync_module
+from app.api.funds import _substituted_official_benchmark
 from app.core.database import SessionLocal
 from app.models.reference import Benchmark, Scheme
 from data_pipeline.orchestration.benchmark_catalogue_sync import (
@@ -267,3 +268,41 @@ def test_sync_reassigns_benchmark_if_amfi_disclosed_one_changes(db, restore_sche
     db.refresh(scheme)
     assert scheme.benchmark_id != first_benchmark_id
     assert db.get(Benchmark, scheme.benchmark_id).name == new_benchmark_name
+
+
+def test_total_return_index_spelling_is_typed_as_tri():
+    assert _benchmark_type_for("NIFTY 500 Multicap 50:25:25 Total Return Index") == "TRI"
+    assert _benchmark_type_for("Nifty Conglomerate 50 Index") == "PRICE"
+
+
+def test_sync_keeps_official_name_and_page_reports_bse_substitution(db, restore_scheme_state, monkeypatch):
+    scheme = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).first()
+    had_nifty_100 = db.query(Benchmark).filter(Benchmark.name == "Nifty 100 TRI").count() > 0
+    original_benchmark_id, original_official = scheme.benchmark_id, scheme.official_benchmark_name
+    monkeypatch.setattr(
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+    )
+    monkeypatch.setattr(
+        sync_module,
+        "fetch_scheme_performance",
+        lambda investment_type, sub_category_id, report_date: [
+            SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark="BSE 100 TRI"),
+        ],
+    )
+
+    try:
+        run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
+        db.refresh(scheme)
+
+        assert scheme.benchmark.name == "Nifty 100 TRI"
+        assert scheme.official_benchmark_name == "BSE 100 TRI"
+        assert _substituted_official_benchmark(scheme) == "BSE 100 TRI"
+
+        scheme.official_benchmark_name = "Nifty 100 TRI"
+        assert _substituted_official_benchmark(scheme) is None
+    finally:
+        scheme.benchmark_id, scheme.official_benchmark_name = original_benchmark_id, original_official
+        db.commit()
+        if not had_nifty_100:
+            db.query(Benchmark).filter(Benchmark.name == "Nifty 100 TRI").delete()
+            db.commit()

@@ -61,6 +61,17 @@ _HEADERS = {
 _TRI_SUFFIX_RE = re.compile(r"\s+tri$", re.IGNORECASE)
 
 
+# AMFI's disclosed name -> the names to try on niftyindices.com, in order,
+# for indices where stripping " TRI" isn't enough. An unknown name just
+# returns an empty list, so trying the next candidate is safe.
+_NAME_CANDIDATES: dict[str, tuple[str, ...]] = {
+    "nifty 500 multicap 50:25:25 total return index": (
+        "Nifty500 Multicap 50:25:25",
+        "Nifty 500 Multicap 50:25:25",
+    ),
+}
+
+
 def _to_base_index_name(symbol: str) -> str:
     """"Nifty 100 TRI" -> "Nifty 100" -- confirmed live: this endpoint only
     recognizes the base name, and always returns the TRI value for it."""
@@ -78,7 +89,15 @@ class NSEProvider(BenchmarkProvider):
         self._timeout = timeout
 
     def fetch_range(self, symbol: str, start: date, end: date) -> list[BenchmarkPricePoint]:
-        base_name = _to_base_index_name(symbol)
+        candidates = _NAME_CANDIDATES.get(symbol.strip().casefold(), (_to_base_index_name(symbol),))
+        for base_name in candidates[:-1]:
+            try:
+                return self._fetch_index(base_name, symbol, start, end)
+            except BenchmarkProviderError:
+                continue
+        return self._fetch_index(candidates[-1], symbol, start, end)
+
+    def _fetch_index(self, base_name: str, symbol: str, start: date, end: date) -> list[BenchmarkPricePoint]:
         payload = {
             "cinfo": (
                 "{'name':'%s','startDate':'%s','endDate':'%s','indexName':'%s'}"

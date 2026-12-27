@@ -25,6 +25,7 @@ export interface FundSummary {
 }
 
 export interface FundDetail extends FundSummary {
+  official_benchmark_name?: string | null;
   variants: VariantSummary[];
 }
 
