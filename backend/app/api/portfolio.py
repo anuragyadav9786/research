@@ -22,6 +22,7 @@ from app.schemas.portfolio_analysis import PortfolioAnalyseRequest, PortfolioAna
 from app.services import cas_comparison_service, cas_service, portfolio_analysis_service
 from data_pipeline.normalization.cas_pdf import CASPasswordError, CASUnreadableError, extract_cas_text
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
+from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 
@@ -69,6 +70,7 @@ def analyse_portfolio(request: PortfolioAnalyseRequest, db: Session = Depends(ge
 
         variant = fund_repository.get_default_variant(db, scheme.id)
         if variant is not None:
+            ensure_nav_history(db, variant)
             nav = fund_repository.get_nav_series(db, variant.id)
             if not nav.empty:
                 per_fund_returns[fund_id] = returns_series(nav)

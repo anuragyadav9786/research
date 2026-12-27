@@ -6,7 +6,7 @@ parse -> validate -> map -> store -> log — which is exactly the part that
 access (see data_pipeline/sources/amfi/client.py's module docstring for
 what still needs verifying against the live AMFI endpoint).
 """
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -25,6 +25,18 @@ def db():
     session = SessionLocal()
     yield session
     session.close()
+
+
+@pytest.fixture
+def requested_variant(db):
+    """A seeded variant marked as already asked for, so the daily run keeps it up to date."""
+    variant = db.query(SchemeVariant).filter(SchemeVariant.amfi_code.isnot(None)).first()
+    assert variant is not None, "requires Phase 2 seed data (database/seeds/seed_sample_data.py) to be loaded"
+    variant.nav_history_backfilled_at = datetime.now(timezone.utc)
+    db.commit()
+    yield variant
+    variant.nav_history_backfilled_at = None
+    db.commit()
 
 
 def _delete_run(db, run_id: int) -> None:
@@ -51,9 +63,8 @@ def _build_fixture_text(matched_amfi_code: str) -> str:
     )
 
 
-def test_full_pipeline_matches_seeded_variant_and_logs_run(db, monkeypatch):
-    variant = db.query(SchemeVariant).filter(SchemeVariant.amfi_code.isnot(None)).first()
-    assert variant is not None, "requires Phase 2 seed data (database/seeds/seed_sample_data.py) to be loaded"
+def test_full_pipeline_matches_seeded_variant_and_logs_run(db, monkeypatch, requested_variant):
+    variant = requested_variant
 
     fixture_text = _build_fixture_text(variant.amfi_code)
     monkeypatch.setattr(nav_ingestion_module, "fetch_navall", lambda: fixture_text)
@@ -83,8 +94,8 @@ def test_full_pipeline_matches_seeded_variant_and_logs_run(db, monkeypatch):
         _delete_run(db, run.id)
 
 
-def test_rerunning_ingestion_for_same_date_is_idempotent(db, monkeypatch):
-    variant = db.query(SchemeVariant).filter(SchemeVariant.amfi_code.isnot(None)).first()
+def test_rerunning_ingestion_for_same_date_is_idempotent(db, monkeypatch, requested_variant):
+    variant = requested_variant
     fixture_text = _build_fixture_text(variant.amfi_code)
     monkeypatch.setattr(nav_ingestion_module, "fetch_navall", lambda: fixture_text)
 
@@ -108,6 +119,26 @@ def test_rerunning_ingestion_for_same_date_is_idempotent(db, monkeypatch):
         db.commit()
         _delete_run(db, first.id)
         _delete_run(db, second.id)
+
+
+def test_nav_is_not_stored_for_a_fund_nobody_has_asked_for(db, monkeypatch):
+    variant = db.query(SchemeVariant).filter(SchemeVariant.amfi_code.isnot(None)).first()
+    assert variant.nav_history_backfilled_at is None
+    monkeypatch.setattr(nav_ingestion_module, "fetch_navall", lambda: _build_fixture_text(variant.amfi_code))
+
+    run = run_amfi_nav_ingestion(db)
+
+    try:
+        assert run.status == "success"
+        assert run.records_accepted == 0
+        assert (
+            db.query(NavHistory)
+            .filter(NavHistory.scheme_variant_id == variant.id, NavHistory.date == TEST_NAV_DATE)
+            .count()
+            == 0
+        )
+    finally:
+        _delete_run(db, run.id)
 
 
 def test_ingestion_run_logged_as_failed_on_fetch_error(db, monkeypatch):

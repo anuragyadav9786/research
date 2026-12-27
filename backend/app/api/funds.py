@@ -563,6 +563,9 @@ def get_fund_overlap(fund_id: int, compare_to: int = Query(..., description="Fun
 
     variant_a = fund_repository.get_default_variant(db, scheme_a.id)
     variant_b = fund_repository.get_default_variant(db, scheme_b.id)
+    for variant in (variant_a, variant_b):
+        if variant:
+            ensure_nav_history(db, variant)
     returns_a = returns_series(fund_repository.get_nav_series(db, variant_a.id)) if variant_a else None
     returns_b = returns_series(fund_repository.get_nav_series(db, variant_b.id)) if variant_b else None
 

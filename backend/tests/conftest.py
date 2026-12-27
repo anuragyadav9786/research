@@ -35,15 +35,16 @@ from __future__ import annotations
 import pytest
 
 import app.api.funds as funds_module
+import app.api.portfolio as portfolio_module
+import app.services.cas_regular_lookup as cas_lookup_module
 import data_pipeline.orchestration.lazy_risk_free_rate as lazy_risk_free_rate_module
 from data_pipeline.orchestration.lazy_nav_backfill import LazyBackfillOutcome
 
 
 @pytest.fixture(autouse=True)
 def _disable_lazy_nav_backfill(monkeypatch):
-    monkeypatch.setattr(
-        funds_module, "ensure_nav_history", lambda db, variant: LazyBackfillOutcome(attempted=False)
-    )
+    for module in (funds_module, portfolio_module, cas_lookup_module):
+        monkeypatch.setattr(module, "ensure_nav_history", lambda db, variant: LazyBackfillOutcome(attempted=False))
 
 
 @pytest.fixture(autouse=True)
