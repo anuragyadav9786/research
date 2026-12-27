@@ -136,7 +136,7 @@ export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
           <button
             type="submit"
             disabled={loading}
-            className="ml-auto rounded-md border border-slate-700 bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:opacity-50"
+            className="ml-auto rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 text-sm font-medium text-[#ffffff] hover:bg-indigo-700 disabled:opacity-50"
           >
             {loading ? "Analysing…" : "Analyse Portfolio"}
           </button>

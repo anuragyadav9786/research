@@ -40,7 +40,7 @@ export default async function TopPerformersPage({
       <main className="max-w-5xl mx-auto px-4 sm:px-8 py-10 space-y-6">
         <div className="max-w-2xl">
           <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-white">Top Performers</h1>
-          <p className="mt-2 text-sm text-white/60">
+          <p className="mt-2 text-sm text-white/75">
             The {CARD_LIMIT} highest real returns over the selected period, across Direct Plan, Growth-option
             funds. Simple point-to-point returns (not XIRR or time-weighted) — see{" "}
             <Link href="/methodology" className="text-blue-400 hover:text-blue-300">
@@ -61,7 +61,7 @@ export default async function TopPerformersPage({
               className={`rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)] ${
                 period === p
                   ? "border-blue-500 bg-blue-500/15 text-blue-300"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-white/60 hover:border-[var(--border-hover)] hover:text-white"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-white/75 hover:border-[var(--border-hover)] hover:text-white"
               }`}
             >
               {PERIOD_LABELS[p]}
@@ -74,11 +74,11 @@ export default async function TopPerformersPage({
         {screener && (
           <>
             {screener.as_of_date && (
-              <p className="text-xs text-white/40">As of {formatDate(screener.as_of_date)}</p>
+              <p className="text-xs text-white/70">As of {formatDate(screener.as_of_date)}</p>
             )}
 
             {cards.length === 0 ? (
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-white/70">
                 Not enough funds have {PERIOD_LABELS[period].toLowerCase()} of history yet to show here — try a
                 shorter period.
               </p>
@@ -93,11 +93,11 @@ export default async function TopPerformersPage({
                       key={item.id}
                       href={`/research/${item.id}`}
                       title={cell.anchor_date ? `Measured from ${formatDate(cell.anchor_date)}` : undefined}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 transition-all p-4 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all p-4 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
                     >
                       <div>
                         <h3 className="text-sm font-semibold text-white leading-snug">{item.scheme_name}</h3>
-                        <span className="mt-1.5 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/60">
+                        <span className="mt-1.5 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/75">
                           {item.category}
                         </span>
                       </div>

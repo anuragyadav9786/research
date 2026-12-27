@@ -37,7 +37,7 @@ export function SiteHeader({ active }: { active?: SiteHeaderActive }) {
             key={item.key}
             href={item.href}
             className={`border-b-2 border-transparent pb-1 transition-colors rounded-sm ${FOCUS_RING} ${
-              item.key === active ? "text-white font-medium" : "text-white/60 hover:text-white"
+              item.key === active ? "text-white font-medium" : "text-white/75 hover:text-white"
             }`}
           >
             {item.label}

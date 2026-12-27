@@ -28,7 +28,7 @@ const LOOKBACK_OPTIONS: { value: RollingSeriesLookback; label: string }[] = [
 
 /** Custom tooltip content, styled entirely with inline styles rather than
  * Recharts' contentStyle/labelStyle props — those only style the default
- * label/item wrapper, which on a dark theme rendered illegible (dark text
+ * label/item wrapper, which can render illegibly (dark text
  * with no explicit background behind it). Shows the bar's actual holding
  * period (start → end), not just the single date it happened to be keyed
  * by, so its significance is clear at a glance rather than requiring the
@@ -47,19 +47,19 @@ function RollingReturnTooltip({
   return (
     <div
       style={{
-        background: "#0f172a",
-        border: "1px solid #334155",
+        background: "var(--surface-1)",
+        border: "1px solid var(--border-hover)",
         borderRadius: 6,
         padding: "8px 10px",
         fontSize: 12,
       }}
     >
-      <div style={{ color: "#e2e8f0", fontWeight: 600, marginBottom: 4, whiteSpace: "nowrap" }}>
+      <div style={{ color: "var(--foreground)", fontWeight: 600, marginBottom: 4, whiteSpace: "nowrap" }}>
         {formatDate(point.start_date)} → {formatDate(point.end_date)}
       </div>
-      <div style={{ color: point.return_pct >= 0 ? "#34d399" : "#fb7185" }}>
+      <div style={{ color: point.return_pct >= 0 ? "var(--gain)" : "var(--fall)" }}>
         {formatPct(point.return_pct)}
-        <span style={{ color: "#94a3b8" }}>{annualized ? " (annualized)" : " (point-to-point)"}</span>
+        <span style={{ color: "var(--chart-muted)" }}>{annualized ? " (annualized)" : " (point-to-point)"}</span>
       </div>
     </div>
   );
@@ -137,16 +137,16 @@ export function RollingReturnBarChart({ fundId }: { fundId: number }) {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.points} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="end_date" tick={{ fill: "#94a3b8", fontSize: 11 }} minTickGap={40} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} width={44} unit="%" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+                <XAxis dataKey="end_date" tick={{ fill: "var(--chart-muted)", fontSize: 11 }} minTickGap={40} />
+                <YAxis tick={{ fill: "var(--chart-muted)", fontSize: 11 }} width={44} unit="%" />
                 <Tooltip
                   cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
                   content={<RollingReturnTooltip annualized={data.annualized} />}
                 />
                 <Bar dataKey="return_pct">
                   {data.points.map((p, i) => (
-                    <Cell key={i} fill={p.return_pct >= 0 ? "#34d399" : "#fb7185"} />
+                    <Cell key={i} fill={p.return_pct >= 0 ? "var(--gain)" : "var(--fall)"} />
                   ))}
                 </Bar>
               </BarChart>

@@ -31,11 +31,11 @@ export function PersonaCards() {
           <Link
             key={persona.id}
             href={hrefFor(persona)}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 transition-all p-5 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] hover:border-[var(--border-hover)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all p-5 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
           >
             <Icon aria-hidden="true" className="h-5 w-5 text-blue-500" />
             <h3 className="text-sm font-semibold text-white">{persona.label}</h3>
-            <p className="text-sm text-white/50">{persona.description}</p>
+            <p className="text-sm text-white/70">{persona.description}</p>
           </Link>
         );
       })}

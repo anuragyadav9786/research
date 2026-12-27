@@ -44,7 +44,7 @@ export function MobileNav({
               href={item.href}
               onClick={() => setOpen(false)}
               className={`rounded-sm py-2.5 transition-colors ${FOCUS_RING} ${
-                item.key === active ? "text-white font-medium" : "text-white/60 hover:text-white"
+                item.key === active ? "text-white font-medium" : "text-white/75 hover:text-white"
               }`}
             >
               {item.label}
