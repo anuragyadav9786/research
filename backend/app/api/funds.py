@@ -344,6 +344,8 @@ def get_fund_nav_history(
     variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
+    if benchmark is not None:
+        benchmark = fund_repository.within_nav_dates(benchmark, nav)
     return {
         "variant": _variant_summary(db, variant),
         "benchmark_name": scheme.benchmark.name if scheme.benchmark else None,
@@ -418,10 +420,16 @@ def get_fund_category_benchmark(fund_id: int, db: Session = Depends(get_db)) -> 
     brief Section 5). Category figures are live-computed across same-
     category funds that already have NAV history (see
     category_analytics_service.py for why this can't come from a cache);
-    never triggers a live NAV backfill itself, so a category full of not-
+    never triggers a NAV backfill for category peers, so a category full of not-
     yet-backfilled funds degrades to `available: false` rather than a slow
     request. Benchmark figures come from this fund's own linked index."""
     scheme = _resolve_scheme(db, fund_id)
+    # The fund page asks for this before anything else, so this fund's own
+    # NAV history has to be loaded here too: it decides which index dates
+    # get fetched and compared.
+    variant = fund_repository.get_default_variant(db, scheme.id)
+    if variant is not None:
+        ensure_nav_history(db, variant)
     return category_analytics_service.compute_fund_context(
         db, scheme, risk_free_rate_annual=get_current_risk_free_rate(db)
     )
@@ -524,6 +532,7 @@ def get_fund_ai_summary(
         regime_behavior=regime_behavior,
         portfolio_dna=portfolio_dna,
     )
+    db.commit()  # hand the connection back before the slow AI call
     return ai_explanation_service.generate_fund_summary(facts)
 
 

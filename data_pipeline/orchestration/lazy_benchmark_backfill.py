@@ -118,6 +118,9 @@ def ensure_benchmark_history(db: Session, benchmark: Benchmark, start_date: date
         return BenchmarkBackfillOutcome(attempted=True, success=False, reason="benchmark_type_mismatch")
 
     symbol = benchmark.symbol or benchmark.name
+    # Read now: after a commit, touching `benchmark` would reopen a
+    # transaction and hold a connection through the provider call.
+    benchmark_id = benchmark.id
     source = get_or_create_data_source(
         db, name=f"{provider.name} ({DATA_SOURCE_URL})", url=DATA_SOURCE_URL, source_type="nse"
     )
@@ -129,26 +132,26 @@ def ensure_benchmark_history(db: Session, benchmark: Benchmark, start_date: date
     fetched_gaps: list[tuple[date, date]] = []
 
     for gap_start, gap_end in gaps:
-        logger.info("benchmark_api_called benchmark_id=%s provider=%s range=%s..%s", benchmark.id, provider.name, gap_start, gap_end)
+        logger.info("benchmark_api_called benchmark_id=%s provider=%s range=%s..%s", benchmark_id, provider.name, gap_start, gap_end)
         try:
             raw_points = provider.fetch_range(symbol, gap_start, gap_end)
         except BenchmarkProviderError as exc:
             last_error = str(exc)
-            logger.warning("benchmark_api_failure benchmark_id=%s provider=%s error=%s", benchmark.id, provider.name, exc)
+            logger.warning("benchmark_api_failure benchmark_id=%s provider=%s error=%s", benchmark_id, provider.name, exc)
             continue
 
         validated = validate_benchmark_points(raw_points, as_of=date.today())
         if validated.rejected:
             logger.warning(
                 "benchmark_validation_rejections benchmark_id=%s rejected=%d reasons=%s",
-                benchmark.id, len(validated.rejected), {r.reason for r in validated.rejected},
+                benchmark_id, len(validated.rejected), {r.reason for r in validated.rejected},
             )
-        inserted = write_benchmark_points(db, source, benchmark.id, validated.accepted)
+        inserted = write_benchmark_points(db, source, benchmark_id, validated.accepted)
         db.commit()
         total_inserted += inserted
         any_success = True
         fetched_gaps.append((gap_start, gap_end))
-        logger.info("benchmark_records_inserted benchmark_id=%s inserted=%d", benchmark.id, inserted)
+        logger.info("benchmark_records_inserted benchmark_id=%s inserted=%d", benchmark_id, inserted)
 
     new_max = fund_repository.get_benchmark_date_range(db, benchmark.id)[1]
     if new_max is not None and new_max != benchmark.last_data_date:

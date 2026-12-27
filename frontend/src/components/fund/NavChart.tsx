@@ -123,7 +123,7 @@ export function NavChart({
             />
             <Tooltip content={<NavChartTooltip fundLabel={fundLabel} benchmarkLabel={benchmarkLabel} />} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line type="monotone" dataKey="fund" name={fundLabel} stroke="#818cf8" dot={false} strokeWidth={1.5} />
+            <Line type="monotone" dataKey="fund" name={fundLabel} stroke="#818cf8" dot={false} strokeWidth={1.5} connectNulls />
             {benchmarkLabel && (
               <Line
                 type="monotone"
@@ -133,6 +133,7 @@ export function NavChart({
                 dot={false}
                 strokeWidth={1.5}
                 strokeDasharray="4 3"
+                connectNulls
               />
             )}
           </LineChart>
