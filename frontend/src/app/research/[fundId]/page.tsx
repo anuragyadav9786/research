@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -31,6 +32,9 @@ import { ScalarScaleBar } from "@/components/fund/ScalarScaleBar";
 import { StatCard } from "@/components/fund/StatCard";
 import { AiSummaryPanel } from "@/components/fund/AiSummaryPanel";
 import { StressTestPanel } from "@/components/fund/StressTestPanel";
+import { SimpleFundView } from "@/components/fund/simple/SimpleFundView";
+import { ViewSwitch } from "@/components/fund/ViewSwitch";
+import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
 import { UnifiedReturnCards } from "@/components/fund/UnifiedReturnCards";
 import {
   cagrContextSentence,
@@ -68,7 +72,7 @@ export default async function FundDetailPage({
   searchParams,
 }: {
   params: Promise<{ fundId: string }>;
-  searchParams: Promise<{ window?: string }>;
+  searchParams: Promise<{ window?: string; view?: string }>;
 }) {
   const { fundId: fundIdParam } = await params;
   const fundId = Number(fundIdParam);
@@ -83,6 +87,21 @@ export default async function FundDetailPage({
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
+  }
+
+  // An explicit ?view= wins; a ?window= link only exists in the detailed
+  // view; otherwise the remembered choice, and Simple for a first visit.
+  const view =
+    asViewMode(sp.view) ??
+    (sp.window ? "detailed" : asViewMode((await cookies()).get(VIEW_COOKIE)?.value) ?? "simple");
+
+  if (view === "simple") {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100">
+        <SiteHeader active="research" />
+        <SimpleFundView fund={fund} />
+      </div>
+    );
   }
 
   // Portfolio and category-benchmark are scheme-level (holdings, category and
@@ -130,7 +149,7 @@ export default async function FundDetailPage({
     ]);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      variantError = "This fund has no Direct Plan, Growth option.";
+      variantError = "We do not have figures for this fund.";
     } else {
       throw err;
     }
@@ -139,7 +158,7 @@ export default async function FundDetailPage({
   const currentVariant = fund.variants.find((v) => v.plan === "direct" && v.option === "growth");
 
   function urlFor(overrides: { window: number }) {
-    return `/research/${fundId}?window=${overrides.window}`;
+    return `/research/${fundId}?view=detailed&window=${overrides.window}`;
   }
 
   return (
@@ -148,6 +167,9 @@ export default async function FundDetailPage({
 
       <main className="px-8 py-10 max-w-5xl mx-auto space-y-8">
         <InvestmentProvider>
+        <div className="flex justify-end">
+          <ViewSwitch fundId={fundId} view="detailed" />
+        </div>
         <div id="overview" className="flex items-start justify-between scroll-mt-28">
           <div>
             <Link
@@ -171,9 +193,6 @@ export default async function FundDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <span className="rounded-md border border-slate-800 px-3 py-1.5 text-sm text-slate-400">
-            Direct Plan · Growth
-          </span>
           {currentVariant?.latest_nav != null && (
             <div className="text-sm text-slate-400">
               Latest NAV: <span className="text-slate-100 font-medium">{formatNav(currentVariant.latest_nav)}</span>{" "}
@@ -182,6 +201,7 @@ export default async function FundDetailPage({
           )}
           <InvestmentControls />
         </div>
+        <p className="text-xs text-slate-500">Returns are for the Direct plan.</p>
 
         <ResearchStepNav />
 
