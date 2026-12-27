@@ -1,11 +1,18 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Disclosure } from "@/components/fund/Disclosure";
 import { SyncedRollingComparison } from "@/components/fund/SyncedRollingComparison";
-import { ApiError, getFundIntelligence, getFundOverlap, listAllFunds } from "@/lib/api";
+import { ViewSwitch } from "@/components/fund/ViewSwitch";
+import { ComparePicker } from "@/components/compare/ComparePicker";
+import { SimpleCompare } from "@/components/compare/SimpleCompare";
+import { ApiError, getFund, getFundIntelligence, getFundOverlap } from "@/lib/api";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
-import type { IntelligenceResponse } from "@/types/fund";
+import { plainCategory } from "@/lib/plainCategory";
+import { loadSimpleFigures } from "@/lib/simpleFigures";
+import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
+import type { FundDetail, IntelligenceResponse } from "@/types/fund";
 
 const OVERLAP_LABELS: Record<string, string> = {
   low_overlap: "Low Overlap",
@@ -188,93 +195,93 @@ function HeadToHeadPerformance({
 
 export const metadata = { title: "Compare Funds — ThinkFin" };
 
+const kindOf = (fund: FundDetail) => plainCategory(fund.category)?.label ?? fund.category;
+
 export default async function CompareFundsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ a?: string; b?: string }>;
+  searchParams: Promise<{ a?: string; b?: string; view?: string }>;
 }) {
-  const { a, b } = await searchParams;
-  const funds = await listAllFunds();
+  const { a, b, view: viewParam } = await searchParams;
+  const view = asViewMode(viewParam) ?? asViewMode((await cookies()).get(VIEW_COOKIE)?.value) ?? "simple";
 
-  const fundIdA = a ? Number(a) : undefined;
-  const fundIdB = b ? Number(b) : undefined;
-  const canCompare = fundIdA && fundIdB && fundIdA !== fundIdB;
+  async function findFund(value: string | undefined): Promise<FundDetail | null> {
+    const id = Number(value);
+    if (!Number.isInteger(id) || id <= 0) return null;
+    return getFund(id).catch((err) => {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    });
+  }
+
+  const [fundA, fundB] = await Promise.all([findFund(a), findFund(b)]);
+  const pair = fundA && fundB && fundA.id !== fundB.id ? ([fundA, fundB] as const) : null;
 
   let overlapError: string | null = null;
-  const overlapPromise = canCompare
-    ? getFundOverlap(fundIdA, fundIdB).catch((err) => {
+  let overlap: Awaited<ReturnType<typeof getFundOverlap>> | null = null;
+  let intelligenceA: IntelligenceResponse | null = null;
+  let intelligenceB: IntelligenceResponse | null = null;
+  let simpleSides: Parameters<typeof SimpleCompare>[0]["sides"] | null = null;
+
+  if (pair && view === "detailed") {
+    // getFundIntelligence bundles returns/risk/rolling(3y)/drawdown into one
+    // call per fund. A fund it cannot work out stays null, and the rows that
+    // need it are left out.
+    [overlap, intelligenceA, intelligenceB] = await Promise.all([
+      getFundOverlap(pair[0].id, pair[1].id).catch((err) => {
         overlapError = err instanceof ApiError ? err.message : "Could not load overlap data.";
         return null;
-      })
-    : Promise.resolve(null);
+      }),
+      getFundIntelligence(pair[0].id).catch(() => null),
+      getFundIntelligence(pair[1].id).catch(() => null),
+    ]);
+  } else if (pair) {
+    const figures = await Promise.all(pair.map((fund) => loadSimpleFigures(fund.id).catch(() => null)));
+    if (figures[0] && figures[1]) {
+      simpleSides = [
+        { fund: pair[0], figures: figures[0] },
+        { fund: pair[1], figures: figures[1] },
+      ];
+    }
+  }
 
-  // getFundIntelligence bundles returns/risk/rolling(3y)/drawdown into one
-  // call per fund (same endpoint the fund detail page uses) — two calls
-  // total for the head-to-head section below, not eight. A fund with no
-  // direct/growth variant, or too little NAV history for a metric, still
-  // renders: intelligenceA/B fall back to null and each metric row below
-  // already handles a missing value as "N/A", same as everywhere else on
-  // this platform.
-  const [overlap, intelligenceA, intelligenceB] = await Promise.all([
-    overlapPromise,
-    canCompare ? getFundIntelligence(fundIdA).catch(() => null) : Promise.resolve(null),
-    canCompare ? getFundIntelligence(fundIdB).catch(() => null) : Promise.resolve(null),
-  ]);
+  const picked = (fund: FundDetail | null) => (fund ? { id: fund.id, name: fund.scheme_name } : null);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <SiteHeader active="compare" />
 
-      <main className="px-8 py-10 max-w-4xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Compare Funds</h1>
-          <p className="text-slate-400 text-sm mt-1">
-            Place two funds side by side — returns, risk, and how much they actually overlap in holdings and sectors.
-          </p>
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Compare two funds</h1>
+            <p className="mt-1 text-slate-400">See them side by side.</p>
+          </div>
+          {pair && <ViewSwitch path={`/research/compare?a=${pair[0].id}&b=${pair[1].id}`} view={view} />}
         </div>
 
-        <form method="get" className="flex flex-wrap items-end gap-3">
-          <label className="text-sm">
-            <span className="block text-xs uppercase tracking-wide text-slate-500 mb-1">Fund A</span>
-            <select
-              name="a"
-              defaultValue={a ?? ""}
-              className="min-w-[220px] rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
-            >
-              <option value="" disabled>Select a fund…</option>
-              {funds.map((f) => (
-                <option key={f.id} value={f.id}>{f.scheme_name}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            <span className="block text-xs uppercase tracking-wide text-slate-500 mb-1">Fund B</span>
-            <select
-              name="b"
-              defaultValue={b ?? ""}
-              className="min-w-[220px] rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
-            >
-              <option value="" disabled>Select a fund…</option>
-              {funds.map((f) => (
-                <option key={f.id} value={f.id}>{f.scheme_name}</option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 text-sm font-medium text-[#ffffff] hover:bg-indigo-700"
-          >
-            Compare
-          </button>
-        </form>
+        {/* Keyed by the chosen funds so the boxes refresh when the address changes. */}
+        <ComparePicker key={`${fundA?.id}-${fundB?.id}`} initialA={picked(fundA)} initialB={picked(fundB)} />
 
-        {fundIdA && fundIdB && fundIdA === fundIdB && (
-          <p className="text-sm text-amber-400">Choose two different funds to compare.</p>
+        {pair && kindOf(pair[0]) !== kindOf(pair[1]) && (
+          <p className="rounded-2xl bg-amber-900 px-5 py-4 text-sm">
+            <b>These are different kinds of fund.</b> {pair[0].scheme_name} is “{kindOf(pair[0])}” and{" "}
+            {pair[1].scheme_name} is “{kindOf(pair[1])}”. They can carry different risks, so a higher figure does not by
+            itself make one better.
+          </p>
+        )}
+
+        {pair && view === "simple" && (
+          simpleSides ? (
+            <SimpleCompare sides={simpleSides} />
+          ) : (
+            <p className="text-slate-400">We do not have figures for one of these funds.</p>
+          )
         )}
 
         {overlapError && <p className="text-sm text-rose-400">{overlapError}</p>}
 
-        {canCompare && intelligenceA && intelligenceB && (
+        {intelligenceA && intelligenceB && (
           <HeadToHeadPerformance intelligenceA={intelligenceA} intelligenceB={intelligenceB} />
         )}
 
@@ -407,9 +414,7 @@ export default async function CompareFundsPage({
           </p>
         )}
 
-        {!canCompare && !overlapError && (
-          <p className="text-sm text-slate-500">Pick two funds above to see how much they overlap.</p>
-        )}
+        {pair && <p className="text-center text-xs text-slate-500">Research information, not investment advice.</p>}
       </main>
     </div>
   );
