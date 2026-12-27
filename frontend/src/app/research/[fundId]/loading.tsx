@@ -20,10 +20,9 @@ export default function FundDetailLoading() {
           role="status"
           aria-label="Loading"
         />
-        <p className="text-sm text-slate-300">Loading fund research…</p>
+        <p className="text-sm text-slate-300">Getting this fund&rsquo;s figures…</p>
         <p className="text-xs text-slate-500 leading-relaxed">
-          If this is the first time anyone&rsquo;s viewed this fund, we&rsquo;re fetching its full historical
-          NAV record — this can take a few seconds. Every visit after this one will be instant.
+          The first visit to a fund can take a few seconds while we collect its past prices.
         </p>
       </div>
     </div>
