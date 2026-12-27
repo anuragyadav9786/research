@@ -85,12 +85,15 @@ def _resolve_rate(db: Session) -> float:
     if cached is not None and cached.as_of_date >= date.today() - timedelta(days=_FRESHNESS_WINDOW_DAYS):
         return float(cached.rate_pct) / 100.0
 
+    cached_rate = None if cached is None else float(cached.rate_pct) / 100.0
+    db.commit()  # don't hold a database connection while waiting on FBIL
+
     try:
         as_of, rate_pct = fetch_latest_3m_tbill_rate_pct()
     except FbilFetchError as exc:
         logger.info("risk_free_rate_fetch_failed error=%s", exc)
-        if cached is not None:
-            return float(cached.rate_pct) / 100.0
+        if cached_rate is not None:
+            return cached_rate
         return get_settings().risk_free_rate
 
     source = get_or_create_data_source(db, name=DATA_SOURCE_NAME, url=DATA_SOURCE_URL, source_type="rbi")

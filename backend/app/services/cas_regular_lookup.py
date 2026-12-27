@@ -65,6 +65,7 @@ def resolve_isins(db: Session, isins: set[str]) -> dict[str, ResolvedHolding]:
 
 
 def _resolve_regular_plans(db: Session, isins: set[str]) -> dict[str, ResolvedHolding]:
+    db.commit()  # no database connection held while downloading from AMFI
     try:
         records = parse_navall(fetch_navall(timeout=_TIMEOUT_SECONDS))
     except NavFetchError as exc:
@@ -89,6 +90,7 @@ def _resolve_regular_plans(db: Session, isins: set[str]) -> dict[str, ResolvedHo
 
     if not found:
         return {}
+    db.commit()  # nor while fetching the price histories
     with ThreadPoolExecutor(max_workers=_MAX_PARALLEL_FETCHES) as pool:
         histories = list(pool.map(_fetch_nav_series, [rec.scheme_code for _, rec, _ in found]))
 

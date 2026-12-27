@@ -161,7 +161,9 @@ def _benchmark_figures(db: Session, scheme: Scheme, fund_nav: pd.Series, risk_fr
         end = min(fund_nav.index.max().date(), date.today())
         ensure_benchmark_history(db, benchmark, start, end)
 
-    benchmark_series = fund_repository.get_benchmark_series(db, benchmark_id)
+    benchmark_series = fund_repository.within_nav_dates(
+        fund_repository.get_benchmark_series(db, benchmark_id), fund_nav
+    )
     if benchmark_series.empty:
         return {**_EMPTY_BENCHMARK_FIGURES, "benchmark_name": benchmark_name, "benchmark_reason": "data_unavailable"}
 

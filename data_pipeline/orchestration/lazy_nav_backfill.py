@@ -95,8 +95,12 @@ def _fetch_and_write(db: Session, variant: SchemeVariant) -> LazyBackfillOutcome
     a later gap repair — identical mfapi.in call either way (it always
     returns the scheme's entire history), just a different caller-side
     decision about when to make it."""
+    amfi_code = variant.amfi_code
+    # Ends the transaction so no database connection is held while waiting
+    # on mfapi.in; a burst of new funds would otherwise drain the pool.
+    db.commit()
     try:
-        body = fetch_scheme_history(variant.amfi_code)
+        body = fetch_scheme_history(amfi_code)
     except MfApiFetchError as exc:
         return LazyBackfillOutcome(attempted=True, success=False, error=str(exc))
 

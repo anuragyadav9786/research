@@ -203,6 +203,15 @@ def get_benchmark_series(db: Session, benchmark_id: int) -> pd.Series:
     return series.sort_index()
 
 
+def within_nav_dates(benchmark: pd.Series, nav: pd.Series) -> pd.Series:
+    """The part of a benchmark series that falls inside the fund's own NAV
+    dates. Index history is shared between funds, so it can reach back years
+    before a given fund existed; comparing across that would be wrong."""
+    if benchmark.empty or nav.empty:
+        return benchmark
+    return benchmark.loc[nav.index.min() : nav.index.max()]
+
+
 def get_benchmark_date_range(db: Session, benchmark_id: int) -> tuple[date | None, date | None]:
     """(earliest, latest) date already stored for this benchmark — a cheap
     aggregate over the (benchmark_id, date) unique index, used by
