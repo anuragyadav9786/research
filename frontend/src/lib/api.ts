@@ -15,10 +15,7 @@ import type {
   NavHistoryResponse,
   ReturnsResponse,
   RiskResponse,
-  RollingReturnSeriesResponse,
   RollingReturnsResponse,
-  RollingSeriesLookback,
-  RollingSeriesWindow,
   SipFrequency,
 } from "@/types/fund";
 import type { MarketRegimeBehaviorResponse, MarketRegimeSummary } from "@/types/marketRegime";
@@ -141,13 +138,6 @@ export function getFundRollingReturns(
   params: { window_years?: number } = {},
 ): Promise<RollingReturnsResponse> {
   return apiGet<RollingReturnsResponse>(`/api/funds/${fundId}/rolling-returns`, params);
-}
-
-export function getFundRollingReturnSeries(
-  fundId: number,
-  params: { window?: RollingSeriesWindow; lookback?: RollingSeriesLookback } = {},
-): Promise<RollingReturnSeriesResponse> {
-  return apiGet<RollingReturnSeriesResponse>(`/api/funds/${fundId}/rolling-returns-series`, params);
 }
 
 export function getFundDrawdown(fundId: number): Promise<DrawdownResponse> {

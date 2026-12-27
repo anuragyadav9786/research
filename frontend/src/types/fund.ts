@@ -95,26 +95,6 @@ export interface RollingReturnsResponse {
   disclaimer: string;
 }
 
-export type RollingSeriesWindow = "1m" | "3m" | "6m" | "1y";
-export type RollingSeriesLookback = "1y" | "3y" | "5y" | "10y";
-
-export interface RollingReturnPoint {
-  start_date: string;
-  end_date: string;
-  return_pct: number;
-}
-
-export interface RollingReturnSeriesResponse {
-  window: RollingSeriesWindow;
-  lookback: RollingSeriesLookback;
-  window_years: number;
-  annualized: boolean;
-  available: boolean;
-  reason: string | null;
-  points: RollingReturnPoint[];
-  disclaimer: string;
-}
-
 export type SipFrequency = "daily" | "weekly" | "monthly";
 
 export interface InvestmentValueWindow {

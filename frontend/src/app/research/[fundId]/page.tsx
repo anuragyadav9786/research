@@ -25,9 +25,11 @@ import { InvestmentProvider } from "@/components/fund/InvestmentContext";
 import { MarketRegimeTable } from "@/components/fund/MarketRegimeTable";
 import { MetricDisclosure } from "@/components/fund/MetricDisclosure";
 import { NavChart } from "@/components/fund/NavChart";
-import { ResearchStepNav } from "@/components/fund/ResearchStepNav";
+import { FundTabs } from "@/components/fund/FundTabs";
+import { MonthlyReturnChart } from "@/components/fund/MonthlyReturnChart";
+import { MonthlySummary } from "@/components/fund/MonthlySummary";
 import { ResearchSummaryPanel } from "@/components/fund/ResearchSummaryPanel";
-import { RollingReturnBarChart } from "@/components/fund/RollingReturnBarChart";
+import { returnsByMonth } from "@/lib/monthlyReturns";
 import { ScalarScaleBar } from "@/components/fund/ScalarScaleBar";
 import { StatCard } from "@/components/fund/StatCard";
 import { AiSummaryPanel } from "@/components/fund/AiSummaryPanel";
@@ -155,6 +157,9 @@ export default async function FundDetailPage({
     }
   }
 
+  const monthly = navHistory ? returnsByMonth(navHistory.fund_points, navHistory.benchmark_points, 1) : [];
+  const rollingByMonth = navHistory ? returnsByMonth(navHistory.fund_points, navHistory.benchmark_points, 12) : [];
+
   const currentVariant = fund.variants.find((v) => v.plan === "direct" && v.option === "growth");
 
   function urlFor(overrides: { window: number }) {
@@ -203,18 +208,116 @@ export default async function FundDetailPage({
         </div>
         <p className="text-xs text-slate-500">Returns are for the Direct plan.</p>
 
-        <ResearchStepNav />
-
         {variantError ? (
-          <div className="rounded-lg border border-amber-900 bg-amber-950/40 p-6 text-sm text-amber-200">
-            {variantError}
-          </div>
+          <>
+            <div className="rounded-lg border border-amber-900 bg-amber-950/40 p-6 text-sm text-amber-200">
+              {variantError}
+            </div>
+        <section id="portfolio-impact" className="scroll-mt-28">
+          <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Portfolio DNA &amp; Concentration</h2>
+          {portfolio.available ? (
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Holdings as of {formatDate(portfolio.as_of_date)} · Source: {portfolio.source_name ?? "unknown"}
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <StatCard label="Holdings Disclosed" value={String(portfolio.total_holdings)} />
+                <StatCard
+                  label="Top 5 Weight"
+                  value={portfolio.top5_weight_pct !== null ? `${formatNumber(portfolio.top5_weight_pct, 1)}%` : "—"}
+                />
+                <StatCard
+                  label="Top 10 Weight"
+                  value={portfolio.top10_weight_pct !== null ? `${formatNumber(portfolio.top10_weight_pct, 1)}%` : "—"}
+                />
+                <StatCard
+                  label="HHI Concentration"
+                  value={portfolio.hhi !== null ? formatNumber(portfolio.hhi, 0) : "—"}
+                  hint={portfolio.hhi_label ? HHI_LABELS[portfolio.hhi_label] ?? portfolio.hhi_label : undefined}
+                  valueClassName={
+                    portfolio.hhi_label === "high_concentration"
+                      ? "text-rose-400"
+                      : portfolio.hhi_label === "moderate_concentration"
+                        ? "text-amber-400"
+                        : "text-emerald-400"
+                  }
+                />
+                {portfolio.average_ytm_pct !== null && (
+                  <StatCard
+                    label="Avg YTM"
+                    value={`${formatNumber(portfolio.average_ytm_pct, 2)}%`}
+                    hint={
+                      portfolio.credit_quality_coverage_pct !== null
+                        ? `Over ${formatNumber(portfolio.credit_quality_coverage_pct, 1)}% rated holdings`
+                        : undefined
+                    }
+                  />
+                )}
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="rounded-lg border border-slate-800 p-4">
+                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Sector Allocation</h3>
+                  <AllocationBar slices={portfolio.sector_allocation} />
+                </div>
+                <div className="rounded-lg border border-slate-800 p-4">
+                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Market-Cap Allocation</h3>
+                  <AllocationBar slices={portfolio.market_cap_allocation} />
+                </div>
+                <div className="rounded-lg border border-slate-800 p-4">
+                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Instrument-Type Allocation</h3>
+                  <AllocationBar slices={portfolio.instrument_type_allocation} />
+                </div>
+                {portfolio.credit_quality_allocation.length > 0 && (
+                  <div className="rounded-lg border border-slate-800 p-4">
+                    <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Credit-Quality Allocation</h3>
+                    <AllocationBar slices={portfolio.credit_quality_allocation} />
+                    {portfolio.credit_quality_coverage_pct !== null && (
+                      <p className="text-xs text-slate-500 mt-2">
+                        Covers {formatNumber(portfolio.credit_quality_coverage_pct, 1)}% of the portfolio (rated debt/
+                        money-market holdings only — equity holdings have no credit rating).
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Top Holdings</h3>
+                <HoldingsTable holdings={portfolio.top_holdings} />
+              </div>
+              <p className="text-xs text-slate-500">
+                Weights shown are of disclosed holdings only ({formatNumber(portfolio.total_disclosed_weight_pct, 1)}%
+                of the portfolio) — remaining exposure (cash, undisclosed holdings) is not shown.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">No portfolio holdings data available for this fund yet.</p>
+          )}
+        </section>
+
+          </>
         ) : (
           <>
+            <MonthlySummary rows={monthly} />
+            <FundTabs
+              tabs={[
+                {
+                  id: "returns",
+                  label: "Returns",
+                  content: (
+                    <>
+            <section id="monthly" className="scroll-mt-28">
+              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Month by Month</h2>
+              <div className="rounded-lg border border-slate-800 p-4">
+                <MonthlyReturnChart monthly={monthly} rolling={rollingByMonth} benchmarkName={navHistory!.benchmark_name} />
+              </div>
+            </section>
+
             <section id="returns" className="scroll-mt-28">
               <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-1">Returns (Annualized)</h2>
               <p className="text-xs text-slate-500 mb-3">
-                Point-to-point figures — each depends on the exact day measured. See Rolling Returns below for how
+                Point-to-point figures — each depends on the exact day measured. See Month by Month and Rolling Returns for how
                 consistent this fund&rsquo;s outcomes actually were.
               </p>
               <UnifiedReturnCards fundId={fund.id} returns={returns!} />
@@ -273,6 +376,100 @@ export default async function FundDetailPage({
               </div>
             </section>
 
+            <section id="consistency" className="scroll-mt-28">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm uppercase tracking-wide text-slate-500">Rolling Returns</h2>
+                {/* Sets the HOLDING PERIOD for the summary sentence + spread bar below — distinct
+                    from the bar chart's own "Rolling window"/"Show last" controls further down,
+                    which plot a separate time series. Labelled explicitly since both are
+                    "pick a duration" controls and easy to mistake for the same thing. */}
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span>Holding period</span>
+                  <div className="flex rounded-md border border-slate-800 overflow-hidden">
+                    {ROLLING_WINDOW_OPTIONS.map((w) => (
+                      <Link
+                        key={w}
+                        href={urlFor({ window: w })}
+                        className={`px-3 py-1 ${FOCUS_RING} ${
+                          w === windowYears ? "bg-indigo-900/60 text-indigo-200" : "hover:bg-slate-900 text-slate-400"
+                        }`}
+                      >
+                        {w}Y
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-800 p-4 space-y-4">
+                {rolling!.available ? (
+                  <>
+                    <p className="text-sm text-slate-300">
+                      {interpretRollingReturns(
+                        rolling!.distribution,
+                        windowYears,
+                        rolling!.benchmark_consistency?.beat_rate_pct ?? null,
+                      )}
+                    </p>
+                    <DistributionBar distribution={rolling!.distribution} />
+                    <Disclosure label="Show exact percentile values">
+                      <dl className="grid grid-cols-3 sm:grid-cols-5 gap-3 text-center">
+                        {(
+                          [
+                            ["P10", rolling!.distribution.p10],
+                            ["P25", rolling!.distribution.p25],
+                            ["Median", rolling!.distribution.median],
+                            ["P75", rolling!.distribution.p75],
+                            ["P90", rolling!.distribution.p90],
+                          ] as const
+                        ).map(([label, v]) => (
+                          <div key={label}>
+                            <dt className="text-[11px] uppercase tracking-wide text-slate-500">{label}</dt>
+                            <dd className="text-sm font-mono tabular-nums text-slate-200 mt-0.5">{formatPct(v)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </Disclosure>
+                    {rolling!.benchmark_consistency && (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-900">
+                        <StatCard
+                          label="Beat Benchmark"
+                          value={formatNumber(rolling!.benchmark_consistency.beat_rate_pct, 1) + "%"}
+                          hint={`of ${rolling!.benchmark_consistency.aligned_windows} rolling windows`}
+                        />
+                        <StatCard
+                          label="Avg Excess Return"
+                          value={formatPct(rolling!.benchmark_consistency.avg_excess_return)}
+                          valueClassName={signColorClass(rolling!.benchmark_consistency.avg_excess_return)}
+                        />
+                        <StatCard
+                          label="Median Excess Return"
+                          value={formatPct(rolling!.benchmark_consistency.median_excess_return)}
+                          valueClassName={signColorClass(rolling!.benchmark_consistency.median_excess_return)}
+                        />
+                        <StatCard
+                          label="Worst Relative Window"
+                          value={formatPct(rolling!.benchmark_consistency.worst_relative_return)}
+                          valueClassName={signColorClass(rolling!.benchmark_consistency.worst_relative_return)}
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-500">
+                    Not enough NAV history for a {windowYears}-year rolling window yet.
+                  </p>
+                )}
+              </div>
+            </section>
+
+                    </>
+                  ),
+                },
+                {
+                  id: "risk",
+                  label: "Risk",
+                  content: (
+                    <>
             <section id="risk" className="scroll-mt-28">
               <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">
                 Risk &amp; Survival
@@ -436,95 +633,6 @@ export default async function FundDetailPage({
               )}
             </section>
 
-            <section id="consistency" className="scroll-mt-28">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm uppercase tracking-wide text-slate-500">Rolling Returns</h2>
-                {/* Sets the HOLDING PERIOD for the summary sentence + spread bar below — distinct
-                    from the bar chart's own "Rolling window"/"Show last" controls further down,
-                    which plot a separate time series. Labelled explicitly since both are
-                    "pick a duration" controls and easy to mistake for the same thing. */}
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span>Holding period</span>
-                  <div className="flex rounded-md border border-slate-800 overflow-hidden">
-                    {ROLLING_WINDOW_OPTIONS.map((w) => (
-                      <Link
-                        key={w}
-                        href={urlFor({ window: w })}
-                        className={`px-3 py-1 ${FOCUS_RING} ${
-                          w === windowYears ? "bg-indigo-900/60 text-indigo-200" : "hover:bg-slate-900 text-slate-400"
-                        }`}
-                      >
-                        {w}Y
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-lg border border-slate-800 p-4 space-y-4">
-                {rolling!.available ? (
-                  <>
-                    <p className="text-sm text-slate-300">
-                      {interpretRollingReturns(
-                        rolling!.distribution,
-                        windowYears,
-                        rolling!.benchmark_consistency?.beat_rate_pct ?? null,
-                      )}
-                    </p>
-                    <DistributionBar distribution={rolling!.distribution} />
-                    <Disclosure label="Show exact percentile values">
-                      <dl className="grid grid-cols-3 sm:grid-cols-5 gap-3 text-center">
-                        {(
-                          [
-                            ["P10", rolling!.distribution.p10],
-                            ["P25", rolling!.distribution.p25],
-                            ["Median", rolling!.distribution.median],
-                            ["P75", rolling!.distribution.p75],
-                            ["P90", rolling!.distribution.p90],
-                          ] as const
-                        ).map(([label, v]) => (
-                          <div key={label}>
-                            <dt className="text-[11px] uppercase tracking-wide text-slate-500">{label}</dt>
-                            <dd className="text-sm font-mono tabular-nums text-slate-200 mt-0.5">{formatPct(v)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </Disclosure>
-                    {rolling!.benchmark_consistency && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-900">
-                        <StatCard
-                          label="Beat Benchmark"
-                          value={formatNumber(rolling!.benchmark_consistency.beat_rate_pct, 1) + "%"}
-                          hint={`of ${rolling!.benchmark_consistency.aligned_windows} rolling windows`}
-                        />
-                        <StatCard
-                          label="Avg Excess Return"
-                          value={formatPct(rolling!.benchmark_consistency.avg_excess_return)}
-                          valueClassName={signColorClass(rolling!.benchmark_consistency.avg_excess_return)}
-                        />
-                        <StatCard
-                          label="Median Excess Return"
-                          value={formatPct(rolling!.benchmark_consistency.median_excess_return)}
-                          valueClassName={signColorClass(rolling!.benchmark_consistency.median_excess_return)}
-                        />
-                        <StatCard
-                          label="Worst Relative Window"
-                          value={formatPct(rolling!.benchmark_consistency.worst_relative_return)}
-                          valueClassName={signColorClass(rolling!.benchmark_consistency.worst_relative_return)}
-                        />
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    Not enough NAV history for a {windowYears}-year rolling window yet.
-                  </p>
-                )}
-                <div className="pt-4 border-t border-slate-900">
-                  <RollingReturnBarChart fundId={fundId} />
-                </div>
-              </div>
-            </section>
-
             <section>
               <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Drawdown</h2>
               {drawdown!.available ? (
@@ -628,13 +736,14 @@ export default async function FundDetailPage({
               <StressTestPanel scenarios={stressTest!.scenarios} />
             </section>
 
-            <section>
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">ThinkFin AI Summary</h2>
-              <AiSummaryPanel fundId={fundId} />
-            </section>
-          </>
-        )}
-
+                    </>
+                  ),
+                },
+                {
+                  id: "holdings",
+                  label: "Holdings",
+                  content: (
+                    <>
         <section id="portfolio-impact" className="scroll-mt-28">
           <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Portfolio DNA &amp; Concentration</h2>
           {portfolio.available ? (
@@ -718,6 +827,14 @@ export default async function FundDetailPage({
           )}
         </section>
 
+                    </>
+                  ),
+                },
+                {
+                  id: "summary",
+                  label: "Summary",
+                  content: (
+                    <>
         {!variantError && returns && drawdown && rolling && marketRegimes && (
           <section id="summary" className="scroll-mt-28">
             <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Research Summary</h2>
@@ -733,6 +850,18 @@ export default async function FundDetailPage({
               })}
             />
           </section>
+        )}
+
+            <section>
+              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">ThinkFin AI Summary</h2>
+              <AiSummaryPanel fundId={fundId} />
+            </section>
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </>
         )}
 
         <p className="text-xs text-slate-600 border-t border-slate-900 pt-4">
