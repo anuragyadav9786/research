@@ -84,6 +84,8 @@ def main() -> None:
             if catalogue.fetch_errors:
                 catalogue_msg += " | fetch_errors=" + "; ".join(catalogue.fetch_errors)
             print(catalogue_msg)
+            for name in sorted(catalogue.schemes_unmatched):
+                print(f"  unmatched AMFI scheme: {name}")
 
             # Independent of the above: fetches its own NAV snapshots
             # directly (today's + one per lookback period) rather than

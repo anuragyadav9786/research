@@ -240,3 +240,18 @@ def test_sync_reassigns_benchmark_if_amfi_disclosed_one_changes(db, restore_sche
 def test_total_return_index_spelling_is_typed_as_tri():
     assert _benchmark_type_for("NIFTY 500 Multicap 50:25:25 Total Return Index") == "TRI"
     assert _benchmark_type_for("Nifty Conglomerate 50 Index") == "PRICE"
+
+
+def test_match_key_tolerates_spelling_differences_only():
+    key = sync_module._match_key
+    assert key("UTI - Flexi Cap Fund.") == key("UTI Flexi Cap Fund")
+    assert key("HDFC Multi Cap Fund") == key("HDFC Multicap Fund")
+    assert key("Union ELSS Tax Saver Fund (Formerly Union Tax Saver (ELSS) Fund") == key("Union ELSS Tax Saver Fund")
+    assert key("Tata Banking & Financial Services Fund") == key("Tata Banking and Financial Services Fund")
+    assert key("Kotak Midcap Fund") != key("Kotak Multicap Fund")
+
+
+def test_match_key_shared_by_two_schemes_is_not_used():
+    schemes = [Scheme(name="Alpha Multi Cap Fund"), Scheme(name="Alpha Multicap Fund"), Scheme(name="Beta Fund")]
+
+    assert list(sync_module._unique_by_match_key(schemes)) == ["betafund"]
