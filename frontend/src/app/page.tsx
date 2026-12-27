@@ -1,8 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, Briefcase, GitCompare, TrendingUp } from "lucide-react";
 
 import { HomeSearch } from "@/components/home/HomeSearch";
-import { SiteHeader } from "@/components/layout/SiteHeader";
 
 const CARDS = [
   { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp },
@@ -16,7 +16,11 @@ const LINK_CLASS = "rounded-sm underline underline-offset-4 hover:text-slate-200
 export default function Home() {
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-white">
-      <SiteHeader />
+      {/* Logo only: the search box and cards below are the navigation here. */}
+      <header className="flex items-center gap-2 px-6 py-4">
+        <Image src="/icon/icon.png" alt="" width={32} height={32} className="h-8 w-8" priority />
+        <span className="text-lg font-semibold tracking-tight">ThinkFin</span>
+      </header>
 
       <main className="mx-auto flex min-h-[70vh] max-w-4xl flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <span className="rounded-full bg-indigo-900 px-4 py-1.5 text-sm font-semibold text-indigo-500">
