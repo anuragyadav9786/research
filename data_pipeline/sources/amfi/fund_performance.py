@@ -95,6 +95,18 @@ def _post(path: str, payload: dict, timeout: float) -> dict:
     return body.get("data")
 
 
+_field_names_logged = False
+
+
+def _log_field_names_once(rows: list) -> None:
+    """Prints the first row AMFI returns, once per run, so the names of its
+    other columns (such as benchmark returns) can be read from the job log."""
+    global _field_names_logged
+    if rows and not _field_names_logged:
+        _field_names_logged = True
+        print(f"AMFI fund-performance sample row: {rows[0]}")
+
+
 def fetch_subcategories(investment_type: int, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> list[SubCategory]:
     """Real sub-category list for one investmentTypeList id (e.g. the 14
     confirmed for Equity: Large Cap, Flexi Cap, Small Cap, Sectoral/
@@ -131,4 +143,5 @@ def fetch_scheme_performance(
     )
     if not isinstance(data, list):
         raise FundPerformanceFetchError("fundperformance returned an unexpected shape")
+    _log_field_names_once(data)
     return [SchemePerformanceRow(scheme_name=row["schemeName"], benchmark=row.get("benchmark")) for row in data]
