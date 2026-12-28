@@ -22,6 +22,9 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # At least 16 characters; the holdings upload page is off without it.
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: APP_NAME
         value: ThinkFin Research Engine
       - key: ENVIRONMENT
