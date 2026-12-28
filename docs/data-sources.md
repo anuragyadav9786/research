@@ -301,4 +301,4 @@ the same caveat section 4 carries for niftyindices.com.
 
 | Source | Purpose | Status |
 |---|---|---|
-| AMC monthly portfolio files (Excel) | Portfolio holdings | Uploaded by the owner on `/admin/holdings` (see `docs/deployment.md`); read by `common_disclosure_parser.py` |
+| AMC monthly portfolio files (Excel) | Portfolio holdings | Added by pull request under `data/holdings/` (see `docs/deployment.md`); read by `common_disclosure_parser.py` |

@@ -38,13 +38,20 @@ missing — never a cryptic connection failure buried in a Python
 traceback, and never silently "succeeding" without having ingested
 anything.
 
-## Monthly fund holdings: uploaded by hand
+## Monthly fund holdings
 
-`/admin/holdings` on the website is a private page (not linked anywhere)
-where the owner uploads a fund house's monthly portfolio files, sees which
-funds were read cleanly and which were held back, and then saves the clean
-ones. Saved holdings show on the fund pages at once. It is **off** until
-`ADMIN_PASSWORD` (at least 16 characters) is set on the Render service.
+**By pull request (in use).** A fund house's monthly files are read with
+`python -m data_pipeline.orchestration.holdings_files read ...`, which writes
+the cleanly read funds to `data/holdings/<YYYY-MM>/`. A pull request adds
+that file and lists the counts. Merging it is the approval:
+`.github/workflows/save-holdings.yml` saves the file to the live database
+with the `DATABASE_URL` secret, and the holdings show on the fund pages at
+once. Reverting the pull request does not remove saved holdings.
+
+**By upload page (switched off).** `/admin/holdings` on the website is a
+private page, not linked anywhere, that checks and saves files directly. It
+stays off until `ADMIN_PASSWORD` (at least 16 characters) is set on the
+Render service.
 
 There is no scheduled download yet. Factsheet data (AUM, expense ratio) is
 not covered by these files.
