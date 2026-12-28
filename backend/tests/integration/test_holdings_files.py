@@ -8,7 +8,12 @@ from app.core.database import SessionLocal
 from app.models.reference import AMC, FundFamily, Scheme, SchemeVariant, Security
 from app.models.timeseries import DataSource, PortfolioHolding, PortfolioSnapshot
 from data_pipeline.normalization.disclosure_types import DisclosureHolding, DisclosureScheme
-from data_pipeline.orchestration.holdings_files import HoldingsFileError, save_holdings_file, write_holdings_file
+from data_pipeline.orchestration.holdings_files import (
+    HoldingsFileError,
+    funds_lost_since_last_month,
+    save_holdings_file,
+    write_holdings_file,
+)
 
 AMC_NAME = "Holdings File Test Fund House"
 AS_OF = date(2026, 11, 30)
@@ -95,3 +100,12 @@ def test_an_unknown_fund_house_is_refused(db, tmp_path):
     write_holdings_file(path, "Nobody Mutual Fund", AS_OF, {"File Test Fund": _fund(100)})
     with pytest.raises(HoldingsFileError, match="Nobody Mutual Fund"):
         save_holdings_file(db, path)
+
+
+def test_funds_missing_since_the_previous_file_are_listed(tmp_path):
+    names = {"File Test Fund": _fund(100), "File Twin Fund": _fund(100)}
+    write_holdings_file(tmp_path / "2026-10" / "house.json.gz", AMC_NAME, date(2026, 10, 31), {**names, "Older Fund": _fund(100)})
+    write_holdings_file(tmp_path / "2026-11" / "house.json.gz", AMC_NAME, AS_OF, names)
+    this_month = tmp_path / "2026-12" / "house.json.gz"
+    assert funds_lost_since_last_month(this_month, {"File Test Fund"}) == ["File Twin Fund"]
+    assert funds_lost_since_last_month(tmp_path / "2026-10" / "house.json.gz", set()) == []

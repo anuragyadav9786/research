@@ -205,3 +205,70 @@ def test_reads_a_zip_and_lists_sheets_without_holdings():
 def test_a_file_without_holdings_is_rejected(content):
     with pytest.raises(DisclosureFileError):
         parse_disclosure_file(content)
+
+
+UTI_HEADER = ["", "Name of the Instrument / Issuer", "ISIN", "Rating / Industry", "Quantity",
+              "Market value", "% to NAV", "YTM", "Yield to Call"]
+
+
+def _uti_fund(code: str, name: str, *rows: list) -> list[list]:
+    return [
+        [f"SCHEME CODE{code}STARTS"],
+        ["", f"SCHEME: {name}"],
+        ["", "Portfolio Statement as on November 30, 2026 (Rs. in Lakhs)"],
+        UTI_HEADER,
+        *rows,
+        ["", f"TOTAL : {name}", None, None, None, 100.0, 100.0],
+        [],
+        ["", "Futures", None, None, 5, 999.0, 50.0],
+    ]
+
+
+def test_one_sheet_holding_every_fund_is_split_into_funds():
+    parsed = parse_disclosure_file(_workbook(ALL=[
+        *_uti_fund("001", "UTI Test Equity Fund",
+                   ["", "Equity & Equity related"],
+                   ["", "EQ - HDFC Bank Limited", "INE040A01034", "Banks", 1000, 100.0, 100.0]),
+        *_uti_fund("002", "UTI Test Money Fund",
+                   ["", "Money Market Instruments"],
+                   ["", "7.1% GOI 2034", "IN0020240019", "Sovereign", 500, 40.0, 40.0, 7.12, 0],
+                   ["", "91 DAYS T-BILL 2027", "IN002026X123", "Sovereign", 500, 30.0, 30.0, 6.1, 0],
+                   ["", "UTI Liquid Fund", "INF789F01XX0", "-", 500, 30.0, 30.0]),
+    ])).disclosures
+
+    assert [(p.scheme.scheme_name, p.problems) for p in parsed] == [
+        ("UTI Test Equity Fund", []), ("UTI Test Money Fund", []),
+    ]
+    [bank] = parsed[0].scheme.holdings
+    assert bank.instrument_name == "HDFC Bank Limited"
+    assert bank.market_value_rupees == 100.0 * 100_000
+    bond, bill, units = parsed[1].scheme.holdings
+    assert [h.instrument_type for h in (bond, bill, units)] == [
+        "government_security", "money_market", "mutual_fund_unit",
+    ]
+
+
+def test_a_name_heading_spanning_several_columns_takes_the_last_text():
+    parsed = _only(_workbook(TST=[
+        [None, None, "Portfolio of Kotak Test Fund as on 30-Nov-2026"],
+        ["Name of Instrument", None, None, "ISIN Code", "Industry", "Yield", "Quantity",
+         "Market Value (Rs.in Lacs)", "% to Net Assets"],
+        ["Equity & Equity related"],
+        [None, "Listed/Awaiting listing on Stock Exchange"],
+        [None, " ", "STATE BANK OF INDIA.", "INE062A01020", "Banks", None, 7359, 60.0, 60.0],
+        [None, " ", "Tiny Limited", "INE062B01020", "Banks", None, 1, 0.001, "0.00 #"],
+        [None, None, None, None, "Total", None, None, 60.001, 60.0],
+        ["Money Market Instruments"],
+        [None, "CD", "HDFC BANK LTD.**", "INE040A16KO6", "CARE A1+", 7.7, 1500, 39.0, 39.0],
+        ["Net Current Assets/(Liabilities)", None, None, None, None, None, None, 0.999, 1.0],
+        [None, None, None, None, "Grand Total", None, None, 100.0, 100.0],
+        ["Notes :"],
+    ]))
+    assert parsed.problems == []
+    assert (parsed.scheme.scheme_name, parsed.scheme.as_of_date) == ("Kotak Test Fund", date(2026, 11, 30))
+    assert [(h.instrument_name, h.weight_pct, h.instrument_type) for h in parsed.scheme.holdings] == [
+        ("STATE BANK OF INDIA.", 60.0, "equity"),
+        ("Tiny Limited", 0.0, "equity"),
+        ("HDFC BANK LTD.", 39.0, "money_market"),
+        ("Net Current Assets/(Liabilities)", 1.0, "cash_equivalent"),
+    ]

@@ -85,6 +85,15 @@ def save_holdings_file(db: Session, path: Path) -> IngestionResult:
     return store_matched_holdings(db, amc.name, ready)
 
 
+def funds_lost_since_last_month(path: Path, names: set[str]) -> list[str]:
+    """Funds in the fund house's previous file that this month does not have.
+    One or two may have matured or merged; many means the layout changed."""
+    earlier = sorted(p for p in path.parent.parent.glob(f"*/{path.name}") if p.parent.name < path.parent.name)
+    if not earlier:
+        return []
+    return sorted(set(json.loads(gzip.decompress(earlier[-1].read_bytes()))["funds"]) - names)
+
+
 def _read(amc_name: str, month: str, funds_file: Path, files: list[Path]) -> None:
     names = dict(enumerate(line for line in funds_file.read_text().splitlines() if line.strip()))
     disclosures = [parsed for file in files for parsed in parse_disclosure_file(file.read_bytes()).disclosures]
@@ -98,6 +107,8 @@ def _read(amc_name: str, month: str, funds_file: Path, files: list[Path]) -> Non
         print(f"  held back: {name}: {'; '.join(reasons)}")
     for name in match.missing:
         print(f"  not in the files: {name}")
+    for name in funds_lost_since_last_month(path, {names[i] for i, _ in match.ready}):
+        print(f"  LOST SINCE LAST MONTH: {name}")
 
 
 def _save(files: list[Path]) -> None:

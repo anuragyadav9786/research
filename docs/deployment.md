@@ -48,13 +48,13 @@ that file and lists the counts. Merging it is the approval:
 with the `DATABASE_URL` secret, and the holdings show on the fund pages at
 once. Reverting the pull request does not remove saved holdings.
 
-**By upload page (switched off).** `/admin/holdings` on the website is a
-private page, not linked anywhere, that checks and saves files directly. It
-stays off until `ADMIN_PASSWORD` (at least 16 characters) is set on the
-Render service.
+**By upload page (in use).** `/admin/holdings` on the website is a private
+page, not linked anywhere, that checks and saves files directly. It is on
+while `ADMIN_PASSWORD` (at least 16 characters) is set on the Render service.
 
-There is no scheduled download yet. Factsheet data (AUM, expense ratio) is
-not covered by these files.
+The monthly steps, from download to pull request, are in
+[monthly-holdings.md](monthly-holdings.md). Factsheet data (AUM, expense
+ratio) is not covered by these files.
 
 ## Backend hosting (Render)
 
