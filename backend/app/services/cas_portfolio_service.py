@@ -421,6 +421,10 @@ def _time_weighted_return_summary(
         }
 
     value = combine_portfolio_value_series(value_series_by_scheme)
+    # NAV history usually begins long before the investor did. The window
+    # (also used for the benchmark comparison) starts when money was first held.
+    held = value[value > 0]
+    value = value.loc[held.index[0] :] if not held.empty else held
     contributions = daily_net_contributions(value.index, contribution_events)
     returns = cash_flow_adjusted_returns(value, contributions)
 
