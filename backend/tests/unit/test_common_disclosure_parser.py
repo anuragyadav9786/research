@@ -1,0 +1,207 @@
+"""Unit tests for the common portfolio-disclosure reader.
+
+Small workbooks built in memory, each copying one real layout seen in the
+30 November 2026 files (see the parser's module docstring). The real
+files are the fund houses' own and are not committed.
+"""
+import io
+import zipfile
+from datetime import date, datetime
+
+import openpyxl
+import pytest
+
+from data_pipeline.normalization.common_disclosure_parser import DisclosureFileError, parse_disclosure_file
+
+AXIS_HEADER = ["", "Name of the Instrument", "ISIN", "Industry / Rating", "Quantity",
+               "Market/Fair Value\n (Rs. in Lakhs)", "% to Net\n Assets", "YTM~", "YTC^"]
+HDFC_HEADER = ["", "ISIN", "Coupon (%)", "Name Of the Instrument", "Industry+ /Rating", "Quantity",
+               "Market/ Fair Value (Rs. in Lacs.)", "% to NAV", "Yield", "~YTC (AT1/Tier 2 bonds)"]
+SBI_HEADER = [None, None, "Name of the Instrument / Issuer", "ISIN", "Rating / Industry^", "Quantity",
+              "Market value\n(Rs. in Lakhs)", "% to AUM", "YTM %", "YTC % ##", "Notes & Symbols"]
+
+
+def _workbook(**sheets: list[list]) -> bytes:
+    book = openpyxl.Workbook()
+    book.remove(book.active)
+    for title, rows in sheets.items():
+        sheet = book.create_sheet(title)
+        for row in rows:
+            sheet.append(row)
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+def _axis(*rows: list, header: list = AXIS_HEADER) -> bytes:
+    return _workbook(AXISTST=[
+        ["AXISTST", "Axis Test Fund"],
+        [],
+        ["", "Monthly Portfolio Statement as on November 30, 2026"],
+        header,
+        *rows,
+    ])
+
+
+def _only(file_bytes: bytes):
+    [parsed] = parse_disclosure_file(file_bytes).disclosures
+    return parsed
+
+
+def test_fraction_weights_and_yields_become_percentages():
+    parsed = _only(_axis(
+        ["", "Equity & Equity related"],
+        ["", "(a) Listed / awaiting listing on Stock Exchanges"],
+        ["A1", "HDFC Bank Limited", "INE040A01034", "Banks", 1000, 60.0, 0.6],
+        ["", "Sub Total", None, None, None, 60.0, 0.6],
+        ["", "Debt Instruments"],
+        ["B1", "7.1% GOI 2034 **", "IN0020240019", "Sovereign", 500, 25.0, 0.25, 0.0712],
+        ["B2", "7.8% Test Finance Limited", "INE001A07AB1", "CRISIL AAA", 100, 15.0, 0.15, 0.081],
+        ["", "Grand Total", None, None, None, 100.0, 1.0],
+        ["", "A note below the table", None, None, None, 999.0, 9.0],
+    ))
+    assert parsed.problems == []
+    assert parsed.scheme.scheme_name == "Axis Test Fund"
+    assert parsed.scheme.as_of_date == date(2026, 11, 30)
+    equity, gilt, bond = parsed.scheme.holdings
+    assert (equity.weight_pct, equity.sector, equity.credit_rating) == (60.0, "Banks", None)
+    assert equity.market_value_rupees == 6_000_000
+    assert (gilt.instrument_name, gilt.instrument_type) == ("7.1% GOI 2034", "government_security")
+    assert (bond.instrument_type, bond.credit_rating, bond.sector) == ("debt", "CRISIL AAA", None)
+    assert bond.ytm_pct == pytest.approx(8.1)
+
+
+def test_isin_first_layout_with_labels_in_the_isin_column():
+    parsed = _only(_workbook(HDFCTST=[
+        ["HDFC FMP 1876D March 2022 (A Close Ended Income Scheme with tenure 1876 days)"],
+        ["Portfolio as on 30-Nov-2026"],
+        HDFC_HEADER,
+        ["", "EQUITY & EQUITY RELATED"],
+        ["|", "INE040A01034", None, "HDFC Bank Ltd.£^", "Banks", 10, 90.0, 90.0],
+        ["", "Sub Total", None, None, None, None, 90.0, 90.0],
+        ["", "OTHERS"],
+        ["", "Net Current Assets"],
+        ["", None, None, "Net Current Assets", None, None, 10.0, 10.0],
+        ["", "Grand Total", None, None, None, None, 100.0, 100.0],
+    ]))
+    assert parsed.problems == []
+    assert parsed.scheme.scheme_name == "HDFC FMP 1876D March 2022"
+    assert [(h.instrument_name, h.instrument_type, h.weight_pct) for h in parsed.scheme.holdings] == [
+        ("HDFC Bank Ltd.", "equity", 90.0),
+        ("Net Current Assets", "cash_equivalent", 10.0),
+    ]
+
+
+def test_labelled_scheme_name_real_date_cell_and_negligible_weight_mark():
+    parsed = _only(_workbook(SOF=[
+        [None, None, "SBI Mutual Fund", "057"],
+        [None, None, "SCHEME NAME :", "SBI Overnight Fund"],
+        [None, None, "PORTFOLIO STATEMENT AS ON :", datetime(2026, 11, 30)],
+        SBI_HEADER,
+        [None, None, "MONEY MARKET INSTRUMENTS"],
+        [None, None, "Treasury Bills"],
+        [None, 1, "91 DAY T-BILL 01.12.26", "IN002026X111", "Sovereign", 5, 99.999, 100.0, 5.5],
+        [None, 2, "TREPS", None, None, None, 0.001, "#"],
+        [None, None, "Term Deposits Placed as Margins", None, None, None, "NIL", "NIL"],
+        [None, None, "GRAND TOTAL (AUM)", None, None, None, 100.0, 100.0],
+    ]))
+    assert parsed.problems == []
+    assert (parsed.scheme.scheme_name, parsed.scheme.as_of_date) == ("SBI Overnight Fund", date(2026, 11, 30))
+    bill, treps = parsed.scheme.holdings
+    assert (bill.instrument_type, bill.ytm_pct) == ("money_market", 5.5)
+    assert (treps.instrument_type, treps.weight_pct) == ("cash_equivalent", 0.0)
+
+
+FUTURES = [
+    ["", "Equity & Equity related"],
+    ["A1", "Test Bank Limited", "INE040A01034", "Banks", 1000, 100.0, 1.0],
+    ["", "Derivatives"],
+    ["", "Index / Stock Futures"],
+    ["F1", "Test Bank Limited December 2026 Future", None, None, -1000, -40.0, -0.4],
+]
+
+
+def test_futures_left_out_only_when_the_files_own_total_leaves_them_out():
+    parsed = _only(_axis(*FUTURES, ["", "GRAND TOTAL", None, None, None, 100.0, 1.0]))
+    assert parsed.problems == []
+    assert len(parsed.scheme.holdings) == 1
+    assert parsed.excluded_derivatives == ["Test Bank Limited December 2026 Future"]
+
+
+def test_futures_kept_when_the_files_total_counts_them():
+    parsed = _only(_axis(
+        *FUTURES,
+        ["", "Others"],
+        ["", "Net Receivables / (Payables)", None, None, None, 40.0, 0.4],
+        ["", "GRAND TOTAL", None, None, None, 100.0, 1.0],
+    ))
+    assert parsed.problems == []
+    assert [h.instrument_type for h in parsed.scheme.holdings] == ["equity", "other", "cash_equivalent"]
+    assert parsed.excluded_derivatives == []
+
+
+def test_net_current_assets_that_sums_the_lines_above_is_not_counted_twice():
+    parsed = _only(_axis(
+        ["", "Equity & Equity related"],
+        ["A1", "Test Bank Limited", "INE040A01034", "Banks", 1000, 90.0, 0.9],
+        ["", "Subtotal", None, None, None, 90.0, 0.9],
+        ["", "Cash / Bank Balance", None, None, None, 4.0, 0.04],
+        ["", "Net Receivables/Payables", None, None, None, 6.0, 0.06],
+        ["", "Net Current Assets", None, None, None, 10.0, 0.1],
+        ["", "GRAND TOTAL", None, None, None, 100.0, 1.0],
+    ))
+    assert parsed.problems == []
+    assert len(parsed.scheme.holdings) == 3
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ([["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 60.0, 0.6],
+          ["", "Grand Total", None, None, None, 100.0, 1.0]], "weights add up to 60.00%"),
+        ([["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 50.0, 0.7],
+          ["A2", "Other Bank Limited", "INE090A01021", "Banks", 1, 50.0, 0.3],
+          ["", "Grand Total", None, None, None, 100.0, 1.0]], "disagree with their value"),
+        ([["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 100.0, "n/a"],
+          ["", "Grand Total", None, None, None, 100.0, 1.0]], "no holdings found"),
+        ([["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 100.0, 1.0]], "grand total not found"),
+    ],
+)
+def test_figures_that_do_not_agree_are_reported(rows, expected):
+    parsed = _only(_axis(["", "Equity & Equity related"], *rows))
+    assert any(expected in problem for problem in parsed.problems)
+
+
+def test_values_not_stated_in_lakhs_are_reported():
+    header = [*AXIS_HEADER]
+    header[5] = "Market Value (Rs. in Crores)"
+    parsed = _only(_axis(
+        ["", "Equity"],
+        ["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 100.0, 1.0],
+        ["", "Grand Total", None, None, None, 100.0, 1.0],
+        header=header,
+    ))
+    assert parsed.problems == ["market value is not stated in lakhs"]
+
+
+def test_reads_a_zip_and_lists_sheets_without_holdings():
+    rows = [
+        ["AXISTST", "Axis Test Fund"],
+        ["", "Portfolio as on November 30, 2026"],
+        AXIS_HEADER,
+        ["", "Equity"],
+        ["A1", "Test Bank Limited", "INE040A01034", "Banks", 1, 100.0, 1.0],
+        ["", "Grand Total", None, None, None, 100.0, 1.0],
+    ]
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("portfolio.xlsx", _workbook(Index=[["Scheme Code", "Scheme Name"]], AXISTST=rows))
+    result = parse_disclosure_file(buffer.getvalue())
+    assert len(result.disclosures) == 1
+    assert result.ignored_sheets == ["Index"]
+
+
+@pytest.mark.parametrize("content", [b"<html>Access denied</html>", _workbook(Index=[["nothing here"]])])
+def test_a_file_without_holdings_is_rejected(content):
+    with pytest.raises(DisclosureFileError):
+        parse_disclosure_file(content)
