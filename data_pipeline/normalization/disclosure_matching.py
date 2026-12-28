@@ -44,6 +44,10 @@ def normalize_fund_name(name: str) -> str:
     text = re.sub(r"\bfunds? of funds?\b", "fof", text)
     text = re.sub(r"\bbonds\b", "bond", text)
     text = re.sub(r"\b(large|mid|small|multi|flexi)\s*cap\b", r"\1 cap", text)
+    # A 40:60 index mix, also printed "40 60", "40.60" and "4060".
+    text = re.sub(
+        r"(?<!\d)(\d\d)\s*[:. -]\s*(\d\d)(?!\d)", lambda m: m[1] + m[2] if int(m[1]) + int(m[2]) == 100 else m[0], text
+    )
     text = re.sub(r"(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])", " ", text)
     words = re.sub(r"[^a-z0-9]+", " ", text).split()
     return " ".join(_MONTHS.get(word, word) for word in words)

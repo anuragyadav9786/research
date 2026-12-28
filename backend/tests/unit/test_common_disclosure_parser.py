@@ -309,3 +309,38 @@ def test_numbered_headings_trailing_totals_and_uncounted_short_futures():
         ("REPO", "cash_equivalent"),
         ("NET CURRENT LIABILITIES", "cash_equivalent"),
     ]
+
+
+def test_headings_that_carry_their_subtotal_are_not_holdings():
+    def heading(label, value, weight):
+        return [None, label, "", "", "", "", value, weight, ""]
+
+    parsed = _only(_workbook(TST=[
+        [None, "ICICI Prudential Mutual Fund"],
+        [None, "ICICI Prudential Test Fund"],
+        [None, "Portfolio as on Nov 30,2026"],
+        [None, "Company/Issuer/Instrument Name", "ISIN", "Coupon", "Industry/Rating", "Quantity",
+         "Exposure/Market Value(Rs.Lakh)", "% to Nav", "Yield of the instrument"],
+        heading("Equity & Equity Related Instruments", 69.0, 0.69),
+        heading("Listed / Awaiting Listing On Stock Exchanges", 69.0, 0.69),
+        [None, "JSW Steel Ltd.", "INE019A01038", "", "Ferrous Metals", 100, 70.0, 0.70, ""],
+        [None, "JSW Steel Ltd. (Covered Call) $$", "", "", "", -10, -1.0, -0.01, ""],
+        heading("Debt Instruments", "Nil", "Nil"),
+        heading("Reverse Repo", 20.0, 0.20),
+        [None, "Reverse Repo (12/1/2026)", None, None, None, None, 20.0, 0.20],
+        heading("TREPS", 5.0, 0.05),
+        heading("Others", 4.0, 0.04),
+        [None, "Cash Margin - Derivatives", None, "", None, None, 4.0, 0.04, ""],
+        heading("Net Current Assets", 2.0, 0.02),
+        heading("Total Net Assets", 100.0, 1.0),
+    ]))
+    assert parsed.problems == []
+    assert parsed.scheme.scheme_name == "ICICI Prudential Test Fund"
+    assert [(h.instrument_name, round(h.weight_pct), h.instrument_type) for h in parsed.scheme.holdings] == [
+        ("JSW Steel Ltd.", 70, "equity"),
+        ("JSW Steel Ltd. (Covered Call)", -1, "other"),
+        ("Reverse Repo (12/1/2026)", 20, "cash_equivalent"),
+        ("TREPS", 5, "cash_equivalent"),
+        ("Cash Margin - Derivatives", 4, "cash_equivalent"),
+        ("Net Current Assets", 2, "cash_equivalent"),
+    ]

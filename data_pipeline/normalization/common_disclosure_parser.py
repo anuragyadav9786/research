@@ -8,7 +8,7 @@ column from its header text and works out the units from the sheet's own
 figures, so a new fund house normally needs no new code.
 
 Built against the real 30 November 2026 files of SBI, Aditya Birla Sun
-Life, Axis, HDFC, Bandhan, UTI, Kotak and Tata. Real differences between them:
+Life, Axis, HDFC, Bandhan, UTI, Kotak, Tata and ICICI. Real differences between them:
 
 - Column order, including HDFC putting ISIN before the name and its
   category labels in the ISIN column.
@@ -24,6 +24,8 @@ Life, Axis, HDFC, Bandhan, UTI, Kotak and Tata. Real differences between them:
 - Tata numbers its headings and cash lines ("J) REPO"), puts "TOTAL" at the
   end of a total's label, repeats the header row before its debt, and lists
   short futures among the shares without counting them.
+- ICICI prints each heading's subtotal on the heading itself, so headings
+  look like holdings without an ISIN or quantity.
 - UTI files government bonds and fund units under "Money Market
   Instruments", and Tata a fund of fund's units under equity, so the ISIN
   and name tell them apart.
@@ -105,7 +107,7 @@ _SECTION_TYPES: list[tuple[re.Pattern[str], str | None]] = [
     (re.compile(pattern), instrument_type)
     for pattern, instrument_type in [
         (r"foreign investments|foreign securities|overseas etf|(international|overseas) exchange traded", "foreign_security"),
-        (r"mutual fund units|overseas mutual fund", "mutual_fund_unit"),
+        (r"mutual fund units|units of mutual funds?|overseas mutual fund", "mutual_fund_unit"),
         (r"alternative investment fund|\baif\b|corporate debt market development", "other"),
         (r"real estate investment trust|infrastructure investment trust|\breits?\b|\binvits?\b", "reit_invit"),
         (r"derivative positions", "cash_equivalent"),
@@ -117,9 +119,9 @@ _SECTION_TYPES: list[tuple[re.Pattern[str], str | None]] = [
         (r"treps|reverse repo|tri-?party|current assets|net receivable|term deposit|\bmargin\b", "cash_equivalent"),
         (r"money market|treasury bill|certificates? of deposit|commercial papers?|bills re-? ?discounting", "money_market"),
         (r"exchange traded funds?", "mutual_fund_unit"),
-        (r"debt instruments|non[- ]convertible|zero coupon|floating rate note", "debt"),
+        (r"debt instruments|non[- ]convertible|convertible debenture|zero coupon|floating rate note", "debt"),
         (r"\b(un)?listed\b|privately placed", None),
-        (r"^equity\b|equity shares", "equity"),
+        (r"^equity\b|equity shares|^preference shares", "equity"),
         (r"^(gold|silver|others)$", "other"),
     ]
 ]
@@ -128,6 +130,10 @@ _CASH_ROW_RE = re.compile(
     r"^(treps|repo\b|tri-?party repo|(clearcorp )?reverse repo|net (current (assets|liabilities)|receivable|payable)"
     r"|margin amount|cash\b)"
 )
+# ICICI's "Reverse Repo" is a heading when dated lines ("Reverse Repo
+# (12/1/2026)") follow it, and otherwise the holding itself.
+_DATED_REPO_RE = re.compile(r"^reverse repo ?\(\d")
+_OPTION_RE = re.compile(r"\b(put|call) option\b|\(covered call\)", re.IGNORECASE)
 _NET_CURRENT_ASSETS_RE = re.compile(r"^net current assets")
 _SECTOR_TYPES = {"equity", "reit_invit", "foreign_security"}
 _RATING_TYPES = {"debt", "securitised_debt", "government_security", "money_market"}
@@ -247,7 +253,7 @@ def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None
         def first(pattern: str) -> int | None:
             return next((j for j, label in enumerate(labels) if re.search(pattern, label)), None)
 
-        name, isin = first(r"name of (the )?instrument"), first(r"^isin")
+        name, isin = first(r"name of (the )?instrument|instrument name"), first(r"^isin")
         market_value, weight = first(r"(market|mkt).*val"), first(r"^% (to|of) ")
         if name is None or isin is None or market_value is None or weight is None:
             continue
@@ -270,6 +276,15 @@ def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None
     return None
 
 
+def _is_heading_with_subtotal(row: Sequence[Any], columns: _Columns) -> bool:
+    label = _name_text(row, columns).lower()
+    if _text(_cell(row, columns.isin)) or _number(_cell(row, columns.quantity)) is not None:
+        return False
+    if _CASH_ROW_RE.match(label):
+        return False
+    return any(pattern.search(label) for pattern, _ in _SECTION_TYPES)
+
+
 def _parse_sheet(
     title: str, rows: list[Sequence[Any]], header_index: int, columns: _Columns, in_lakhs: bool
 ) -> ParsedDisclosure:
@@ -289,6 +304,11 @@ def _parse_sheet(
     stated_total: float | None = None
     instrument_type: str | None = None
     group: list[float] = []  # values printed since the last heading or total
+    first_valued = next((row for row in rows[header_index + 1 :] if _number(_cell(row, columns.market_value))), ())
+    labels = [_name_text(row, columns).lower() for row in rows[header_index + 1 :]]
+    prints_subtotal_rows = any(_TOTAL_RE.search(label) and not _GRAND_TOTAL_RE.match(label) for label in labels)
+    headings_have_subtotals = not prints_subtotal_rows and _is_heading_with_subtotal(first_valued, columns)
+    has_dated_repos = any(map(_DATED_REPO_RE.match, labels))
     for row in rows[header_index + 1 :]:
         # HDFC prints section labels in a different column from names, so
         # a row's label is its first real text wherever that sits.
@@ -300,8 +320,10 @@ def _parse_sheet(
         if _TOTAL_RE.search(label):
             group = []
             continue
+        if headings_have_subtotals and has_dated_repos and label == "reverse repo":
+            continue
         name = _TRAILING_MARKS_RE.sub("", _KIND_PREFIX_RE.sub("", _name_text(row, columns)))
-        if market_value is None:
+        if market_value is None or (headings_have_subtotals and _is_heading_with_subtotal(row, columns)):
             # Only a row without a value can be a section label, so a
             # company called "... Gold Ltd" never changes the section.
             instrument_type = _section_type(label, instrument_type)
@@ -320,7 +342,7 @@ def _parse_sheet(
 
         quantity = _number(_cell(row, columns.quantity))
         row_type = "cash_equivalent" if _CASH_ROW_RE.match(name.lower()) else instrument_type
-        if row_type is not None and (quantity or 0) < 0:
+        if row_type is not None and ((quantity or 0) < 0 or _OPTION_RE.search(name)):
             row_type = _DERIVATIVE  # a fund can only be short through futures or options
         weight = _parse_weight(_cell(row, columns.weight))
         if row_type is None or weight is None:

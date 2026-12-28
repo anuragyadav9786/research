@@ -5,8 +5,7 @@
 //
 // Files land in OUTPUT_DIR/<fund house>/. A fund house that fails is reported
 // and does not stop the others; the exit code is then 1. Needs Playwright with
-// Chromium. Fund houses whose sites refuse automated visits (ICICI) or
-// whose robots.txt excludes the files (Nippon) are deliberately absent.
+// Chromium. Nippon is deliberately absent: its robots.txt excludes the files.
 const fs = require("fs");
 const path = require("path");
 const { chromium, request } = require("playwright");
@@ -110,6 +109,22 @@ const FUND_HOUSES = {
       });
       if (!url) throw new Error("this month's file is not listed yet");
       await saveUrl(client, url, dir);
+    } finally {
+      await client.dispose();
+    }
+  },
+
+  // ICICI's page of downloads does not load here, but its robots.txt allows
+  // everything and its file address follows the month.
+  async icici(browser, month, dir) {
+    const client = await request.newContext();
+    try {
+      const url =
+        "https://www.icicipruamc.com/blob/downloads/Files/Monthly%20Portfolio%20Disclosures/" +
+        `${month.year}/${month.name.slice(0, 3)}/Monthly-Portfolio-Disclosure-${month.name}-${month.year}.zip`;
+      await saveUrl(client, url, dir).catch((error) => {
+        throw new Error(`this month's file is not at its usual address (${error.message})`);
+      });
     } finally {
       await client.dispose();
     }

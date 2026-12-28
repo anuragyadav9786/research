@@ -1,7 +1,7 @@
 # Monthly holdings run
 
 Every fund house publishes the previous month's portfolios within 10 days
-of month end. This run fetches them for eight fund houses, checks them and
+of month end. This run fetches them for nine fund houses, checks them and
 opens one pull request. **Merging the pull request is the only approval and
 the only step that changes the live site.** Never merge it as part of the run.
 
@@ -15,11 +15,11 @@ the only step that changes the live site.** Never merge it as part of the run.
 | Bandhan Mutual Fund | `bandhan` |
 | Kotak Mahindra Mutual Fund | `kotak` |
 | Tata Mutual Fund | `tata` |
+| ICICI Prudential Mutual Fund | `icici` |
 
-Nippon and ICICI are left out on purpose: Nippon's robots.txt excludes its
-files, and ICICI's site does not answer automated visits. Do not work around
-that. Kotak's web pages refuse them too, but its files sit
-at an open address with a regular name. If that address stops working, ask
+Nippon is left out on purpose: its robots.txt excludes its files. Do not work
+around that. Kotak's and ICICI's pages do not open for the run, but their
+files sit at open addresses that follow the month. If one stops working, ask
 the owner for the new link instead of looking for a way in.
 
 ## Steps
@@ -51,7 +51,7 @@ the owner for the new link instead of looking for a way in.
    try it once more an hour later. Bandhan has one file per fund and a slow
    site, so it takes several minutes.
 
-   "Not listed yet" (for Kotak, "not at its usual address") means the fund
+   "Not listed yet" (for Kotak and ICICI, "not at its usual address") means the fund
    house has not published. Try again the next day, up to three days, then go
    on without it and say so in the pull request.
 
