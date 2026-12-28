@@ -4,27 +4,16 @@ import { FallCard } from "./FallCard";
 import { MarketCard } from "./MarketCard";
 import { MoneyCard } from "./MoneyCard";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
-import { ApiError, getFundDrawdown, getFundInvestmentValue, getFundNavHistory } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
 import { plainCategory } from "@/lib/plainCategory";
+import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
 
-async function loadFigures(fundId: number) {
-  // Awaited on its own first: it triggers the one-time history download for
-  // a fund nobody has opened before (see the note in the detailed view).
-  const history = await getFundNavHistory(fundId);
-  const [once, monthly, drawdown] = await Promise.all([
-    getFundInvestmentValue(fundId, { lumpsum: 10000 }),
-    getFundInvestmentValue(fundId, { sip_amount: 1000, sip_frequency: "monthly" }),
-    getFundDrawdown(fundId),
-  ]);
-  return { history, once, monthly, drawdown };
-}
-
 export async function SimpleFundView({ fund }: { fund: FundDetail }) {
-  let figures: Awaited<ReturnType<typeof loadFigures>> | null = null;
+  let figures: SimpleFigures | null = null;
   try {
-    figures = await loadFigures(fund.id);
+    figures = await loadSimpleFigures(fund.id);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
@@ -36,7 +25,7 @@ export async function SimpleFundView({ fund }: { fund: FundDetail }) {
         <Link href="/research" className="text-sm text-slate-500 hover:text-slate-300">
           ← All funds
         </Link>
-        <ViewSwitch fundId={fund.id} view="simple" />
+        <ViewSwitch path={`/research/${fund.id}`} view="simple" />
       </div>
 
       <div>

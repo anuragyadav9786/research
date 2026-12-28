@@ -15,13 +15,14 @@ function remember(view: ViewMode) {
   document.cookie = `${VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export function ViewSwitch({ fundId, view }: { fundId: number; view: ViewMode }) {
+/** `path` is the page being switched; it may already carry a query. */
+export function ViewSwitch({ path, view }: { path: string; view: ViewMode }) {
   return (
     <nav aria-label="Page view" className="inline-flex rounded-full bg-slate-800 p-1 text-sm">
       {OPTIONS.map(([key, label]) => (
         <Link
           key={key}
-          href={`/research/${fundId}?view=${key}`}
+          href={`${path}${path.includes("?") ? "&" : "?"}view=${key}`}
           onClick={() => remember(key)}
           aria-current={key === view ? "page" : undefined}
           className={`rounded-full px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${

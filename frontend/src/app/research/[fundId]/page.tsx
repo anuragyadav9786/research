@@ -173,7 +173,7 @@ export default async function FundDetailPage({
       <main className="px-8 py-10 max-w-5xl mx-auto space-y-8">
         <InvestmentProvider>
         <div className="flex justify-end">
-          <ViewSwitch fundId={fundId} view="detailed" />
+          <ViewSwitch path={`/research/${fundId}`} view="detailed" />
         </div>
         <div id="overview" className="flex items-start justify-between scroll-mt-28">
           <div>
