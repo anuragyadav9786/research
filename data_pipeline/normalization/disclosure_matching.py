@@ -21,8 +21,8 @@ from data_pipeline.normalization.disclosure_types import DisclosureScheme
 
 __all__ = ["DisclosureMatch", "match_disclosures", "normalize_fund_name"]
 
-_FORMER_NAME_RE = re.compile(r"[(\[]\s*(formerly|erstwhile|earlier|previously)\b.*", re.IGNORECASE | re.DOTALL)
-_TENURE_RE = re.compile(r"\(\s*\d+\s*days\s*\)", re.IGNORECASE)
+_FORMER_NAME_RE = re.compile(r"[(\[]\s*(formerly|erst(while)?|earlier|previously)\b.*", re.IGNORECASE | re.DOTALL)
+_TENURE_RE = re.compile(r"\(?\s*\b\d+\s*days\b\s*\)?", re.IGNORECASE)
 _MONTHS = {
     "january": "jan", "february": "feb", "march": "mar", "april": "apr", "june": "jun", "july": "jul",
     "august": "aug", "september": "sep", "sept": "sep", "october": "oct", "november": "nov", "december": "dec",

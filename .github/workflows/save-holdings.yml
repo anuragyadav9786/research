@@ -1,0 +1,50 @@
+name: Save Monthly Holdings
+
+# Merging a pull request that adds files under data/holdings/ saves them to
+# the live database, where they show on the site at once. Files are written
+# by data_pipeline/orchestration/holdings_files.py. Re-running is safe: a
+# fund's holdings for a month are replaced, never added twice.
+on:
+  push:
+    branches: [main]
+    paths: ["data/holdings/**"]
+
+concurrency:
+  group: save-holdings
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BEFORE: ${{ github.event.before }}
+      PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check DATABASE_URL is configured
+        if: ${{ env.DATABASE_URL == '' }}
+        run: |
+          echo "::error::DATABASE_URL repository secret is not set. See docs/deployment.md."
+          exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Save the files added or changed by this push
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- 'data/holdings/*.json.gz' > /tmp/files
+          cat /tmp/files
+          xargs -r -d '\n' python -m data_pipeline.orchestration.holdings_files save < /tmp/files

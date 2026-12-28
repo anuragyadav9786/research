@@ -8,17 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy.orm import Session
 
-from app.models.reference import AMC, FundFamily, Scheme
+from app.models.reference import AMC
 from app.models.timeseries import PortfolioSnapshot
-from app.repositories.fund_repository import HAS_DIRECT_GROWTH
+from app.repositories import fund_repository
 from data_pipeline.normalization.common_disclosure_parser import DisclosureFileError, parse_disclosure_file
 from data_pipeline.normalization.disclosure_matching import DisclosureMatch, match_disclosures
-from data_pipeline.orchestration.disclosure_ingestion_common import IngestionResult, ingest_amc_disclosure
+from data_pipeline.orchestration.disclosure_ingestion_common import IngestionResult, store_matched_holdings
 
 logger = logging.getLogger(__name__)
 
@@ -47,13 +47,7 @@ def check_files(db: Session, amc: AMC, as_of_date: date, files: list[tuple[str, 
             logger.exception("Could not read uploaded holdings file %r", file_name)
             unreadable.append((file_name, "the file is damaged or in an unexpected format"))
 
-    scheme_names = {
-        scheme_id: name
-        for scheme_id, name in db.query(Scheme.id, Scheme.name)
-        .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
-        .filter(FundFamily.amc_id == amc.id, HAS_DIRECT_GROWTH)
-        .order_by(Scheme.name, Scheme.id)
-    }
+    scheme_names = fund_repository.get_scheme_names(db, amc.id)
     match = match_disclosures(disclosures, scheme_names, as_of_date)
     match.ready.sort(key=lambda item: item[0])
     fingerprint = hashlib.sha256(repr((amc.id, as_of_date, match.ready)).encode()).hexdigest()
@@ -75,11 +69,4 @@ def save_files(
     check = check_files(db, amc, as_of_date, files)
     if not check.match.ready or check.fingerprint != approved_fingerprint:
         raise HoldingsChangedError("These files are not the ones that were checked. Please check them again.")
-    return ingest_amc_disclosure(
-        db,
-        amc.name,
-        data_source_name=f"{amc.name} monthly portfolio",
-        data_source_url=None,  # uploaded by hand: the address it came from is not known
-        schemes=[replace(scheme, short_code=str(scheme_id)) for scheme_id, scheme in check.match.ready],
-        scheme_resolver=lambda session, _amc_name, scheme_id: session.get(Scheme, int(scheme_id)),
-    )
+    return store_matched_holdings(db, amc.name, check.match.ready)

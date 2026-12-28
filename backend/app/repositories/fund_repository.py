@@ -31,6 +31,17 @@ FUZZY_SEARCH_THRESHOLD = 0.3
 HAS_DIRECT_GROWTH = Scheme.variants.any(and_(SchemeVariant.plan == "direct", SchemeVariant.option == "growth"))
 
 
+def get_scheme_names(db: Session, amc_id: int) -> dict[int, str]:
+    """{scheme id: name} for one fund house's schemes in the catalogue."""
+    rows = (
+        db.query(Scheme.id, Scheme.name)
+        .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
+        .filter(FundFamily.amc_id == amc_id, HAS_DIRECT_GROWTH)
+        .order_by(Scheme.name, Scheme.id)
+    )
+    return {scheme_id: name for scheme_id, name in rows}
+
+
 def list_categories(db: Session) -> list[tuple[str, int]]:
     """(raw category, scheme count) for every scheme in the catalogue."""
     rows = db.query(Scheme.category, func.count(Scheme.id)).filter(HAS_DIRECT_GROWTH).group_by(Scheme.category).all()

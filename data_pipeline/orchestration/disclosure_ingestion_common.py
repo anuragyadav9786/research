@@ -32,7 +32,7 @@ guessing.
 from __future__ import annotations
 
 from datetime import date
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from sqlalchemy.orm import Session
@@ -118,6 +118,20 @@ def ingest_amc_disclosure(
 
     db.commit()
     return result
+
+
+def store_matched_holdings(db: Session, amc_name: str, ready: list[tuple[int, DisclosureScheme]]) -> IngestionResult:
+    """Stores holdings already matched to a platform scheme id
+    (`DisclosureMatch.ready`), for files a person handed over: the address
+    they came from is not known, so the source has none."""
+    return ingest_amc_disclosure(
+        db,
+        amc_name,
+        data_source_name=f"{amc_name} monthly portfolio",
+        data_source_url=None,
+        schemes=[replace(scheme, short_code=str(scheme_id)) for scheme_id, scheme in ready],
+        scheme_resolver=lambda session, _amc_name, scheme_id: session.get(Scheme, int(scheme_id)),
+    )
 
 
 def _prefetch_securities(

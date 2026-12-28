@@ -8,7 +8,7 @@ column from its header text and works out the units from the sheet's own
 figures, so a new fund house normally needs no new code.
 
 Built against the real 30 November 2026 files of SBI, Aditya Birla Sun
-Life, Axis, HDFC and Bandhan. Real differences between them:
+Life, Axis, HDFC, Bandhan, UTI and Kotak. Real differences between them:
 
 - Column order, including HDFC putting ISIN before the name and its
   category labels in the ISIN column.
@@ -17,7 +17,12 @@ Life, Axis, HDFC and Bandhan. Real differences between them:
 - Weights too small to print shown as a footnote mark ("#", "$0.00%").
 - Futures and options printed in the table: Axis counts them in the
   grand total, Bandhan does not.
-- One workbook for the whole fund house, or one per fund.
+- One workbook for the whole fund house, or one per fund; UTI prints all
+  its funds one below the other in a single sheet.
+- Kotak's name heading spans three columns, and the name itself is in the
+  last of them.
+- UTI files government bonds and fund units under "Money Market
+  Instruments", so the ISIN and name tell them apart.
 
 Nothing is guessed: a sheet that cannot be read confidently is returned
 with `problems` filled in, and callers must hold it back.
@@ -73,7 +78,10 @@ class ParsedWorkbook:
 
 @dataclass
 class _Columns:
+    # First and last column under the name heading; the same one unless the
+    # heading spans several, and then the name is the last text among them.
     name: int
+    name_end: int
     isin: int
     industry_or_rating: int | None
     quantity: int | None
@@ -124,9 +132,15 @@ _GRAND_TOTAL_RE = re.compile(r"^(grand total|total net assets|net assets$)")
 # bonds under plain "Debt Instruments", so the ISIN is what tells them apart.
 _GOVERNMENT_ISIN_RE = re.compile(r"^IN\d")
 _ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+# The government paper that really is a money-market instrument.
+_TREASURY_BILL_RE = re.compile(r"\b(t-? ?bills?|treasury|tb|cmb|cash management)\b|\bdays\b", re.IGNORECASE)
+_KIND_PREFIX_RE = re.compile(r"^(EQ|REIT|INVIT)\s*-\s*")
+_FUND_START_RE = re.compile(r"^scheme code\s*\w+starts$", re.IGNORECASE)
+_IN_LAKHS_RE = re.compile(r"\bla(kh|c)", re.IGNORECASE)
+_NO_DESCRIPTOR = {"", "-", "not applicable"}
 _TRAILING_MARKS_RE = re.compile(r"[\s*#^~@$£!]+$")
-# "#", "@", "$0.00%", "^": each file's mark for "too small to print".
-_NEGLIGIBLE_WEIGHT_RE = re.compile(r"^[#@$^*~<]+\s*(0?\.0+\s*%?)?$")
+# "#", "@", "$0.00%", "^", "0.00 #": each file's mark for "too small to print".
+_NEGLIGIBLE_WEIGHT_RE = re.compile(r"^([#@$^*~<]+\s*(0?\.0+\s*%?)?|0?\.0+\s*%?\s*[#@$^*~]+)$")
 
 _AS_ON_RE = re.compile(r"\bas (?:on|of|at)\b", re.IGNORECASE)
 _DATE_PATTERNS: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
@@ -136,6 +150,7 @@ _DATE_PATTERNS: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
 ]
 _FUND_NAME_RE = re.compile(r"\b(fund|funds|fof|etf|fmp|plan|scheme|yojna)\b", re.IGNORECASE)
 _NOT_A_FUND_NAME_RE = re.compile(r"mutual fund$|^\(?an? (open|close|interval)|^scheme name|\bas on\b", re.IGNORECASE)
+_PORTFOLIO_OF_RE = re.compile(r"^portfolio of (.+?) as on\b", re.IGNORECASE)
 _DESCRIPTION_RE = re.compile(r"\s*\(\s*an? (open|close|interval).*$", re.IGNORECASE | re.DOTALL)
 
 
@@ -143,11 +158,12 @@ def parse_disclosure_file(file_bytes: bytes) -> ParsedWorkbook:
     """Every fund in one published file: `.xlsx`, `.xls`, or a ZIP of them."""
     result = ParsedWorkbook()
     for title, rows in _read_sheets(file_bytes):
-        header = _find_header(rows)
-        if header is None:
-            result.ignored_sheets.append(title)
-            continue
-        result.disclosures.append(_parse_sheet(title, rows, *header))
+        for fund_rows in _split_funds(rows):
+            header = _find_header(fund_rows)
+            if header is None:
+                result.ignored_sheets.append(title)
+            else:
+                result.disclosures.append(_parse_sheet(title, fund_rows, *header))
     if not result.disclosures:
         raise DisclosureFileError("no sheet in this file contains a holdings table")
     return result
@@ -189,6 +205,15 @@ def _read_sheets(file_bytes: bytes) -> Iterator[tuple[str, list[Sequence[Any]]]]
         workbook.close()
 
 
+def _split_funds(rows: list[Sequence[Any]]) -> list[list[Sequence[Any]]]:
+    """One block of rows per fund; the whole sheet unless it marks where
+    each fund starts."""
+    starts = [i for i, row in enumerate(rows) if row and _FUND_START_RE.match(_text(row[0]))]
+    if not starts:
+        return [rows]
+    return [rows[start:end] for start, end in zip(starts, [*starts[1:], len(rows)])]
+
+
 def _text(value: Any) -> str:
     return " ".join(value.split()) if isinstance(value, str) else ""
 
@@ -201,6 +226,10 @@ def _cell(row: Sequence[Any], index: int | None) -> Any:
     return row[index] if index is not None and index < len(row) else None
 
 
+def _name_text(row: Sequence[Any], columns: _Columns) -> str:
+    return next((t for t in map(_text, reversed(row[columns.name : columns.name_end + 1])) if t), "")
+
+
 def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None:
     """(header row index, columns, whether values are stated in lakhs)."""
     for i, row in enumerate(rows[:_HEADER_SEARCH_ROWS]):
@@ -209,21 +238,26 @@ def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None
         def first(pattern: str) -> int | None:
             return next((j for j, label in enumerate(labels) if re.search(pattern, label)), None)
 
-        name, isin = first(r"name of the instrument"), first(r"^isin")
+        name, isin = first(r"name of (the )?instrument"), first(r"^isin")
         market_value, weight = first(r"market.*value"), first(r"^% (to|of) ")
         if name is None or isin is None or market_value is None or weight is None:
             continue
+        name_end = name
+        while name_end + 1 < len(labels) and not labels[name_end + 1]:
+            name_end += 1
         columns = _Columns(
             name=name,
+            name_end=name_end,
             isin=isin,
             industry_or_rating=first(r"industry|rating"),
             quantity=first(r"^quantity"),
             market_value=market_value,
             weight=weight,
-            ytm=first(r"^(ytm|yield)"),
-            ytc=first(r"^~?\s*ytc"),
+            ytm=first(r"^(ytm|yield(?! to call))"),
+            ytc=first(r"^~?\s*(ytc|yield to call)"),
         )
-        return i, columns, bool(re.search(r"\bla(kh|c)", labels[market_value]))
+        stated_unit = [labels[market_value], *(_text(cell) for above in rows[:i] for cell in above)]
+        return i, columns, any(_IN_LAKHS_RE.search(text) for text in stated_unit)
     return None
 
 
@@ -251,13 +285,13 @@ def _parse_sheet(
         # a row's label is its first real text wherever that sits.
         label = next((t for t in map(_text, row) if t and t != "|"), "").lower()
         market_value = _number(_cell(row, columns.market_value))
-        if _GRAND_TOTAL_RE.match(label):
+        if _GRAND_TOTAL_RE.match(label) or (scheme_name and label == f"total : {scheme_name.lower()}"):
             stated_total = market_value
             break  # notes and annexures below use unrelated columns
         if _TOTAL_RE.match(label):
             group = []
             continue
-        name = _TRAILING_MARKS_RE.sub("", _text(_cell(row, columns.name)))
+        name = _TRAILING_MARKS_RE.sub("", _KIND_PREFIX_RE.sub("", _name_text(row, columns)))
         if market_value is None:
             # Only a row without a value can be a section label, so a
             # company called "... Gold Ltd" never changes the section.
@@ -284,7 +318,13 @@ def _parse_sheet(
         isin = _text(_cell(row, columns.isin)).upper()
         if row_type == "debt" and _GOVERNMENT_ISIN_RE.match(isin):
             row_type = "government_security"
-        descriptor = _text(_cell(row, columns.industry_or_rating)) or None
+        elif row_type == "money_market" and _GOVERNMENT_ISIN_RE.match(isin) and not _TREASURY_BILL_RE.search(name):
+            row_type = "government_security"
+        elif row_type == "money_market" and isin.startswith("INF"):
+            row_type = "mutual_fund_unit"
+        descriptor = _text(_cell(row, columns.industry_or_rating))
+        if descriptor.lower() in _NO_DESCRIPTOR:
+            descriptor = None
         scheme.holdings.append(
             DisclosureHolding(
                 instrument_name=name,
@@ -394,6 +434,11 @@ def _find_scheme_name(intro: list[Sequence[Any]]) -> str | None:
     for i, cell in enumerate(cells[:-1]):
         if cell.lower().startswith("scheme name"):
             return cells[i + 1]
+        if cell.lower().startswith("scheme:"):
+            return cell.split(":", 1)[1].strip()
+    for cell in cells:
+        if match := _PORTFOLIO_OF_RE.match(cell):
+            return match.group(1)
     for cell in cells:
         name = _DESCRIPTION_RE.sub("", cell)
         if _FUND_NAME_RE.search(name) and not _NOT_A_FUND_NAME_RE.search(name):
