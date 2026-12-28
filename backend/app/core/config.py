@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     # use allow personal, non-commercial use only.
     show_amfi_benchmark_returns: bool = False
 
+    # Password for the private holdings upload page (/admin/holdings). The
+    # page stays switched off until this is set to at least 16 characters.
+    admin_password: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

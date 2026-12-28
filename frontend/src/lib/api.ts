@@ -1,3 +1,4 @@
+import type { FundHouse, HoldingsCheck, HoldingsSaved, HoldingsUploadInput } from "@/types/adminHoldings";
 import type { AmcDetailResponse, AmcListResponse } from "@/types/amc";
 import type { SecurityHoldersResponse, SecuritySearchResponse } from "@/types/security";
 import type {
@@ -246,4 +247,42 @@ export function getFundIntelligence(fundId: number): Promise<IntelligenceRespons
 
 export function getFundAiSummary(fundId: number): Promise<AISummaryResponse> {
   return apiGet<AISummaryResponse>(`/api/funds/${fundId}/ai-summary`);
+}
+
+// Percent-encoded because an HTTP header cannot carry every character.
+const adminHeaders = (password: string) => ({ "X-Admin-Password": encodeURIComponent(password) });
+
+async function adminHoldingsRequest<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}/api/admin/holdings/${path}`, { ...init, cache: "no-store" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ detail: response.statusText }));
+    throw new ApiError(response.status, extractErrorMessage(body, "Something went wrong. Please try again."));
+  }
+  return response.json();
+}
+
+function holdingsForm({ fundHouseId, month, files }: HoldingsUploadInput): FormData {
+  const formData = new FormData();
+  formData.append("amc_id", String(fundHouseId));
+  formData.append("month", month);
+  for (const file of files) formData.append("files", file);
+  return formData;
+}
+
+export function listFundHouses(password: string): Promise<FundHouse[]> {
+  return adminHoldingsRequest("fund-houses", { headers: adminHeaders(password) });
+}
+
+export function checkHoldings(password: string, input: HoldingsUploadInput): Promise<HoldingsCheck> {
+  return adminHoldingsRequest("check", { method: "POST", headers: adminHeaders(password), body: holdingsForm(input) });
+}
+
+export function saveHoldings(
+  password: string,
+  input: HoldingsUploadInput,
+  fingerprint: string,
+): Promise<HoldingsSaved> {
+  const body = holdingsForm(input);
+  body.append("fingerprint", fingerprint);
+  return adminHoldingsRequest("save", { method: "POST", headers: adminHeaders(password), body });
 }

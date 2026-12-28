@@ -66,7 +66,7 @@ def ingest_amc_disclosure(
     db: Session,
     amc_name: str,
     data_source_name: str,
-    data_source_url: str,
+    data_source_url: str | None,
     schemes: list[DisclosureScheme],
     scheme_resolver: SchemeResolver,
 ) -> IngestionResult:
@@ -78,25 +78,33 @@ def ingest_amc_disclosure(
     result = IngestionResult()
     source = get_or_create_data_source(db, name=data_source_name, url=data_source_url, source_type="amc")
 
-    all_holdings = [holding for scheme in schemes for holding in scheme.holdings]
-    security_cache = _prefetch_securities(db, all_holdings)
-    sector_cache = _prefetch_sectors(db)
-
+    resolved: list[tuple[Scheme, DisclosureScheme]] = []
     for disclosure_scheme in schemes:
         scheme = scheme_resolver(db, amc_name, disclosure_scheme.short_code)
         if scheme is None:
             result.schemes_skipped_unmapped.append(disclosure_scheme.short_code)
-            continue
+        else:
+            resolved.append((scheme, disclosure_scheme))
 
+    # Every new security is created before any holding is written, so they
+    # go to the database as a few batched INSERTs rather than one round
+    # trip each (a fund house's first file has thousands of new ones).
+    all_holdings = [holding for _, disclosure_scheme in resolved for holding in disclosure_scheme.holdings]
+    security_cache = _prefetch_securities(db, all_holdings)
+    sector_cache = _prefetch_sectors(db)
+    securities = [
+        _get_or_create_security(db, holding, security_cache, sector_cache, result) for holding in all_holdings
+    ]
+    db.flush()
+    next_security = iter(securities)
+
+    for scheme, disclosure_scheme in resolved:
         snapshot = _get_or_replace_snapshot(db, scheme.id, disclosure_scheme.as_of_date, source.id)
         for holding in disclosure_scheme.holdings:
-            security, created = _get_or_create_security(db, holding, security_cache, sector_cache, result)
-            if created:
-                result.securities_created += 1
             db.add(
                 PortfolioHolding(
                     snapshot_id=snapshot.id,
-                    security_id=security.id,
+                    security_id=next(next_security).id,
                     weight_pct=round(holding.weight_pct, 3),
                     market_value=round(holding.market_value_rupees, 2),
                     quantity=round(holding.quantity, 4) if holding.quantity is not None else None,
@@ -187,7 +195,7 @@ def _get_or_create_security(
     security_cache: dict[tuple[str | None, str], Security],
     sector_cache: dict[str, Sector],
     result: IngestionResult,
-) -> tuple[Security, bool]:
+) -> Security:
     cache_key = (holding.isin, holding.instrument_name if holding.isin is None else "")
     cached = security_cache.get(cache_key)
     if cached is not None:
@@ -199,7 +207,7 @@ def _get_or_create_security(
             cached.instrument_type = holding.instrument_type
         if cached.sector_id is None and holding.sector is not None:
             cached.sector_id = _get_or_create_sector(db, holding.sector, sector_cache, result).id
-        return cached, False
+        return cached
 
     sector_id = _get_or_create_sector(db, holding.sector, sector_cache, result).id if holding.sector else None
     security = Security(
@@ -209,6 +217,6 @@ def _get_or_create_security(
         sector_id=sector_id,
     )
     db.add(security)
-    db.flush()
     security_cache[cache_key] = security
-    return security, True
+    result.securities_created += 1
+    return security

@@ -13,7 +13,7 @@ from data_pipeline.normalization.scheme_mapping import MappedNavRecord
 from data_pipeline.validation.benchmark_validation import ValidatedBenchmarkPoint
 
 
-def get_or_create_data_source(db: Session, name: str, url: str, source_type: str) -> DataSource:
+def get_or_create_data_source(db: Session, name: str, url: str | None, source_type: str) -> DataSource:
     source = db.scalar(select(DataSource).where(DataSource.name == name))
     if source is None:
         source = DataSource(name=name, url=url, source_type=source_type)

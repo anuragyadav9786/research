@@ -38,19 +38,16 @@ missing — never a cryptic connection failure buried in a Python
 traceback, and never silently "succeeding" without having ingested
 anything.
 
-## No monthly holdings/factsheet workflow yet
+## Monthly fund holdings: uploaded by hand
 
-The product spec (Section 13) also calls for a monthly job refreshing
-holdings, factsheets, AUM, expense ratios and portfolio changes. This
-has deliberately **not** been built: there is no real holdings-ingestion
-source yet — AMC factsheets are the intended source (see
-`docs/data-sources.md`'s "Planned sources" table) and that parser doesn't
-exist. A monthly workflow with nothing real to call would be automation
-theater — a scheduled job that runs and does nothing meaningful — which
-this project's rules treat the same as any other fabricated feature.
-Build the factsheet-ingestion pipeline first (mirroring
-`data_pipeline/sources/amfi/`'s structure for a new `sources/amc_factsheets/`
-adapter), then this workflow.
+`/admin/holdings` on the website is a private page (not linked anywhere)
+where the owner uploads a fund house's monthly portfolio files, sees which
+funds were read cleanly and which were held back, and then saves the clean
+ones. Saved holdings show on the fund pages at once. It is **off** until
+`ADMIN_PASSWORD` (at least 16 characters) is set on the Render service.
+
+There is no scheduled download yet. Factsheet data (AUM, expense ratio) is
+not covered by these files.
 
 ## Backend hosting (Render)
 
@@ -71,6 +68,7 @@ root is a Blueprint Render reads automatically. To deploy:
      origin, e.g. `["https://<your-app>.vercel.app"]`. Without this the
      browser blocks the frontend's requests (CORS), even though the API
      itself is reachable.
+   - `ADMIN_PASSWORD` — optional; turns on the holdings upload page (above).
    - `ANTHROPIC_API_KEY` — optional; leave blank to keep the AI
      Explanation Layer in its documented `available: false` state.
 3. Once live, copy the service's public URL (`https://thinkfin-backend
