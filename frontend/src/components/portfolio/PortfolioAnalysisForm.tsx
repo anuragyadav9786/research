@@ -3,44 +3,40 @@
 import { useState } from "react";
 
 import { analysePortfolio, ApiError } from "@/lib/api";
-import { CasCompareTool } from "@/components/portfolio/CasCompareTool";
-import { CasUploadPanel } from "@/components/portfolio/CasUploadPanel";
+import { FundSearchBox, type PickedFund } from "@/components/fund/FundSearchBox";
 import { PortfolioAnalysisResult } from "@/components/portfolio/PortfolioAnalysisResult";
-import type { FundSummary } from "@/types/fund";
 import type { PortfolioAnalysisResponse } from "@/types/portfolioAnalysis";
 
 const MIN_ROWS = 2;
 const MAX_ROWS = 10;
 
-interface Row {
-  fundId: string;
+export interface MixRow {
+  fund: PickedFund | null;
   weightPct: string;
+  /** Stays with the row when others are removed, so its search box does too. */
+  key: number;
 }
 
-function makeDefaultRows(funds: FundSummary[]): Row[] {
-  return [
-    { fundId: funds[0] ? String(funds[0].id) : "", weightPct: "60" },
-    { fundId: funds[1] ? String(funds[1].id) : "", weightPct: "40" },
-  ];
-}
+export const EMPTY_MIX: MixRow[] = [
+  { key: 0, fund: null, weightPct: "50" },
+  { key: 1, fund: null, weightPct: "50" },
+];
 
-export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
-  const [rows, setRows] = useState<Row[]>(() => makeDefaultRows(funds));
+export function PortfolioAnalysisForm({ initialRows }: { initialRows: MixRow[] }) {
+  const [rows, setRows] = useState<MixRow[]>(initialRows);
   const [result, setResult] = useState<PortfolioAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const totalWeight = rows.reduce((sum, r) => sum + (Number(r.weightPct) || 0), 0);
 
-  function updateRow(index: number, patch: Partial<Row>) {
+  function updateRow(index: number, patch: Partial<MixRow>) {
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
 
   function addRow() {
     if (rows.length >= MAX_ROWS) return;
-    const usedIds = new Set(rows.map((r) => r.fundId));
-    const nextFund = funds.find((f) => !usedIds.has(String(f.id)));
-    setRows((prev) => [...prev, { fundId: nextFund ? String(nextFund.id) : "", weightPct: "" }]);
+    setRows((prev) => [...prev, { key: Math.max(...prev.map((r) => r.key)) + 1, fund: null, weightPct: "" }]);
   }
 
   function removeRow(index: number) {
@@ -52,9 +48,9 @@ export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
     e.preventDefault();
     setError(null);
 
-    const fundIds = rows.map((r) => r.fundId);
+    const fundIds = rows.map((r) => r.fund?.id);
     if (fundIds.some((id) => !id)) {
-      setError("Select a fund for every row.");
+      setError("Pick a fund from the list for every row.");
       return;
     }
     if (new Set(fundIds).size !== fundIds.length) {
@@ -68,7 +64,7 @@ export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
 
     setLoading(true);
     try {
-      const holdings = rows.map((r) => ({ fund_id: Number(r.fundId), weight_pct: Number(r.weightPct) }));
+      const holdings = rows.map((r) => ({ fund_id: r.fund!.id, weight_pct: Number(r.weightPct) }));
       const data = await analysePortfolio(holdings);
       setResult(data);
     } catch (err) {
@@ -81,26 +77,16 @@ export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
 
   return (
     <div className="space-y-6">
-      <CasUploadPanel maxRows={MAX_ROWS} onUseHoldings={(newRows) => setRows(newRows)} />
-
-      <CasCompareTool />
-
       <form onSubmit={handleSubmit} className="space-y-3">
         {rows.map((row, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-3">
-            <select
-              value={row.fundId}
-              onChange={(e) => updateRow(i, { fundId: e.target.value })}
-              className="min-w-[240px] rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-sm"
-            >
-              <option value="" disabled>Select a fund…</option>
-              {funds.map((f) => (
-                <option key={f.id} value={f.id}>{f.scheme_name}</option>
-              ))}
-            </select>
-            <div className="flex items-center gap-1.5">
+          <div key={row.key} className="flex flex-wrap items-end gap-3">
+            <div className="flex min-w-[240px] flex-1">
+              <FundSearchBox label={`Fund ${i + 1}`} picked={row.fund} onPick={(fund) => updateRow(i, { fund })} />
+            </div>
+            <div className="flex h-12 items-center gap-1.5">
               <input
                 type="number"
+                aria-label={`Share of fund ${i + 1}`}
                 min={0}
                 max={100}
                 step={0.1}
@@ -114,7 +100,7 @@ export function PortfolioAnalysisForm({ funds }: { funds: FundSummary[] }) {
               type="button"
               onClick={() => removeRow(i)}
               disabled={rows.length <= MIN_ROWS}
-              className="text-sm text-slate-500 hover:text-rose-400 disabled:opacity-30 disabled:hover:text-slate-500"
+              className="h-12 text-sm text-slate-500 hover:text-rose-400 disabled:opacity-30 disabled:hover:text-slate-500"
             >
               Remove
             </button>

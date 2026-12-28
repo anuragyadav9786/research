@@ -29,7 +29,7 @@ function ConcentrationStat({ label, summary }: { label: string; summary: CASConc
 
 /** Portfolio Analysis §7/§8: asset allocation, equity style, and
  * concentration by scheme/AMC/category, computed from a CAS's currently-
- * held, ISIN-matched positions (see CasUploadPanel.tsx). Reuses the same
+ * held, ISIN-matched positions (see DetailedStatement.tsx). Reuses the same
  * AllocationBar the single-fund and manual Portfolio Analysis pages
  * already use, so the visual language stays consistent. */
 export function CasPortfolioStructure({ structure }: { structure: CASPortfolioStructureData }) {

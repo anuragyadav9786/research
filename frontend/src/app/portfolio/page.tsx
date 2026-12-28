@@ -1,31 +1,36 @@
+import { cookies } from "next/headers";
+
+import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { listAllFunds } from "@/lib/api";
-import { PortfolioAnalysisForm } from "@/components/portfolio/PortfolioAnalysisForm";
+import { PortfolioHome } from "@/components/portfolio/PortfolioHome";
+import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
 
-export const metadata = { title: "Portfolio Analysis — ThinkFin" };
-export const dynamic = "force-dynamic";
+export const metadata = { title: "Your Investments — ThinkFin" };
 
-export default async function PortfolioAnalysisPage() {
-  const funds = await listAllFunds();
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const view =
+    asViewMode((await searchParams).view) ?? asViewMode((await cookies()).get(VIEW_COOKIE)?.value) ?? "simple";
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <SiteHeader active="portfolio" />
 
-      <main className="px-8 py-10 max-w-4xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Portfolio Analysis</h1>
-          <p className="text-slate-400 text-sm mt-1">
-            Combine 2-10 funds by weight to see the look-through holdings, concentration, overlap and
-            portfolio-level risk that no single fund page shows on its own.
-          </p>
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">Check your investments</h1>
+            <p className="mt-1 text-slate-400">Upload your statement to see all your mutual funds in one place.</p>
+          </div>
+          <ViewSwitch path="/portfolio" view={view} />
         </div>
 
-        {funds.length < 2 ? (
-          <p className="text-sm text-slate-500">Need at least 2 funds in the dataset to analyse a portfolio.</p>
-        ) : (
-          <PortfolioAnalysisForm funds={funds} />
-        )}
+        <PortfolioHome view={view} />
+
+        <p className="text-center text-xs text-slate-500">Research information, not investment advice.</p>
       </main>
     </div>
   );

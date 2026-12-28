@@ -9,7 +9,6 @@ import type {
   FundDetail,
   FundListResponse,
   FundScreenerResponse,
-  FundSummary,
   IntelligenceResponse,
   InvestmentValueResponse,
   NavHistoryResponse,
@@ -103,15 +102,6 @@ export function listFunds(filters: FundListFilters = {}): Promise<FundListRespon
 
 export function countFunds(filters: Omit<FundListFilters, "limit" | "offset"> = {}): Promise<{ count: number }> {
   return apiGet<{ count: number }>("/api/funds/count", filters);
-}
-
-// A handful of pages need every fund for a fund <select> —
-// not a paged browsing list. 2000 matches the backend's own ceiling
-// (see funds.py's list_funds), comfortably above the current fund count.
-const ALL_FUNDS_LIMIT = 2000;
-
-export function listAllFunds(filters: Omit<FundListFilters, "limit" | "offset"> = {}): Promise<FundSummary[]> {
-  return listFunds({ ...filters, limit: ALL_FUNDS_LIMIT }).then((r) => r.items);
 }
 
 export function getFund(fundId: number): Promise<FundDetail> {

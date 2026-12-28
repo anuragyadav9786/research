@@ -1098,3 +1098,18 @@ def test_regular_plan_without_navs_stays_out_of_the_overview(db, test_scheme, mo
     assert body["matched_holdings"][0]["plan"] == "regular"
     assert TEST_ISIN in {u["isin"] for u in body["overview"]["unmatched_schemes"]}
     assert body["overview"]["per_scheme"] == []
+
+
+def test_return_window_starts_when_money_was_first_held_not_when_nav_history_starts(test_scheme, db):
+    variant = db.query(SchemeVariant).filter(SchemeVariant.scheme_id == test_scheme.id).one()
+    source_id = db.query(NavHistory.source_id).filter(NavHistory.scheme_variant_id == variant.id).limit(1).scalar()
+    db.add(NavHistory(scheme_variant_id=variant.id, date=date(2023, 1, 2), nav=20.0, source_id=source_id))
+    db.add(NavHistory(scheme_variant_id=variant.id, date=date(2024, 6, 10), nav=26.222, source_id=source_id))
+    db.commit()
+
+    response = client.post(
+        "/api/portfolio/cas/parse", files={"file": ("cas.pdf", _pdf_with_lines(CAS_LINES), "application/pdf")}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["overview"]["time_weighted_return"]["start_date"] == "2024-06-10"

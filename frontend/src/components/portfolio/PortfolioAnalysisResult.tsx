@@ -52,7 +52,7 @@ function fundsWithHighOverlap(pairs: PairwiseOverlapItem[]): Set<number> {
  * holdings, sector/market-cap allocation, concentration, pairwise fund
  * overlap, and blended risk/drawdown. Shared by the manual "Analyse
  * Portfolio" form (PortfolioAnalysisForm.tsx) and the CAS upload panel's
- * automatic look_through_analysis (CasUploadPanel.tsx) — same engine,
+ * automatic look_through_analysis (DetailedStatement.tsx) — same engine,
  * same result shape (POST /api/portfolio/analyse), same presentation,
  * never duplicated. */
 export function PortfolioAnalysisResult({ result }: { result: PortfolioAnalysisResponse }) {
