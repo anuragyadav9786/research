@@ -199,10 +199,13 @@ const FUND_HOUSES = {
         else failed.push(fund.name);
       }
     }
-    if (failed.length) throw new Error(`could not download ${failed.join("; ")}`);
+    // The site never answers for some matured funds, so a few are only
+    // reported; the reading step lists any fund lost since last month.
+    if (failed.length > 3) throw new Error(`could not download ${failed.join("; ")}`);
+    if (failed.length) console.log(`bandhan: no answer for ${failed.join("; ")}`);
     if (without.length === names.length) throw new Error("this month's files are not listed yet");
     if (without.length) console.log(`bandhan: no file for ${without.join("; ")}`);
-    expectFiles(dir, names.length - without.length);
+    expectFiles(dir, names.length - without.length - failed.length);
   },
 };
 
