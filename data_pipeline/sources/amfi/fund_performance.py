@@ -35,7 +35,8 @@ benchmark_catalogue_sync.py's Scheme.benchmark_id backfill.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date, datetime
 
 import httpx
 
@@ -71,6 +72,26 @@ class SubCategory:
 class SchemePerformanceRow:
     scheme_name: str
     benchmark: str | None
+    nav_date: date | None = None
+    # {years: per cent a year} for the Direct plan and for the benchmark, for
+    # the periods AMFI has a figure for.
+    direct_returns: dict[int, float] = field(default_factory=dict)
+    benchmark_returns: dict[int, float] = field(default_factory=dict)
+
+
+RETURN_PERIOD_YEARS = (1, 3, 5, 10)
+
+
+def _returns(row: dict, who: str) -> dict[int, float]:
+    found = {years: row.get(f"return{years}Year{who}") for years in RETURN_PERIOD_YEARS}
+    return {years: float(value) for years, value in found.items() if isinstance(value, (int, float))}
+
+
+def _parse_date(value: str | None) -> date | None:
+    try:
+        return datetime.strptime(value or "", "%d-%b-%Y").date()
+    except ValueError:
+        return None
 
 
 def _post(path: str, payload: dict, timeout: float) -> dict:
@@ -93,18 +114,6 @@ def _post(path: str, payload: dict, timeout: float) -> dict:
     if body.get("validationStatus") != "SUCCESS":
         raise FundPerformanceFetchError(f"{url} reported {body.get('validationStatus')}: {body.get('validationMsg')}")
     return body.get("data")
-
-
-_field_names_logged = False
-
-
-def _log_field_names_once(rows: list) -> None:
-    """Prints the first row AMFI returns, once per run, so the names of its
-    other columns (such as benchmark returns) can be read from the job log."""
-    global _field_names_logged
-    if rows and not _field_names_logged:
-        _field_names_logged = True
-        print(f"AMFI fund-performance sample row: {rows[0]}")
 
 
 def fetch_subcategories(investment_type: int, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> list[SubCategory]:
@@ -143,5 +152,13 @@ def fetch_scheme_performance(
     )
     if not isinstance(data, list):
         raise FundPerformanceFetchError("fundperformance returned an unexpected shape")
-    _log_field_names_once(data)
-    return [SchemePerformanceRow(scheme_name=row["schemeName"], benchmark=row.get("benchmark")) for row in data]
+    return [
+        SchemePerformanceRow(
+            scheme_name=row["schemeName"],
+            benchmark=row.get("benchmark"),
+            nav_date=_parse_date(row.get("navDate")),
+            direct_returns=_returns(row, "Direct"),
+            benchmark_returns=_returns(row, "Benchmark"),
+        )
+        for row in data
+    ]

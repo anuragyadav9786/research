@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # trips this session. See docs/data-sources.md section 4.
     benchmark_nse_provider_enabled: bool = True
 
+    # Show the fund and benchmark returns from AMFI's fund-performance report.
+    # Off until AMFI's permission to republish them is settled: its terms of
+    # use allow personal, non-commercial use only.
+    show_amfi_benchmark_returns: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

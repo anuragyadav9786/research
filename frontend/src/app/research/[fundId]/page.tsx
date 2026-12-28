@@ -15,6 +15,7 @@ import {
   getFundStressTest,
 } from "@/lib/api";
 import { formatDate, formatNav, formatNumber, formatPct, signColorClass } from "@/lib/format";
+import { AmfiReturnsTable } from "@/components/fund/AmfiReturnsTable";
 import { AllocationBar } from "@/components/fund/AllocationBar";
 import { CategoryBenchmarkRow } from "@/components/fund/CategoryBenchmarkRow";
 import { Disclosure } from "@/components/fund/Disclosure";
@@ -363,6 +364,8 @@ export default async function FundDetailPage({
                 </div>
               )}
             </section>
+
+            {fund.amfi_returns && <AmfiReturnsTable returns={fund.amfi_returns} />}
 
             <section>
               <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Performance vs Benchmark</h2>

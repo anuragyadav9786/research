@@ -1,7 +1,7 @@
 """Core reference / fund-identity tables: AMC -> Fund Family -> Scheme -> Variant."""
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, UniqueConstraint, func, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index, String, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -91,6 +91,25 @@ class Scheme(Base):
     fund_family: Mapped["FundFamily"] = relationship(back_populates="schemes")
     variants: Mapped[list["SchemeVariant"]] = relationship(back_populates="scheme")
     benchmark: Mapped["Benchmark | None"] = relationship()
+
+
+class SchemeBenchmarkReturns(Base):
+    """A scheme's Direct plan returns beside its benchmark's, exactly as AMFI's
+    fund-performance report gives them. Only the latest report is kept."""
+
+    __tablename__ = "scheme_benchmark_returns"
+
+    scheme_id: Mapped[int] = mapped_column(ForeignKey("schemes.id", ondelete="CASCADE"), primary_key=True)
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    benchmark_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    fund_1y: Mapped[float | None] = mapped_column(Float)
+    fund_3y: Mapped[float | None] = mapped_column(Float)
+    fund_5y: Mapped[float | None] = mapped_column(Float)
+    fund_10y: Mapped[float | None] = mapped_column(Float)
+    benchmark_1y: Mapped[float | None] = mapped_column(Float)
+    benchmark_3y: Mapped[float | None] = mapped_column(Float)
+    benchmark_5y: Mapped[float | None] = mapped_column(Float)
+    benchmark_10y: Mapped[float | None] = mapped_column(Float)
 
 
 class FundBenchmarkHistory(Base):

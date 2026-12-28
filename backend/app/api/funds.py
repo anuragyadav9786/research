@@ -27,13 +27,15 @@ from analytics.alpha_beta import beta as compute_beta
 from analytics.returns import returns_series
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.models.reference import Benchmark, Scheme, SchemeVariant
+from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns, SchemeVariant
 from app.repositories import fund_repository, market_regime_repository, portfolio_repository
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
 from data_pipeline.orchestration.precompute_metrics import RISK_OPTIONAL_FIELDS, RISK_REQUIRED_FIELDS
 from app.schemas.funds import (
+    AmfiBenchmarkReturns,
+    BenchmarkReturnPeriod,
     CategoryBenchmarkResponse,
     CategoryGroupsResponse,
     DiscoverFundsResponse,
@@ -102,7 +104,25 @@ def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
     return FundDetail(
         **_fund_summary(scheme).model_dump(),
         variants=[_variant_summary(db, v) for v in scheme.variants if v.plan == "direct" and v.option == "growth"],
+        amfi_returns=_amfi_returns(db, scheme),
     )
+
+
+def _amfi_returns(db: Session, scheme: Scheme) -> AmfiBenchmarkReturns | None:
+    if not get_settings().show_amfi_benchmark_returns:
+        return None
+    stored = db.get(SchemeBenchmarkReturns, scheme.id)
+    if stored is None:
+        return None
+    periods = [
+        BenchmarkReturnPeriod(years=years, fund_pct=fund, benchmark_pct=benchmark)
+        for years in (1, 3, 5, 10)
+        if (fund := getattr(stored, f"fund_{years}y")) is not None
+        and (benchmark := getattr(stored, f"benchmark_{years}y")) is not None
+    ]
+    if not periods:
+        return None
+    return AmfiBenchmarkReturns(as_of_date=stored.as_of_date, benchmark_name=stored.benchmark_name, periods=periods)
 
 
 def _resolve_scheme(db: Session, fund_id: int) -> Scheme:

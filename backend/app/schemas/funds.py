@@ -53,8 +53,23 @@ class CategoryGroupsResponse(BaseModel):
     groups: list[CategoryGroup]
 
 
+class BenchmarkReturnPeriod(BaseModel):
+    years: int
+    fund_pct: float
+    benchmark_pct: float
+
+
+class AmfiBenchmarkReturns(BaseModel):
+    """Per cent a year, Direct plan against benchmark, as AMFI reports them."""
+
+    as_of_date: date
+    benchmark_name: str
+    periods: list[BenchmarkReturnPeriod]
+
+
 class FundDetail(FundSummary):
     variants: list[VariantSummary]
+    amfi_returns: AmfiBenchmarkReturns | None = None
 
 
 class FundListResponse(BaseModel):

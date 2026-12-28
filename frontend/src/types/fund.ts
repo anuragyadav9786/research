@@ -24,7 +24,15 @@ export interface FundSummary {
   benchmark_name: string | null;
 }
 
+export interface AmfiBenchmarkReturns {
+  as_of_date: string;
+  benchmark_name: string;
+  /** Per cent a year, Direct plan against benchmark. */
+  periods: { years: number; fund_pct: number; benchmark_pct: number }[];
+}
+
 export interface FundDetail extends FundSummary {
+  amfi_returns?: AmfiBenchmarkReturns | null;
   variants: VariantSummary[];
 }
 
