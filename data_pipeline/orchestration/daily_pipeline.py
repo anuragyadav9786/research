@@ -78,6 +78,7 @@ def main() -> None:
                 f"Benchmark catalogue sync: report_date_used={catalogue.report_date_used} "
                 f"subcategories={catalogue.subcategories_processed} "
                 f"schemes_seen={catalogue.schemes_seen} schemes_matched={catalogue.schemes_matched} "
+                f"filled_from_sources={catalogue.schemes_filled_from_sources} "
                 f"unmatched={len(catalogue.schemes_unmatched)} benchmarks_created={catalogue.benchmarks_created} "
                 f"distinct_benchmarks={len(catalogue.distinct_benchmarks_assigned)}"
             )

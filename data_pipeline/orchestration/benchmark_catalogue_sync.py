@@ -45,6 +45,11 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 from app.models.reference import Benchmark, Scheme
+from data_pipeline.normalization.benchmark_sources import (
+    AMFI_NAME_ALIASES,
+    DOCUMENTED_BENCHMARKS,
+    NAMED_INDEX_BENCHMARKS,
+)
 from data_pipeline.sources.amfi.fund_performance import (
     INVESTMENT_TYPES,
     FundPerformanceFetchError,
@@ -92,9 +97,16 @@ def _normalize(name: str) -> str:
 
 def _match_key(name: str) -> str:
     """Ignores the differences seen between how AMFI's report and our own
-    catalogue spell one scheme: "(formerly ...)" notes, punctuation,
-    spacing ("Multi Cap"/"Multicap") and "&"/"and"."""
+    catalogue spell one scheme: "(formerly ...)" and segregated-portfolio
+    notes, punctuation, spacing ("Multi Cap"/"Multicap"), "&"/"and",
+    "June"/"Jun", "Fund of Funds"/"FoF" and Zerodha's "CASE" tag."""
     text = re.sub(r"\(\s*(formerly|erstwhile).*$", "", name.casefold())
+    text = re.sub(r"\([^()]*segregated[^()]*\)", "", text)
+    if text.startswith("zerodha"):
+        text = re.sub(r"\bcase\b", "", text)
+    text = re.sub(r"\bjune\b", "jun", text)
+    text = re.sub(r"\bapril\b", "apr", text)
+    text = re.sub(r"\bfunds? of funds?\b", "fof", text)
     return re.sub(r"[^a-z0-9]", "", text.replace("&", "and"))
 
 
@@ -126,6 +138,8 @@ class CatalogueSyncResult:
     subcategories_processed: int = 0
     schemes_seen: int = 0
     schemes_matched: int = 0
+    # Schemes AMFI does not cover, filled from benchmark_sources.py.
+    schemes_filled_from_sources: int = 0
     schemes_unmatched: list[str] = field(default_factory=list)
     benchmarks_created: int = 0
     # {benchmark_name: provider ("NSE" / "BSE" / None)} for every distinct
@@ -139,6 +153,24 @@ class CatalogueSyncResult:
     report_date_used: date | None = None
 
 
+def _get_or_create_benchmark(
+    db: Session, name: str, cache: dict[str, Benchmark], result: CatalogueSyncResult
+) -> Benchmark:
+    benchmark = cache.get(name)
+    if benchmark is None:
+        benchmark = Benchmark(
+            name=name,
+            provider=_provider_for(name),
+            symbol=name,
+            benchmark_type=_benchmark_type_for(name),
+        )
+        db.add(benchmark)
+        db.flush()
+        cache[name] = benchmark
+        result.benchmarks_created += 1
+    return benchmark
+
+
 def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -> CatalogueSyncResult:
     requested_date = report_date or date.today()
     result = CatalogueSyncResult()
@@ -146,6 +178,10 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
     all_schemes = db.query(Scheme).all()
     schemes_by_normalized_name = {_normalize(s.name): s for s in all_schemes}
     schemes_by_match_key = _unique_by_match_key(all_schemes)
+    for our_name, amfi_name in AMFI_NAME_ALIASES.items():
+        scheme = schemes_by_normalized_name.get(_normalize(our_name))
+        if scheme is not None:
+            schemes_by_match_key.setdefault(_match_key(amfi_name), scheme)
     benchmark_by_name: dict[str, Benchmark] = {b.name: b for b in db.query(Benchmark).all()}
 
     # (investment type, sub-category) for every type AMFI reports on. A type
@@ -199,22 +235,19 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
                 continue
 
             effective_name = row.benchmark
-            benchmark = benchmark_by_name.get(effective_name)
-            if benchmark is None:
-                benchmark = Benchmark(
-                    name=effective_name,
-                    provider=_provider_for(effective_name),
-                    symbol=effective_name,
-                    benchmark_type=_benchmark_type_for(effective_name),
-                )
-                db.add(benchmark)
-                db.flush()
-                benchmark_by_name[effective_name] = benchmark
-                result.benchmarks_created += 1
+            benchmark = _get_or_create_benchmark(db, effective_name, benchmark_by_name, result)
 
             scheme.benchmark_id = benchmark.id
             result.schemes_matched += 1
             result.distinct_benchmarks_assigned[effective_name] = benchmark.provider
+
+    sourced = {name: entry[0] for name, entry in DOCUMENTED_BENCHMARKS.items()} | NAMED_INDEX_BENCHMARKS
+    for name, benchmark_name in sourced.items():
+        scheme = schemes_by_normalized_name.get(_normalize(name))
+        if scheme is None or scheme.benchmark_id is not None:
+            continue
+        scheme.benchmark_id = _get_or_create_benchmark(db, benchmark_name, benchmark_by_name, result).id
+        result.schemes_filled_from_sources += 1
 
     db.commit()
     return result

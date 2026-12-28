@@ -277,3 +277,43 @@ def test_sync_reads_every_fund_type_and_one_failing_type_does_not_stop_the_rest(
     assert set(asked) == {2, 3, 4, 5}
     assert result.subcategories_processed == 4
     assert any("Equity" in error for error in result.fetch_errors)
+
+
+def _one_large_cap(monkeypatch, rows):
+    monkeypatch.setattr(
+        sync_module, "fetch_subcategories",
+        lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else [],
+    )
+    monkeypatch.setattr(sync_module, "fetch_scheme_performance", lambda *args: rows)
+
+
+def test_alias_matches_amfis_different_spelling(db, restore_scheme_state, monkeypatch):
+    monkeypatch.setattr(sync_module, "AMFI_NAME_ALIASES", {BLUECHIP_SCHEME_NAME: "Northbridge Blue Chip Eqty"})
+    _one_large_cap(monkeypatch, [SchemePerformanceRow(scheme_name="Northbridge Blue Chip Eqty", benchmark=TEST_BENCHMARK_NAME)])
+
+    result = run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
+
+    assert result.schemes_matched == 1
+
+
+def test_documented_benchmark_fills_only_a_scheme_without_one(db, restore_scheme_state, monkeypatch):
+    bluechip = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).one()
+    flexicap = db.query(Scheme).filter(Scheme.name == FLEXICAP_SCHEME_NAME).one()
+    bluechip.benchmark_id = None
+    db.commit()
+    kept = flexicap.benchmark_id
+    assert kept is not None
+    monkeypatch.setattr(sync_module, "DOCUMENTED_BENCHMARKS", {
+        BLUECHIP_SCHEME_NAME: ("Documented Catalogue Sync Test TRI", "https://example.com"),
+        FLEXICAP_SCHEME_NAME: ("Other Catalogue Sync Test TRI", "https://example.com"),
+    })
+    monkeypatch.setattr(sync_module, "NAMED_INDEX_BENCHMARKS", {})
+    _one_large_cap(monkeypatch, [SchemePerformanceRow(scheme_name="Unknown Fund", benchmark="Nifty 500 TRI")])
+
+    result = run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
+
+    db.refresh(bluechip)
+    db.refresh(flexicap)
+    assert result.schemes_filled_from_sources == 1
+    assert db.get(Benchmark, bluechip.benchmark_id).name == "Documented Catalogue Sync Test TRI"
+    assert flexicap.benchmark_id == kept
