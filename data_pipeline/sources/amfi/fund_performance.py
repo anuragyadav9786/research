@@ -42,8 +42,11 @@ import httpx
 GATEWAY_BASE_URL = "https://www.amfiindia.com/gateway/pollingsebi/api/amfi"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 
-# investmentTypeList id, confirmed via the real filters response.
+# investmentTypeList ids. Equity was confirmed via the real filters response;
+# the others are as documented by the third-party `amfipy` client
+# (skamalj.github.io/amfipy). Each type's sub-categories are fetched live.
 INVESTMENT_TYPE_EQUITY = 1
+INVESTMENT_TYPES = {1: "Equity", 2: "Debt", 3: "Hybrid", 4: "Solution Oriented", 5: "Other"}
 
 _HEADERS = {
     "Content-Type": "application/json",

@@ -11,18 +11,12 @@ discards the snapshots once done. Nothing beyond the computed return
 itself is persisted, so storage is bounded at
 (eligible scheme count x 6 periods) regardless of how long this runs.
 
-Eligible scope: Direct Plan + Growth option, AND Scheme.benchmark_id set
-(see _eligible_variants). benchmark_id is only ever set by
-benchmark_catalogue_sync.py, itself driven by AMFI's own real Equity
-(investmentTypeList id=1) classification — so this is a real-data-backed
-equity filter, not a guess at category text. Originally this filtered on
-`classify_asset_class(category) != "Debt"`, which turned out to be far
-too loose: real AMFI category strings include legacy "Income/Debt
-Oriented Schemes - *" naming that doesn't start with the literal word
-"Debt", so under the old filter only ~590 of ~1,727 "eligible" schemes
-were actually Equity. daily_pipeline.py runs benchmark_catalogue_sync.py
-before this module specifically so benchmark_id is fresh before this
-filter runs.
+Eligible scope: Direct Plan + Growth option, an Equity category, AND
+Scheme.benchmark_id set (see _eligible_variants). Every AMFI equity
+category starts with "Equity", including the legacy "Equity Schemes - *"
+spelling. The category test is needed because benchmark_catalogue_sync.py
+records benchmarks for every type of fund; "not Debt" would be too loose,
+as real categories include "Income/Debt Oriented Schemes - *".
 
 Anchor dates are computed by calendar months (1/3/6/12/36/60 months back
 from today), clamped to the target month's real last day when today's
@@ -99,9 +93,8 @@ def _months_before(d: date, months: int) -> date:
 
 def _eligible_variants(db: Session) -> dict[str, int]:
     """{amfi_code: scheme_variant_id} for Direct Plan + Growth option
-    scheme_variants whose Scheme has a real, AMFI-confirmed benchmark_id
-    (set only by benchmark_catalogue_sync.py, itself driven by AMFI's own
-    Equity classification) — the fund screener's scope."""
+    scheme_variants of Equity schemes that have an AMFI-disclosed
+    benchmark — the fund screener's scope."""
     rows = db.execute(
         select(SchemeVariant.amfi_code, SchemeVariant.id)
         .join(Scheme, Scheme.id == SchemeVariant.scheme_id)
@@ -110,6 +103,7 @@ def _eligible_variants(db: Session) -> dict[str, int]:
             SchemeVariant.option == "growth",
             SchemeVariant.amfi_code.is_not(None),
             Scheme.benchmark_id.is_not(None),
+            Scheme.category.ilike("Equity%"),
         )
     ).all()
 

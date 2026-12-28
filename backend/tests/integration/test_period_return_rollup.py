@@ -94,6 +94,13 @@ def test_eligible_variants_excludes_regular_plan_and_schemes_with_no_benchmark(s
         db.commit()
 
 
+def test_eligible_variants_leaves_out_non_equity_funds_that_have_a_benchmark(seeded_variants, db):
+    debt = next(v for v in seeded_variants if v.plan == "direct" and v.scheme.category.lower().startswith("debt"))
+    assert debt.scheme.benchmark_id is not None
+
+    assert debt.amfi_code not in _eligible_variants(db)
+
+
 def test_rollup_computes_real_returns_and_overwrites_on_rerun(seeded_variants, db, monkeypatch):
     today = date(2026, 10, 20)
     # One direct+growth, non-debt seeded variant to track through the run.
