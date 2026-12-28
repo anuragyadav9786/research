@@ -69,7 +69,7 @@ def main() -> None:
             # eligibility filter requires a fresh Scheme.benchmark_id,
             # which only this sync sets (see benchmark_catalogue_sync.py
             # and period_return_rollup.py's module docstring). Cheap
-            # (14 real AMFI sub-category calls) and idempotent — safe to
+            # (one AMFI call per sub-category) and idempotent — safe to
             # run daily even though a scheme's disclosed benchmark rarely
             # changes, so a real re-benchmarking event is picked up
             # automatically rather than requiring a manual re-run.

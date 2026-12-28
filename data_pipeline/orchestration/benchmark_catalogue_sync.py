@@ -1,4 +1,4 @@
-"""Backfills Scheme.benchmark_id for real Equity schemes from AMFI's own
+"""Backfills Scheme.benchmark_id for real schemes of every type from AMFI's own
 disclosed benchmark (data_pipeline/sources/amfi/fund_performance.py) —
 replaces the old manual category->benchmark guessing
 (benchmark_curation.py's CATEGORY_BENCHMARK_MAP) with the AMC's own
@@ -46,7 +46,7 @@ from sqlalchemy.orm import Session
 
 from app.models.reference import Benchmark, Scheme
 from data_pipeline.sources.amfi.fund_performance import (
-    INVESTMENT_TYPE_EQUITY,
+    INVESTMENT_TYPES,
     FundPerformanceFetchError,
     SubCategory,
     fetch_scheme_performance,
@@ -67,12 +67,12 @@ from data_pipeline.sources.amfi.fund_performance import (
 _MAX_REPORT_DATE_FALLBACK_DAYS = 7
 
 
-def _resolve_report_date(target_date: date, probe_subcategory: SubCategory) -> date | None:
+def _resolve_report_date(target_date: date, investment_type: int, probe_subcategory: SubCategory) -> date | None:
     for offset in range(_MAX_REPORT_DATE_FALLBACK_DAYS + 1):
         attempt_date = target_date - timedelta(days=offset)
         try:
             rows = fetch_scheme_performance(
-                INVESTMENT_TYPE_EQUITY, probe_subcategory.id, attempt_date.strftime("%d-%b-%Y")
+                investment_type, probe_subcategory.id, attempt_date.strftime("%d-%b-%Y")
             )
         except FundPerformanceFetchError:
             continue
@@ -148,16 +148,22 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
     schemes_by_match_key = _unique_by_match_key(all_schemes)
     benchmark_by_name: dict[str, Benchmark] = {b.name: b for b in db.query(Benchmark).all()}
 
-    try:
-        subcategories = fetch_subcategories(INVESTMENT_TYPE_EQUITY)
-    except FundPerformanceFetchError as exc:
-        result.fetch_errors.append(f"Could not fetch Equity sub-category list: {exc}")
-        return result
-    if not subcategories:
-        result.fetch_errors.append("AMFI returned no Equity sub-categories")
+    # (investment type, sub-category) for every type AMFI reports on. A type
+    # that cannot be listed is reported and does not stop the others.
+    targets: list[tuple[int, SubCategory]] = []
+    for investment_type, label in INVESTMENT_TYPES.items():
+        try:
+            subcategories = fetch_subcategories(investment_type)
+        except FundPerformanceFetchError as exc:
+            result.fetch_errors.append(f"Could not fetch {label} sub-category list: {exc}")
+            continue
+        if not subcategories:
+            result.fetch_errors.append(f"AMFI returned no {label} sub-categories")
+        targets.extend((investment_type, sub) for sub in subcategories)
+    if not targets:
         return result
 
-    resolved_date = _resolve_report_date(requested_date, subcategories[0])
+    resolved_date = _resolve_report_date(requested_date, *targets[0])
     if resolved_date is None:
         result.fetch_errors.append(
             f"No AMFI fund-performance report had data within {_MAX_REPORT_DATE_FALLBACK_DAYS} days of {requested_date}"
@@ -166,18 +172,23 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
     result.report_date_used = resolved_date
     report_date_str = resolved_date.strftime("%d-%b-%Y")
 
-    for sub in subcategories:
+    for investment_type, sub in targets:
         result.subcategories_processed += 1
         try:
-            rows = fetch_scheme_performance(INVESTMENT_TYPE_EQUITY, sub.id, report_date_str)
+            rows = fetch_scheme_performance(investment_type, sub.id, report_date_str)
         except FundPerformanceFetchError as exc:
-            result.fetch_errors.append(f"Could not fetch '{sub.name}' (id={sub.id}): {exc}")
+            result.fetch_errors.append(
+                f"Could not fetch {INVESTMENT_TYPES[investment_type]} '{sub.name}' (id={sub.id}): {exc}"
+            )
             continue
 
         for row in rows:
             result.schemes_seen += 1
             if not row.benchmark:
                 result.schemes_unmatched.append(f"{row.scheme_name} (no benchmark disclosed)")
+                continue
+            if len(row.benchmark) > Benchmark.name.type.length:
+                result.schemes_unmatched.append(f"{row.scheme_name} (benchmark name too long to store)")
                 continue
 
             scheme = schemes_by_normalized_name.get(_normalize(row.scheme_name)) or schemes_by_match_key.get(

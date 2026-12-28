@@ -63,7 +63,7 @@ def test_normalize_collapses_case_and_whitespace():
 
 def test_sync_matches_real_scheme_creates_benchmark_and_sets_benchmark_id(db, restore_scheme_state, monkeypatch):
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
     monkeypatch.setattr(
         sync_module,
@@ -93,7 +93,7 @@ def test_sync_matches_real_scheme_creates_benchmark_and_sets_benchmark_id(db, re
 
 def test_sync_is_idempotent_no_duplicate_benchmark_rows(db, restore_scheme_state, monkeypatch):
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
     monkeypatch.setattr(
         sync_module,
@@ -113,7 +113,7 @@ def test_sync_is_idempotent_no_duplicate_benchmark_rows(db, restore_scheme_state
 def test_sync_stores_a_bse_benchmark_exactly_as_disclosed(db, restore_scheme_state, monkeypatch):
     name = "BSE 100 TRI (Catalogue Sync Test)"
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
     monkeypatch.setattr(
         sync_module,
@@ -143,7 +143,7 @@ def test_sync_falls_back_to_an_earlier_report_date_when_todays_has_no_data(db, r
     data_date = date(2026, 10, 19)  # the only date with real data in this test
 
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
 
     def _fake_fetch(investment_type, sub_category_id, report_date):
@@ -162,7 +162,7 @@ def test_sync_falls_back_to_an_earlier_report_date_when_todays_has_no_data(db, r
 
 def test_sync_reports_no_data_when_fallback_window_is_exhausted(db, restore_scheme_state, monkeypatch):
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
     monkeypatch.setattr(sync_module, "fetch_scheme_performance", lambda investment_type, sub_category_id, report_date: [])
 
@@ -185,7 +185,7 @@ def test_sync_handles_a_long_custom_blended_index_benchmark_name(db, restore_sch
     assert len(long_benchmark_name) > 100
 
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Sectoral/Thematic")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Sectoral/Thematic")] if investment_type == 1 else []
     )
     monkeypatch.setattr(
         sync_module,
@@ -210,7 +210,7 @@ def test_sync_reassigns_benchmark_if_amfi_disclosed_one_changes(db, restore_sche
     re-benchmarking event) -- the sync should follow AMFI's current
     disclosure, not keep whatever was assigned on a previous run."""
     monkeypatch.setattr(
-        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")]
+        sync_module, "fetch_subcategories", lambda investment_type: [SubCategory(id=1, name="Large Cap")] if investment_type == 1 else []
     )
     monkeypatch.setattr(
         sync_module,
@@ -255,3 +255,25 @@ def test_match_key_shared_by_two_schemes_is_not_used():
     schemes = [Scheme(name="Alpha Multi Cap Fund"), Scheme(name="Alpha Multicap Fund"), Scheme(name="Beta Fund")]
 
     assert list(sync_module._unique_by_match_key(schemes)) == ["betafund"]
+
+
+def test_sync_reads_every_fund_type_and_one_failing_type_does_not_stop_the_rest(db, restore_scheme_state, monkeypatch):
+    def _subcategories(investment_type):
+        if investment_type == 1:
+            raise sync_module.FundPerformanceFetchError("equity list down")
+        return [SubCategory(id=investment_type, name="Any")]
+
+    asked: list[int] = []
+
+    def _performance(investment_type, sub_category_id, report_date):
+        asked.append(investment_type)
+        return [SchemePerformanceRow(scheme_name=BLUECHIP_SCHEME_NAME, benchmark=TEST_BENCHMARK_NAME)]
+
+    monkeypatch.setattr(sync_module, "fetch_subcategories", _subcategories)
+    monkeypatch.setattr(sync_module, "fetch_scheme_performance", _performance)
+
+    result = run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
+
+    assert set(asked) == {2, 3, 4, 5}
+    assert result.subcategories_processed == 4
+    assert any("Equity" in error for error in result.fetch_errors)
