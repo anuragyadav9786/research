@@ -1,7 +1,7 @@
 # Monthly holdings run
 
 Every fund house publishes the previous month's portfolios within 10 days
-of month end. This run fetches them for seven fund houses, checks them and
+of month end. This run fetches them for eight fund houses, checks them and
 opens one pull request. **Merging the pull request is the only approval and
 the only step that changes the live site.** Never merge it as part of the run.
 
@@ -14,10 +14,11 @@ the only step that changes the live site.** Never merge it as part of the run.
 | UTI Mutual Fund | `uti` |
 | Bandhan Mutual Fund | `bandhan` |
 | Kotak Mahindra Mutual Fund | `kotak` |
+| Tata Mutual Fund | `tata` |
 
-Nippon, ICICI and Tata are left out on purpose: Nippon's robots.txt
-excludes its files, and the other two sites do not answer automated visits.
-Do not work around that. Kotak's web pages refuse them too, but its files sit
+Nippon and ICICI are left out on purpose: Nippon's robots.txt excludes its
+files, and ICICI's site does not answer automated visits. Do not work around
+that. Kotak's web pages refuse them too, but its files sit
 at an open address with a regular name. If that address stops working, ask
 the owner for the new link instead of looking for a way in.
 

@@ -5,11 +5,11 @@
 //
 // Files land in OUTPUT_DIR/<fund house>/. A fund house that fails is reported
 // and does not stop the others; the exit code is then 1. Needs Playwright with
-// Chromium. Fund houses whose sites refuse automated visits (ICICI, Tata) or
+// Chromium. Fund houses whose sites refuse automated visits (ICICI) or
 // whose robots.txt excludes the files (Nippon) are deliberately absent.
 const fs = require("fs");
 const path = require("path");
-const { chromium } = require("playwright");
+const { chromium, request } = require("playwright");
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -44,8 +44,8 @@ async function saveDownload(page, click, dir, timeout = 30000) {
   await download.saveAs(path.join(dir, download.suggestedFilename().replace(/[^\w.() -]/g, "_")));
 }
 
-async function saveUrl(page, url, dir) {
-  const response = await page.request.get(url, { timeout: 120000 });
+async function saveUrl(client, url, dir) {
+  const response = await client.get(url, { timeout: 120000 });
   if (!response.ok()) throw new Error(`HTTP ${response.status()} for ${url}`);
   fs.writeFileSync(path.join(dir, decodeURIComponent(path.basename(new URL(url).pathname))), await response.body());
 }
@@ -58,7 +58,7 @@ const FUND_HOUSES = {
     const url = (await links.evaluateAll((all) => all.map((a) => a.href))).find((href) => month.inFileName.test(href));
     if (!url) throw new Error("this month's file is not listed yet");
     // robots.txt excludes "*.xlsx?*"; the address without its query is allowed.
-    await saveUrl(page, url.split("?")[0], dir);
+    await saveUrl(page.request, url.split("?")[0], dir);
   },
 
   async "aditya-birla"(browser, month, dir) {
@@ -67,7 +67,7 @@ const FUND_HOUSES = {
     await links.first().waitFor({ state: "attached", timeout: 40000 });
     const url = (await links.evaluateAll((all) => all.map((a) => a.href))).find((href) => month.inFileName.test(path.basename(href)));
     if (!url) throw new Error("this month's file is not listed yet");
-    await saveUrl(page, url, dir);
+    await saveUrl(page.request, url, dir);
   },
 
   async axis(browser, month, dir) {
@@ -78,7 +78,7 @@ const FUND_HOUSES = {
     const urls = [...new Set(text.match(/https?:[^"]+?\.xlsx?/gi) || [])];
     const url = urls.find((u) => /monthly[_ -]?portfolio/i.test(path.basename(u)) && month.inFileName.test(path.basename(u)));
     if (!url) throw new Error("this month's file is not listed yet");
-    await saveUrl(page, url, dir);
+    await saveUrl(page.request, url, dir);
   },
 
   async uti(browser, month, dir) {
@@ -96,6 +96,25 @@ const FUND_HOUSES = {
     await saveDownload(page, () => file.click(), dir);
   },
 
+  // Tata's site answers plain requests (its robots.txt allows everything)
+  // but not a headless browser, so this one asks without a browser.
+  async tata(browser, month, dir) {
+    const client = await request.newContext();
+    try {
+      const listing = await client.get("https://www.tatamutualfund.com/schemes-related/portfolio", { timeout: 60000 });
+      if (!listing.ok()) throw new Error(`HTTP ${listing.status()} for the list of files`);
+      const urls = (await listing.text()).match(/https:[^"\\]*\/system\/files\/[^"\\]+\.xlsx?/gi) || [];
+      const url = urls.find((candidate) => {
+        const name = path.basename(decodeURIComponent(candidate));
+        return /^monthly portfolio/i.test(name) && month.longDate.test(name);
+      });
+      if (!url) throw new Error("this month's file is not listed yet");
+      await saveUrl(client, url, dir);
+    } finally {
+      await client.dispose();
+    }
+  },
+
   // Kotak's pages refuse automated visits, but its file address is open to
   // anyone and has followed this pattern since at least October 2026.
   async kotak(browser, month, dir) {
@@ -104,7 +123,7 @@ const FUND_HOUSES = {
       `Consolidated-SEBI-Portfolio-as-on-${month.name}-${month.lastDay}%2C-${month.year}/` +
       `ConsolidatedSEBIPortfolio${month.name}${month.year}.xlsx`;
     const page = await browser.newPage();
-    await saveUrl(page, url, dir).catch((error) => {
+    await saveUrl(page.request, url, dir).catch((error) => {
       // The file store also answers 403, not 404, for a file that is not there.
       throw new Error(`this month's file is not at its usual address (${error.message})`);
     });

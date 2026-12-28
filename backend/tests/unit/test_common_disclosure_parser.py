@@ -272,3 +272,40 @@ def test_a_name_heading_spanning_several_columns_takes_the_last_text():
         ("HDFC BANK LTD.", 39.0, "money_market"),
         ("Net Current Assets/(Liabilities)", 1.0, "cash_equivalent"),
     ]
+
+
+def test_numbered_headings_trailing_totals_and_uncounted_short_futures():
+    header = [None, "NAME OF THE INSTRUMENT", "YIELD ( IN % )", "INDUSTRY", "ISIN CODE", "QUANTITY",
+              "MKT VAL(Rs. Lacs)", "% to NAV"]
+    parsed = _only(_workbook(TST=[
+        ["Index", "TATA TEST FUND"],
+        [None, "Portfolio as on 30-11-26"],
+        header,
+        [None, "EQUITY & EQUITY RELATED"],
+        [None, "A) LISTED/AWAITING LISTING ON STOCK EXCHANGES"],
+        [None, "ICICI BANK LTD", "NA", "Banks", "INE090A01021", 100, 50.0, 50.0],
+        [None, "TATA TEST ETF", "NA", "CAPITAL MARKETS", "INF277KA1984", 10, 20.0, 20.0],
+        [None, "ICICI BANK LTD^", "NA", "Banks", "INE090A01021", -30, -15.0, -15.0],
+        [None, "B) UNLISTED"],
+        [None, "Nil", "Nil", "Nil", "Nil", "Nil", "Nil", "Nil"],
+        [None, "EQUITY & EQUITY RELATED TOTAL", None, None, None, None, 70.0, 70.0],
+        [None, "NAME OF THE INSTRUMENT", "YIELD ( IN % )", "RATINGS", *header[4:]],
+        [None, "DEBT INSTRUMENTS"],
+        [None, "(II) NON-CONVERTIBLE DEBENTURES/BONDS"],
+        [None, "** 08.75 % LIC HOUSING FINANCE LTD - 08/12/2028", 8.47, "CRISIL-AAA", "INE115A07NP6", 4, 25.0, 25.0],
+        [None, "NON-CONVERTIBLE DEBENTURES/BONDS TOTAL", None, None, None, None, 25.0, 25.0],
+        [None, "J) REPO", None, None, None, None, 7.0, 7.0],
+        [None, "PORTFOLIO TOTAL", None, None, None, None, 102.0, 102.0],
+        [None, "NET CURRENT LIABILITIES", None, None, None, None, -2.0, -2.0],
+        [None, "NET ASSETS", None, None, None, None, 100.0, 100],
+    ]))
+    assert parsed.problems == []
+    assert parsed.scheme.as_of_date == date(2026, 11, 30)
+    assert len(parsed.excluded_derivatives) == 1
+    assert [(h.instrument_name, h.instrument_type) for h in parsed.scheme.holdings] == [
+        ("ICICI BANK LTD", "equity"),
+        ("TATA TEST ETF", "mutual_fund_unit"),
+        ("08.75 % LIC HOUSING FINANCE LTD - 08/12/2028", "debt"),
+        ("REPO", "cash_equivalent"),
+        ("NET CURRENT LIABILITIES", "cash_equivalent"),
+    ]

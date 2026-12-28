@@ -24,6 +24,8 @@ def _parsed(name: str, as_of: date = NOV, problems: list[str] | None = None) -> 
         ("Bandhan Income Plus Arbitrage Active Fund of Funds", "Bandhan Income Plus Arbitrage Active FOF"),
         ("SBI Medium Term Fund (Erstwhile known as SBI Magnum Medium Duration Fund)", "SBI MEDIUM TERM FUND"),
         ("HDFC Nifty 50 Equal Weight Index Fund", "HDFC NIFTY50 Equal Weight Index Fund"),
+        ("TATA SHORT TERM FUND (The scheme has 1 segregated portfolio which was created under Corporate Bond Fund )",
+         "Tata Short Term Fund"),
         ("Kotak Fixed Maturity Plan Series 336 125 Days", "Kotak Fixed Maturity Plan Series 336"),
         ("Kotak Short Term Fund (Erst with known as Kotak Bond Short Term Fund)", "Kotak Short Term Fund"),
     ],
