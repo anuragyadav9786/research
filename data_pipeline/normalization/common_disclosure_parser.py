@@ -8,7 +8,7 @@ column from its header text and works out the units from the sheet's own
 figures, so a new fund house normally needs no new code.
 
 Built against the real 30 November 2026 files of SBI, Aditya Birla Sun
-Life, Axis, HDFC, Bandhan, UTI and Kotak. Real differences between them:
+Life, Axis, HDFC, Bandhan, UTI, Kotak, Tata and ICICI. Real differences between them:
 
 - Column order, including HDFC putting ISIN before the name and its
   category labels in the ISIN column.
@@ -21,8 +21,14 @@ Life, Axis, HDFC, Bandhan, UTI and Kotak. Real differences between them:
   its funds one below the other in a single sheet.
 - Kotak's name heading spans three columns, and the name itself is in the
   last of them.
+- Tata numbers its headings and cash lines ("J) REPO"), puts "TOTAL" at the
+  end of a total's label, repeats the header row before its debt, and lists
+  short futures among the shares without counting them.
+- ICICI prints each heading's subtotal on the heading itself, so headings
+  look like holdings without an ISIN or quantity.
 - UTI files government bonds and fund units under "Money Market
-  Instruments", so the ISIN and name tell them apart.
+  Instruments", and Tata a fund of fund's units under equity, so the ISIN
+  and name tell them apart.
 
 Nothing is guessed: a sheet that cannot be read confidently is returned
 with `problems` filled in, and callers must hold it back.
@@ -44,7 +50,7 @@ from data_pipeline.normalization.disclosure_types import DisclosureHolding, Disc
 __all__ = ["DisclosureFileError", "ParsedDisclosure", "ParsedWorkbook", "parse_disclosure_file"]
 
 _LAKH = 100_000
-_HEADER_SEARCH_ROWS = 20
+_HEADER_SEARCH_ROWS = 40
 # Real files are a few MB; this only stops a corrupt or hostile archive
 # from expanding without limit.
 _MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
@@ -101,31 +107,38 @@ _SECTION_TYPES: list[tuple[re.Pattern[str], str | None]] = [
     (re.compile(pattern), instrument_type)
     for pattern, instrument_type in [
         (r"foreign investments|foreign securities|overseas etf|(international|overseas) exchange traded", "foreign_security"),
-        (r"mutual fund units|overseas mutual fund", "mutual_fund_unit"),
-        (r"alternative investment fund|corporate debt market development", "other"),
+        (r"mutual fund units|units of mutual funds?|overseas mutual fund", "mutual_fund_unit"),
+        (r"alternative investment fund|\baif\b|corporate debt market development", "other"),
         (r"real estate investment trust|infrastructure investment trust|\breits?\b|\binvits?\b", "reit_invit"),
         (r"derivative positions", "cash_equivalent"),
-        (r"derivative|futures|options|swaps", _DERIVATIVE),
+        (r"derivative|futures|options|swaps|\birs\b", _DERIVATIVE),
         (r"securiti[sz]ed debt", "securitised_debt"),
+        (r"privately placed debentures?", "debt"),
+        (r"physical commodities|commodities exchange|commodities related", "other"),
         (r"government securities|\bstrips\b", "government_security"),
         (r"treps|reverse repo|tri-?party|current assets|net receivable|term deposit|\bmargin\b", "cash_equivalent"),
         (r"money market|treasury bill|certificates? of deposit|commercial papers?|bills re-? ?discounting", "money_market"),
         (r"exchange traded funds?", "mutual_fund_unit"),
-        (r"debt instruments|non[- ]convertible|zero coupon|floating rate note", "debt"),
+        (r"debt instruments|non[- ]convertible|convertible debenture|zero coupon|floating rate note", "debt"),
         (r"\b(un)?listed\b|privately placed", None),
-        (r"^equity\b|equity shares", "equity"),
+        (r"^equity\b|equity shares|^preference shares", "equity"),
         (r"^(gold|silver|others)$", "other"),
     ]
 ]
 # Cash lines are cash whichever section they are printed under.
 _CASH_ROW_RE = re.compile(
-    r"^(treps|tri-?party repo|(clearcorp )?reverse repo|net (current assets|receivable|payable)|margin amount|cash\b)"
+    r"^(treps|repo\b|tri-?party repo|(clearcorp )?reverse repo|net (current (assets|liabilities)|receivable|payable)"
+    r"|margin amount|cash\b)"
 )
+# ICICI's "Reverse Repo" is a heading when dated lines ("Reverse Repo
+# (12/1/2026)") follow it, and otherwise the holding itself.
+_DATED_REPO_RE = re.compile(r"^reverse repo ?\(\d")
+_OPTION_RE = re.compile(r"\b(put|call) option\b|\(covered call\)", re.IGNORECASE)
 _NET_CURRENT_ASSETS_RE = re.compile(r"^net current assets")
 _SECTOR_TYPES = {"equity", "reit_invit", "foreign_security"}
 _RATING_TYPES = {"debt", "securitised_debt", "government_security", "money_market"}
 
-_TOTAL_RE = re.compile(r"^(sub[ -]?total|total)\b")
+_TOTAL_RE = re.compile(r"^(sub[ -]?total|total)\b|\btotal$")
 _GRAND_TOTAL_RE = re.compile(r"^(grand total|total net assets|net assets$)")
 # Indian ISINs: a digit after "IN" is a government issuer (IN0 central,
 # IN1-IN4 states); companies are INE and funds INF. Axis lists government
@@ -134,7 +147,8 @@ _GOVERNMENT_ISIN_RE = re.compile(r"^IN\d")
 _ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 # The government paper that really is a money-market instrument.
 _TREASURY_BILL_RE = re.compile(r"\b(t-? ?bills?|treasury|tb|cmb|cash management)\b|\bdays\b", re.IGNORECASE)
-_KIND_PREFIX_RE = re.compile(r"^(EQ|REIT|INVIT)\s*-\s*")
+# Printed before the name: "EQ - ", "** ", "** - ", "(I) ", "J) ".
+_KIND_PREFIX_RE = re.compile(r"^((EQ|REIT|INVIT)\s*-\s*|\*+\s*(-\s*)?|\([IVX]+\)\s*|[A-Z]\)\s*)")
 _FUND_START_RE = re.compile(r"^scheme code\s*\w+starts$", re.IGNORECASE)
 _IN_LAKHS_RE = re.compile(r"\bla(kh|c)", re.IGNORECASE)
 _NO_DESCRIPTOR = {"", "-", "not applicable"}
@@ -147,6 +161,7 @@ _DATE_PATTERNS: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
     (re.compile(r"[A-Za-z]+ \d{1,2},? ?\d{4}"), ("%B %d %Y", "%b %d %Y")),
     (re.compile(r"\d{1,2}[- ][A-Za-z]+[- ,]+\d{4}"), ("%d %B %Y", "%d %b %Y")),
     (re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{4}"), ("%d %m %Y",)),
+    (re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2}\b"), ("%d %m %y",)),
 ]
 _FUND_NAME_RE = re.compile(r"\b(fund|funds|fof|etf|fmp|plan|scheme|yojna)\b", re.IGNORECASE)
 _NOT_A_FUND_NAME_RE = re.compile(r"mutual fund$|^\(?an? (open|close|interval)|^scheme name|\bas on\b", re.IGNORECASE)
@@ -238,8 +253,8 @@ def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None
         def first(pattern: str) -> int | None:
             return next((j for j, label in enumerate(labels) if re.search(pattern, label)), None)
 
-        name, isin = first(r"name of (the )?instrument"), first(r"^isin")
-        market_value, weight = first(r"market.*value"), first(r"^% (to|of) ")
+        name, isin = first(r"name of (the )?instrument|instrument name"), first(r"^isin")
+        market_value, weight = first(r"(market|mkt).*val"), first(r"^% (to|of) ")
         if name is None or isin is None or market_value is None or weight is None:
             continue
         name_end = name
@@ -261,6 +276,15 @@ def _find_header(rows: list[Sequence[Any]]) -> tuple[int, _Columns, bool] | None
     return None
 
 
+def _is_heading_with_subtotal(row: Sequence[Any], columns: _Columns) -> bool:
+    label = _name_text(row, columns).lower()
+    if _text(_cell(row, columns.isin)) or _number(_cell(row, columns.quantity)) is not None:
+        return False
+    if _CASH_ROW_RE.match(label):
+        return False
+    return any(pattern.search(label) for pattern, _ in _SECTION_TYPES)
+
+
 def _parse_sheet(
     title: str, rows: list[Sequence[Any]], header_index: int, columns: _Columns, in_lakhs: bool
 ) -> ParsedDisclosure:
@@ -280,6 +304,11 @@ def _parse_sheet(
     stated_total: float | None = None
     instrument_type: str | None = None
     group: list[float] = []  # values printed since the last heading or total
+    first_valued = next((row for row in rows[header_index + 1 :] if _number(_cell(row, columns.market_value))), ())
+    labels = [_name_text(row, columns).lower() for row in rows[header_index + 1 :]]
+    prints_subtotal_rows = any(_TOTAL_RE.search(label) and not _GRAND_TOTAL_RE.match(label) for label in labels)
+    headings_have_subtotals = not prints_subtotal_rows and _is_heading_with_subtotal(first_valued, columns)
+    has_dated_repos = any(map(_DATED_REPO_RE.match, labels))
     for row in rows[header_index + 1 :]:
         # HDFC prints section labels in a different column from names, so
         # a row's label is its first real text wherever that sits.
@@ -288,11 +317,13 @@ def _parse_sheet(
         if _GRAND_TOTAL_RE.match(label) or (scheme_name and label == f"total : {scheme_name.lower()}"):
             stated_total = market_value
             break  # notes and annexures below use unrelated columns
-        if _TOTAL_RE.match(label):
+        if _TOTAL_RE.search(label):
             group = []
             continue
+        if headings_have_subtotals and has_dated_repos and label == "reverse repo":
+            continue
         name = _TRAILING_MARKS_RE.sub("", _KIND_PREFIX_RE.sub("", _name_text(row, columns)))
-        if market_value is None:
+        if market_value is None or (headings_have_subtotals and _is_heading_with_subtotal(row, columns)):
             # Only a row without a value can be a section label, so a
             # company called "... Gold Ltd" never changes the section.
             instrument_type = _section_type(label, instrument_type)
@@ -309,7 +340,10 @@ def _parse_sheet(
                 scheme.skipped_rows.append(f"value {market_value} has no instrument name")
             continue
 
+        quantity = _number(_cell(row, columns.quantity))
         row_type = "cash_equivalent" if _CASH_ROW_RE.match(name.lower()) else instrument_type
+        if row_type is not None and ((quantity or 0) < 0 or _OPTION_RE.search(name)):
+            row_type = _DERIVATIVE  # a fund can only be short through futures or options
         weight = _parse_weight(_cell(row, columns.weight))
         if row_type is None or weight is None:
             reason = "no section heading above it" if row_type is None else "unreadable weight"
@@ -320,7 +354,7 @@ def _parse_sheet(
             row_type = "government_security"
         elif row_type == "money_market" and _GOVERNMENT_ISIN_RE.match(isin) and not _TREASURY_BILL_RE.search(name):
             row_type = "government_security"
-        elif row_type == "money_market" and isin.startswith("INF"):
+        elif row_type in ("equity", "money_market") and isin.startswith("INF"):
             row_type = "mutual_fund_unit"
         descriptor = _text(_cell(row, columns.industry_or_rating))
         if descriptor.lower() in _NO_DESCRIPTOR:
@@ -331,7 +365,7 @@ def _parse_sheet(
                 isin=isin if _ISIN_RE.match(isin) else None,
                 sector=descriptor if row_type in _SECTOR_TYPES else None,
                 credit_rating=descriptor if row_type in _RATING_TYPES else None,
-                quantity=_number(_cell(row, columns.quantity)),
+                quantity=quantity,
                 market_value_rupees=market_value * _LAKH,
                 weight_pct=weight,
                 ytm_pct=_number(_cell(row, columns.ytm)),

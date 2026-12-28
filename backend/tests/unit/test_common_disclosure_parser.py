@@ -272,3 +272,75 @@ def test_a_name_heading_spanning_several_columns_takes_the_last_text():
         ("HDFC BANK LTD.", 39.0, "money_market"),
         ("Net Current Assets/(Liabilities)", 1.0, "cash_equivalent"),
     ]
+
+
+def test_numbered_headings_trailing_totals_and_uncounted_short_futures():
+    header = [None, "NAME OF THE INSTRUMENT", "YIELD ( IN % )", "INDUSTRY", "ISIN CODE", "QUANTITY",
+              "MKT VAL(Rs. Lacs)", "% to NAV"]
+    parsed = _only(_workbook(TST=[
+        ["Index", "TATA TEST FUND"],
+        [None, "Portfolio as on 30-11-26"],
+        header,
+        [None, "EQUITY & EQUITY RELATED"],
+        [None, "A) LISTED/AWAITING LISTING ON STOCK EXCHANGES"],
+        [None, "ICICI BANK LTD", "NA", "Banks", "INE090A01021", 100, 50.0, 50.0],
+        [None, "TATA TEST ETF", "NA", "CAPITAL MARKETS", "INF277KA1984", 10, 20.0, 20.0],
+        [None, "ICICI BANK LTD^", "NA", "Banks", "INE090A01021", -30, -15.0, -15.0],
+        [None, "B) UNLISTED"],
+        [None, "Nil", "Nil", "Nil", "Nil", "Nil", "Nil", "Nil"],
+        [None, "EQUITY & EQUITY RELATED TOTAL", None, None, None, None, 70.0, 70.0],
+        [None, "NAME OF THE INSTRUMENT", "YIELD ( IN % )", "RATINGS", *header[4:]],
+        [None, "DEBT INSTRUMENTS"],
+        [None, "(II) NON-CONVERTIBLE DEBENTURES/BONDS"],
+        [None, "** 08.75 % LIC HOUSING FINANCE LTD - 08/12/2028", 8.47, "CRISIL-AAA", "INE115A07NP6", 4, 25.0, 25.0],
+        [None, "NON-CONVERTIBLE DEBENTURES/BONDS TOTAL", None, None, None, None, 25.0, 25.0],
+        [None, "J) REPO", None, None, None, None, 7.0, 7.0],
+        [None, "PORTFOLIO TOTAL", None, None, None, None, 102.0, 102.0],
+        [None, "NET CURRENT LIABILITIES", None, None, None, None, -2.0, -2.0],
+        [None, "NET ASSETS", None, None, None, None, 100.0, 100],
+    ]))
+    assert parsed.problems == []
+    assert parsed.scheme.as_of_date == date(2026, 11, 30)
+    assert len(parsed.excluded_derivatives) == 1
+    assert [(h.instrument_name, h.instrument_type) for h in parsed.scheme.holdings] == [
+        ("ICICI BANK LTD", "equity"),
+        ("TATA TEST ETF", "mutual_fund_unit"),
+        ("08.75 % LIC HOUSING FINANCE LTD - 08/12/2028", "debt"),
+        ("REPO", "cash_equivalent"),
+        ("NET CURRENT LIABILITIES", "cash_equivalent"),
+    ]
+
+
+def test_headings_that_carry_their_subtotal_are_not_holdings():
+    def heading(label, value, weight):
+        return [None, label, "", "", "", "", value, weight, ""]
+
+    parsed = _only(_workbook(TST=[
+        [None, "ICICI Prudential Mutual Fund"],
+        [None, "ICICI Prudential Test Fund"],
+        [None, "Portfolio as on Nov 30,2026"],
+        [None, "Company/Issuer/Instrument Name", "ISIN", "Coupon", "Industry/Rating", "Quantity",
+         "Exposure/Market Value(Rs.Lakh)", "% to Nav", "Yield of the instrument"],
+        heading("Equity & Equity Related Instruments", 69.0, 0.69),
+        heading("Listed / Awaiting Listing On Stock Exchanges", 69.0, 0.69),
+        [None, "JSW Steel Ltd.", "INE019A01038", "", "Ferrous Metals", 100, 70.0, 0.70, ""],
+        [None, "JSW Steel Ltd. (Covered Call) $$", "", "", "", -10, -1.0, -0.01, ""],
+        heading("Debt Instruments", "Nil", "Nil"),
+        heading("Reverse Repo", 20.0, 0.20),
+        [None, "Reverse Repo (12/1/2026)", None, None, None, None, 20.0, 0.20],
+        heading("TREPS", 5.0, 0.05),
+        heading("Others", 4.0, 0.04),
+        [None, "Cash Margin - Derivatives", None, "", None, None, 4.0, 0.04, ""],
+        heading("Net Current Assets", 2.0, 0.02),
+        heading("Total Net Assets", 100.0, 1.0),
+    ]))
+    assert parsed.problems == []
+    assert parsed.scheme.scheme_name == "ICICI Prudential Test Fund"
+    assert [(h.instrument_name, round(h.weight_pct), h.instrument_type) for h in parsed.scheme.holdings] == [
+        ("JSW Steel Ltd.", 70, "equity"),
+        ("JSW Steel Ltd. (Covered Call)", -1, "other"),
+        ("Reverse Repo (12/1/2026)", 20, "cash_equivalent"),
+        ("TREPS", 5, "cash_equivalent"),
+        ("Cash Margin - Derivatives", 4, "cash_equivalent"),
+        ("Net Current Assets", 2, "cash_equivalent"),
+    ]
