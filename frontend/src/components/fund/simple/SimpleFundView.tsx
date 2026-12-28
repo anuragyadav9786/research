@@ -43,6 +43,7 @@ export async function SimpleFundView({ fund }: { fund: FundDetail }) {
             <MarketCard
               years={lastCalendarYears(figures.history.fund_points, figures.history.benchmark_points)}
               benchmarkName={figures.history.benchmark_name}
+              amfiReturns={fund.amfi_returns}
             />
             <FallCard drawdown={figures.drawdown} since={figures.history.fund_points[0]?.date ?? null} />
           </div>

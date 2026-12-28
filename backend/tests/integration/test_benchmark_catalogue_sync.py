@@ -8,16 +8,20 @@ earlier this session, not re-exercised on every test run.
 from datetime import date
 
 import pytest
+from fastapi.testclient import TestClient
 
 import data_pipeline.orchestration.benchmark_catalogue_sync as sync_module
+from app.core.config import get_settings
 from app.core.database import SessionLocal
-from app.models.reference import Benchmark, Scheme
+from app.main import app
+from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns
 from data_pipeline.orchestration.benchmark_catalogue_sync import (
     _benchmark_type_for,
     _normalize,
     _provider_for,
     run_benchmark_catalogue_sync,
 )
+from data_pipeline.sources.amfi import fund_performance
 from data_pipeline.sources.amfi.fund_performance import SchemePerformanceRow, SubCategory
 
 BLUECHIP_SCHEME_NAME = "Northbridge Bluechip Equity Fund"
@@ -317,3 +321,42 @@ def test_documented_benchmark_fills_only_a_scheme_without_one(db, restore_scheme
     assert result.schemes_filled_from_sources == 1
     assert db.get(Benchmark, bluechip.benchmark_id).name == "Documented Catalogue Sync Test TRI"
     assert flexicap.benchmark_id == kept
+
+
+def test_sync_keeps_amfi_returns_and_the_api_shows_them_only_when_switched_on(db, restore_scheme_state, monkeypatch):
+    row = SchemePerformanceRow(
+        scheme_name=BLUECHIP_SCHEME_NAME,
+        benchmark=TEST_BENCHMARK_NAME,
+        nav_date=date(2026, 10, 19),
+        direct_returns={1: 5.0, 3: 9.0},
+        benchmark_returns={1: 4.0, 5: 8.0},
+    )
+    _one_large_cap(monkeypatch, [row])
+    run_benchmark_catalogue_sync(db, report_date=date(2026, 10, 19))
+    scheme = db.query(Scheme).filter(Scheme.name == BLUECHIP_SCHEME_NAME).one()
+    url = f"/api/funds/{scheme.id}"
+    client = TestClient(app)
+
+    try:
+        assert client.get(url).json()["amfi_returns"] is None
+
+        monkeypatch.setattr(get_settings(), "show_amfi_benchmark_returns", True)
+        shown = client.get(url).json()["amfi_returns"]
+        # Only periods with both figures.
+        assert shown["periods"] == [{"years": 1, "fund_pct": 5.0, "benchmark_pct": 4.0}]
+        assert shown["as_of_date"] == "2026-10-19"
+    finally:
+        db.delete(db.get(SchemeBenchmarkReturns, scheme.id))
+        db.commit()
+
+
+def test_amfi_row_parsing_keeps_only_real_figures(monkeypatch):
+    raw = {"schemeName": "X Fund", "benchmark": "Nifty 50 TRI", "navDate": "23-Dec-2026",
+           "return1YearDirect": 1.5, "return1YearBenchmark": -0.3, "return3YearDirect": None}
+    monkeypatch.setattr(fund_performance, "_post", lambda *args: [raw])
+
+    [row] = fund_performance.fetch_scheme_performance(1, 1, "23-Dec-2026")
+
+    assert row.nav_date == date(2026, 12, 23)
+    assert row.direct_returns == {1: 1.5}
+    assert row.benchmark_returns == {1: -0.3}

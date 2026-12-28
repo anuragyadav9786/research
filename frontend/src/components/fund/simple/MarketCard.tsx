@@ -1,5 +1,7 @@
 import { SimpleCard } from "./SimpleCard";
 import type { YearComparison } from "@/lib/calendarYears";
+import { formatDate } from "@/lib/format";
+import type { AmfiBenchmarkReturns } from "@/types/fund";
 
 const BAR_AREA_PX = 120;
 const LABEL_PX = 20;
@@ -58,17 +60,14 @@ function Bar({
   );
 }
 
-export function MarketCard({ years, benchmarkName }: { years: YearComparison[]; benchmarkName: string | null }) {
-  if (years.length === 0) {
-    return (
-      <SimpleCard title="Better than the market?" subtitle="We cannot compare this yet">
-        <p className="mt-4 text-sm text-slate-400">
-          We do not have enough market figures for this fund to compare full years.
-        </p>
-      </SimpleCard>
-    );
-  }
-  const all = years.flatMap((y) => [y.fundPct, y.marketPct]);
+interface Pair {
+  name: string;
+  fundPct: number;
+  marketPct: number;
+}
+
+function Pairs({ pairs }: { pairs: Pair[] }) {
+  const all = pairs.flatMap((p) => [p.fundPct, p.marketPct]);
   const best = Math.max(0, ...all);
   const worst = Math.max(0, ...all.map((pct) => -pct));
   const pxPerPct = BAR_AREA_PX / Math.max(1, best + worst);
@@ -78,22 +77,76 @@ export function MarketCard({ years, benchmarkName }: { years: YearComparison[]; 
     lossRoom: worst > 0 ? worst * pxPerPct + LABEL_PX : 0,
   };
   return (
-    <SimpleCard title="Better than the market?" subtitle={verdict(years)}>
-      <div className="mt-4 flex justify-around">
-        {years.map((y) => (
-          <div key={y.year} className="flex flex-col items-center gap-2">
-            <div className="flex gap-1">
-              <Bar pct={y.fundPct} {...shared} colour={FUND_COLOUR} label={`This fund in ${y.year}`} />
-              <Bar pct={y.marketPct} {...shared} colour={MARKET_COLOUR} label={`Market in ${y.year}`} />
-            </div>
-            <div className="text-sm text-slate-400">{y.year}</div>
+    <div className="mt-4 flex justify-around">
+      {pairs.map((p) => (
+        <div key={p.name} className="flex flex-col items-center gap-2">
+          <div className="flex gap-1">
+            <Bar pct={p.fundPct} {...shared} colour={FUND_COLOUR} label={`This fund, ${p.name}`} />
+            <Bar pct={p.marketPct} {...shared} colour={MARKET_COLOUR} label={`Market, ${p.name}`} />
           </div>
-        ))}
-      </div>
-      <p className="mt-3 text-sm text-slate-400">
-        <span style={{ color: FUND_COLOUR }}>■</span> This fund &nbsp; <span style={{ color: MARKET_COLOUR }}>■</span> Market
-        {benchmarkName && <> ({benchmarkName})</>}
-      </p>
+          <div className="text-sm text-slate-400">{p.name}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Legend({ benchmarkName }: { benchmarkName: string | null }) {
+  return (
+    <p className="mt-3 text-sm text-slate-400">
+      <span style={{ color: FUND_COLOUR }}>■</span> This fund &nbsp; <span style={{ color: MARKET_COLOUR }}>■</span> Market
+      {benchmarkName && <> ({benchmarkName})</>}
+    </p>
+  );
+}
+
+function periodVerdict(periods: AmfiBenchmarkReturns["periods"]): string {
+  const wins = periods.filter((p) => p.fund_pct > p.benchmark_pct);
+  if (wins.length === 0) return "No, it was not ahead";
+  if (wins.length === periods.length) return "Yes, it was ahead";
+  return `Ahead over ${wins.map((p) => periodName(p.years)).join(" and ")} only`;
+}
+
+function periodName(years: number): string {
+  return years === 1 ? "1 year" : `${years} years`;
+}
+
+export function MarketCard({
+  years,
+  benchmarkName,
+  amfiReturns,
+}: {
+  years: YearComparison[];
+  benchmarkName: string | null;
+  /** Used only when there are no index figures to compare year by year. */
+  amfiReturns?: AmfiBenchmarkReturns | null;
+}) {
+  if (years.length === 0 && amfiReturns) {
+    // Three pairs fit the card; the 10-year figure stays in the detailed view.
+    const periods = amfiReturns.periods.filter((p) => p.years <= 5);
+    return (
+      <SimpleCard title="Better than the market?" subtitle={periodVerdict(periods)}>
+        <Pairs pairs={periods.map((p) => ({ name: periodName(p.years), fundPct: p.fund_pct, marketPct: p.benchmark_pct }))} />
+        <Legend benchmarkName={amfiReturns.benchmark_name} />
+        <p className="mt-1 text-xs text-slate-500">
+          Average growth a year, up to {formatDate(amfiReturns.as_of_date)}. Source: AMFI.
+        </p>
+      </SimpleCard>
+    );
+  }
+  if (years.length === 0) {
+    return (
+      <SimpleCard title="Better than the market?" subtitle="We cannot compare this yet">
+        <p className="mt-4 text-sm text-slate-400">
+          We do not have enough market figures for this fund to compare full years.
+        </p>
+      </SimpleCard>
+    );
+  }
+  return (
+    <SimpleCard title="Better than the market?" subtitle={verdict(years)}>
+      <Pairs pairs={years.map((y) => ({ name: String(y.year), fundPct: y.fundPct, marketPct: y.marketPct }))} />
+      <Legend benchmarkName={benchmarkName} />
     </SimpleCard>
   );
 }

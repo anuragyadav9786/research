@@ -44,7 +44,7 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.models.reference import Benchmark, Scheme
+from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns
 from data_pipeline.normalization.benchmark_sources import (
     AMFI_NAME_ALIASES,
     DOCUMENTED_BENCHMARKS,
@@ -52,7 +52,9 @@ from data_pipeline.normalization.benchmark_sources import (
 )
 from data_pipeline.sources.amfi.fund_performance import (
     INVESTMENT_TYPES,
+    RETURN_PERIOD_YEARS,
     FundPerformanceFetchError,
+    SchemePerformanceRow,
     SubCategory,
     fetch_scheme_performance,
     fetch_subcategories,
@@ -171,6 +173,20 @@ def _get_or_create_benchmark(
     return benchmark
 
 
+def _save_returns(db: Session, scheme: Scheme, row: SchemePerformanceRow) -> None:
+    if row.nav_date is None or not row.benchmark_returns:
+        return
+    stored = db.get(SchemeBenchmarkReturns, scheme.id)
+    if stored is None:
+        stored = SchemeBenchmarkReturns(scheme_id=scheme.id)
+        db.add(stored)
+    stored.as_of_date = row.nav_date
+    stored.benchmark_name = row.benchmark
+    for years in RETURN_PERIOD_YEARS:
+        setattr(stored, f"fund_{years}y", row.direct_returns.get(years))
+        setattr(stored, f"benchmark_{years}y", row.benchmark_returns.get(years))
+
+
 def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -> CatalogueSyncResult:
     requested_date = report_date or date.today()
     result = CatalogueSyncResult()
@@ -238,6 +254,7 @@ def run_benchmark_catalogue_sync(db: Session, report_date: date | None = None) -
             benchmark = _get_or_create_benchmark(db, effective_name, benchmark_by_name, result)
 
             scheme.benchmark_id = benchmark.id
+            _save_returns(db, scheme, row)
             result.schemes_matched += 1
             result.distinct_benchmarks_assigned[effective_name] = benchmark.provider
 
