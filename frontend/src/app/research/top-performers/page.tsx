@@ -6,7 +6,11 @@ import { ApiError, getFundScreener } from "@/lib/api";
 import { formatDate, formatPct } from "@/lib/format";
 import { SCREENER_PERIODS, type ScreenerPeriod } from "@/types/fund";
 
-export const metadata = { title: "Top Performers — ThinkFin" };
+export const metadata = {
+  title: "Top Performers — ThinkFin",
+  description:
+    "Mutual funds with the highest returns over a period you choose, among the funds ThinkFin has figures for.",
+};
 
 const CARD_LIMIT = 24;
 

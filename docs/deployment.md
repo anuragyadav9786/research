@@ -109,6 +109,16 @@ project's settings to the Render backend's public URL from above, then
 redeploy: Next.js inlines `NEXT_PUBLIC_*` variables at build time, so
 changing the env var alone does not take effect without a rebuild.
 
+`SITE_URL` (optional) is the website's public address, such as
+`https://research.example.com`. Search engines, the sitemap and shared links
+use it. Without it they use the `vercel.app` address in
+`frontend/src/lib/site.ts`. Set it, and redeploy, only once the new address
+opens the site.
+
+Search engines can read each fund's page, but only a person opening a fund
+loads its past prices (`/load-history/`, closed to crawlers in `robots.ts`).
+Loading all funds would take the database past its 500 MB limit.
+
 ## Known dependency vulnerability (tracked, not yet fixed)
 
 `npm audit` (frontend) currently reports 2 vulnerabilities (1 high, 1

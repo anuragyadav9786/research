@@ -3,7 +3,11 @@ import { Activity, GitCompare, Layers, TrendingUp, Waves } from "lucide-react";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
-export const metadata = { title: "Why ThinkFin — ThinkFin" };
+export const metadata = {
+  title: "Why ThinkFin — ThinkFin",
+  description:
+    "The questions ThinkFin answers about a mutual fund: return, risk, consistency, behaviour, and how it fits with what you own.",
+};
 
 const FRAMEWORK_STEPS = [
   {

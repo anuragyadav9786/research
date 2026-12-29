@@ -5,7 +5,11 @@ import { ApiError, getFundScreener } from "@/lib/api";
 import { formatDate, formatPct, signColorClass } from "@/lib/format";
 import { SCREENER_PERIODS, type ScreenerPeriod } from "@/types/fund";
 
-export const metadata = { title: "Fund Screener — ThinkFin" };
+export const metadata = {
+  title: "Fund Screener — ThinkFin",
+  description:
+    "Sort mutual funds by their returns over 1 month to 5 years.",
+};
 
 const PERIOD_LABELS: Record<ScreenerPeriod, string> = {
   "1m": "1 Month", "3m": "3 Month", "6m": "6 Month", "1y": "1 Year", "3y": "3 Year", "5y": "5 Year",

@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { cache, Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -7,6 +9,7 @@ import {
   ApiError,
   getFund,
   getFundCategoryBenchmark,
+  getFundFresh,
   getFundIntelligence,
   getFundMarketRegimes,
   getFundNavHistory,
@@ -26,6 +29,7 @@ import { InvestmentProvider } from "@/components/fund/InvestmentContext";
 import { MarketRegimeTable } from "@/components/fund/MarketRegimeTable";
 import { MetricDisclosure } from "@/components/fund/MetricDisclosure";
 import { NavChart } from "@/components/fund/NavChart";
+import { FundLoading } from "@/components/fund/FundLoading";
 import { FundTabs } from "@/components/fund/FundTabs";
 import { MonthlyReturnChart } from "@/components/fund/MonthlyReturnChart";
 import { MonthlySummary } from "@/components/fund/MonthlySummary";
@@ -54,8 +58,9 @@ import {
   interpretVolatility,
   volatilityContextSentence,
 } from "@/lib/metricInterpretation";
+import { fundPageMetadata } from "@/lib/fundPageMetadata";
 import { buildResearchSummary } from "@/lib/researchSummary";
-import type { DrawdownResponse, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
+import type { DrawdownResponse, FundDetail, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
 import type { MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { StressTestResponse } from "@/types/stressTest";
 
@@ -70,27 +75,42 @@ const ROLLING_WINDOW_OPTIONS = [1, 3, 5];
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950";
 
+/** One lookup shared by the page and its title. A fund marked as not loaded
+ * is checked again past the cache, because it may have loaded seconds ago. */
+const findFund = cache(async (fundId: number): Promise<FundDetail | null> => {
+  if (!Number.isInteger(fundId)) return null;
+  try {
+    const fund = await getFund(fundId);
+    return fund.history_pending ? await getFundFresh(fundId).catch(() => fund) : fund;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ fundId: string }> }): Promise<Metadata> {
+  const fund = await findFund(Number((await params).fundId)).catch(() => null);
+  if (!fund) return {};
+  // Unknown (null) when the lookup failed; that must not hide the page from search.
+  const hasHoldings = await getFundPortfolio(fund.id).then((p) => p.available, () => null);
+  return fundPageMetadata(fund, hasHoldings);
+}
+
 export default async function FundDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ fundId: string }>;
-  searchParams: Promise<{ window?: string; view?: string }>;
+  searchParams: Promise<{ window?: string; view?: string; prices?: string }>;
 }) {
   const { fundId: fundIdParam } = await params;
   const fundId = Number(fundIdParam);
-  if (!Number.isInteger(fundId)) notFound();
 
   const sp = await searchParams;
   const windowYears = ROLLING_WINDOW_OPTIONS.includes(Number(sp.window)) ? Number(sp.window) : 3;
 
-  let fund;
-  try {
-    fund = await getFund(fundId);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
-    throw err;
-  }
+  const fund = await findFund(fundId);
+  if (!fund) notFound();
 
   // An explicit ?view= wins; a ?window= link only exists in the detailed
   // view; otherwise the remembered choice, and Simple for a first visit.
@@ -98,14 +118,24 @@ export default async function FundDetailPage({
     asViewMode(sp.view) ??
     (sp.window ? "detailed" : asViewMode((await cookies()).get(VIEW_COOKIE)?.value) ?? "simple");
 
-  if (view === "simple") {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <SiteHeader active="research" />
-        <SimpleFundView fund={fund} />
-      </div>
-    );
-  }
+  const pending = Boolean(fund.history_pending) && sp.prices !== "saved";
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <SiteHeader active="research" />
+      <Suspense fallback={<FundLoading />}>
+        {view === "simple" || pending ? (
+          <SimpleFundView fund={fund} pending={pending} />
+        ) : (
+          <DetailedFundView fund={fund} windowYears={windowYears} />
+        )}
+      </Suspense>
+    </div>
+  );
+}
+
+async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windowYears: number }) {
+  const fundId = fund.id;
 
   // Portfolio and category-benchmark are scheme-level (holdings, category and
   // benchmark), so they're fetched separately and still render even if the
@@ -168,9 +198,6 @@ export default async function FundDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <SiteHeader active="research" />
-
       <main className="px-8 py-10 max-w-5xl mx-auto space-y-8">
         <InvestmentProvider>
         <div className="flex justify-end">
@@ -873,6 +900,5 @@ export default async function FundDetailPage({
         </p>
         </InvestmentProvider>
       </main>
-    </div>
   );
 }

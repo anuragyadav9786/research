@@ -6,7 +6,11 @@ import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFi
 import { PERSONAS } from "@/lib/constants";
 import { categoryChip, plainCategory, plainGroup } from "@/lib/plainCategory";
 
-export const metadata = { title: "Find a fund — ThinkFin" };
+export const metadata = {
+  title: "Find a fund — ThinkFin",
+  description:
+    "Search every Direct Growth mutual fund in India by name, fund house or kind, and see how it has done in plain words.",
+};
 
 const PAGE_SIZE = 50;
 

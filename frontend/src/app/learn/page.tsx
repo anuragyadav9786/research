@@ -2,7 +2,11 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
-export const metadata = { title: "What is a mutual fund? — ThinkFin" };
+export const metadata = {
+  title: "What is a mutual fund? — ThinkFin",
+  description:
+    "A short, plain introduction to mutual funds for people who have never invested in one.",
+};
 
 const SECTIONS = [
   {

@@ -3,7 +3,11 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { searchSecurities } from "@/lib/api";
 
-export const metadata = { title: "Search by Security — ThinkFin" };
+export const metadata = {
+  title: "Search by Security — ThinkFin",
+  description:
+    "Find which mutual funds hold a share or bond, and how much of their money is in it.",
+};
 
 export default async function SecuritiesSearchPage({
   searchParams,
