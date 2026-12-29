@@ -33,6 +33,9 @@ def _parsed(name: str, as_of: date = NOV, problems: list[str] | None = None) -> 
         ("HDFC NIFTY SDL Plus G-Sec Jun 2027 40.60 Index Fund", "HDFC NIFTY SDL Plus G-Sec Jun 2027 40:60 Index Fund"),
         ("Kotak Fixed Maturity Plan Series 336 125 Days", "Kotak Fixed Maturity Plan Series 336"),
         ("Kotak Short Term Fund (Erst with known as Kotak Bond Short Term Fund)", "Kotak Short Term Fund"),
+        ("NIPPON INDIA EQUITY SAVINGS FUND",
+         "Nippon India Equity Savings Fund (Existing number of Segregated Portfolios - 2)"),
+        ("Nippon India Silver ETF Fund of Fund (FOF)", "Nippon India Silver ETF FOF"),
     ],
 )
 def test_spelling_differences_match(in_file, on_platform):

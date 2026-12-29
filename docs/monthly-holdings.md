@@ -17,8 +17,12 @@ the only step that changes the live site.** Never merge it as part of the run.
 | Tata Mutual Fund | `tata` |
 | ICICI Prudential Mutual Fund | `icici` |
 
-Nippon is left out on purpose: its robots.txt excludes its files. Do not work
-around that. Kotak's and ICICI's pages do not open for the run, but their
+Nippon is never downloaded by the run: its robots.txt excludes its files. Do
+not work around that. The owner downloads its one monthly file and either
+attaches it in the project thread, to be read like the others and added to the
+pull request ("Nippon India Mutual Fund"), or uploads it at `/admin/holdings`.
+Without it, open the pull request for the others and ask for the file there.
+Kotak's and ICICI's pages do not open for the run, but their
 files sit at open addresses that follow the month. If one stops working, ask
 the owner for the new link instead of looking for a way in.
 

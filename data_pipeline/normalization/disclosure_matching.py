@@ -3,7 +3,8 @@
 Exact match after folding spelling differences that carry no meaning
 (case, punctuation, "&"/"and", "FOF"/"Fund of Fund", "Nifty50"/"Nifty
 50", "Smallcap"/"Small Cap", a fixed-term plan's "(3668 Days)", "formerly
-known as ..." and "The scheme has 1 segregated portfolio" notes). There is deliberately no fuzzy
+known as ...", "The scheme has 1 segregated portfolio" and "Existing number
+of segregated portfolios - 1" notes). There is deliberately no fuzzy
 matching: "Gilt Apr 2028" and "Gilt Apr 2029" are nearly identical text
 and different funds. Anything not matched to exactly one fund is held
 back with a reason, never assigned to the closest name.
@@ -21,7 +22,10 @@ from data_pipeline.normalization.disclosure_types import DisclosureScheme
 
 __all__ = ["DisclosureMatch", "match_disclosures", "normalize_fund_name"]
 
-_FORMER_NAME_RE = re.compile(r"[(\[]\s*(formerly|erst(while)?|earlier|previously|(the )?scheme has)\b.*", re.IGNORECASE | re.DOTALL)
+_FORMER_NAME_RE = re.compile(
+    r"[(\[]\s*(formerly|erst(while)?|earlier|previously|(the )?scheme has|existing number of segregated)\b.*",
+    re.IGNORECASE | re.DOTALL,
+)
 _TENURE_RE = re.compile(r"\(?\s*\b\d+\s*days\b\s*\)?", re.IGNORECASE)
 _MONTHS = {
     "january": "jan", "february": "feb", "march": "mar", "april": "apr", "june": "jun", "july": "jul",
@@ -42,6 +46,7 @@ class DisclosureMatch:
 def normalize_fund_name(name: str) -> str:
     text = _TENURE_RE.sub("", _FORMER_NAME_RE.sub("", name)).casefold().replace("&", " and ").replace("'", "").replace("’", "")
     text = re.sub(r"\bfunds? of funds?\b", "fof", text)
+    text = re.sub(r"\bfof\s*\(\s*fof\s*\)", "fof", text)
     text = re.sub(r"\bbonds\b", "bond", text)
     text = re.sub(r"\b(large|mid|small|multi|flexi)\s*cap\b", r"\1 cap", text)
     # A 40:60 index mix, also printed "40 60", "40.60" and "4060".
