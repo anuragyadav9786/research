@@ -72,6 +72,21 @@ export function biggestIndustries(portfolio: PortfolioResponse, count: number): 
     .map((s) => ({ label: s.label.replace(/\s+-\s+/g, " "), pct: s.weight_pct }));
 }
 
+/** How much of the fund's money is in large, mid and small companies, in that
+ * order. Empty when hardly any of it is in companies with a known size. */
+export function companySizes(portfolio: PortfolioResponse): KindShare[] {
+  const pct = (label: string) => portfolio.market_cap_allocation.find((s) => s.label === label)?.weight_pct ?? 0;
+  const known = [
+    { label: "Large", pct: pct("large_cap") },
+    { label: "Mid", pct: pct("mid_cap") },
+    { label: "Small", pct: pct("small_cap") },
+  ];
+  if (known.reduce((sum, size) => sum + size.pct, 0) < 5) return [];
+  return [...known, { label: "Foreign or newly listed", pct: pct("other_shares") }].filter(
+    (size) => size.pct >= SMALLEST_SHARE_PCT,
+  );
+}
+
 /** "9%", "0%", or "0.4%" when rounding would hide it. */
 export function sharePct(pct: number): string {
   return pct > 0 && pct < 1 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;

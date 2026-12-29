@@ -110,12 +110,20 @@ than N — not an error, just a small/concentrated portfolio.
 and market-cap allocation — there's nothing holdings-specific about
 "total weight per category."
 
-Market-cap category (`securities.market_cap_category`) is presently only
-populated for the Phase 2 synthetic sample securities, assigned by the
-same "clearly-labelled fictional data" logic as the rest of that seed —
-see `database/seeds/seed_sample_data.py`'s header. It is `null` for bonds
-and other non-equity instruments, and for any real security not yet
-classified — grouped under "unclassified" rather than guessed.
+Market-cap category (`securities.market_cap_category`) comes from AMFI's
+half-yearly list: the 100 biggest listed companies are large cap, the next
+150 mid cap, all others small cap. `label-company-sizes.yml` applies the
+newest list after each month's holdings are saved, and weekly. Shares match
+by ISIN, or by the company part of the ISIN when a split changed it. The
+label is the company's size today, not on the holdings' date.
+
+Everything else is grouped by what it is, never guessed: `other_shares`
+(foreign, or listed since AMFI's list), `foreign_investments`, and
+`not_in_shares` (lending, cash, fund units, contracts).
+
+The stress test gives no sector or mid-cap figure for arbitrage and equity
+savings funds. They hedge their shares with futures, whose weights many
+fund houses' files leave out, so the exposure alone would overstate the fall.
 
 ## Overlap & correlation (`analytics/overlap.py`, `analytics/correlation.py`)
 

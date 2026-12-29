@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format";
 import {
   biggestIndustries,
   biggestInvestments,
+  companySizes,
   kindsOfInvestment,
   offsetsItsShares,
   plainHoldingName,
@@ -11,6 +12,12 @@ import {
 import type { PortfolioResponse } from "@/types/portfolio";
 
 const SHOWN = 5;
+
+const SIZE_COLORS: Record<string, string> = {
+  Large: "bg-indigo-700",
+  Mid: "bg-emerald-700",
+  Small: "bg-amber-700",
+};
 
 export function OwnsCard({ portfolio }: { portfolio: PortfolioResponse | null }) {
   if (!portfolio?.available) {
@@ -24,6 +31,7 @@ export function OwnsCard({ portfolio }: { portfolio: PortfolioResponse | null })
   const kinds = kindsOfInvestment(portfolio);
   const biggest = biggestInvestments(portfolio, SHOWN);
   const industries = biggestIndustries(portfolio, 3);
+  const sizes = companySizes(portfolio);
   const widest = Math.max(...biggest.map((h) => h.weight_pct));
 
   return (
@@ -59,6 +67,28 @@ export function OwnsCard({ portfolio }: { portfolio: PortfolioResponse | null })
         <p className="mt-4 text-sm">
           <b>Biggest industries:</b> {industries.map((i) => `${i.label} ${sharePct(i.pct)}`).join(", ")}
         </p>
+      )}
+      {sizes.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-semibold">Size of the companies</h3>
+          <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-slate-800" aria-hidden>
+            {sizes.map((size) => (
+              <div key={size.label} className={SIZE_COLORS[size.label] ?? "bg-slate-600"} style={{ width: `${size.pct}%` }} />
+            ))}
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {sizes.map((size) => (
+              <li key={size.label} className="flex items-center gap-1.5">
+                <span className={`h-2.5 w-2.5 rounded-sm ${SIZE_COLORS[size.label] ?? "bg-slate-600"}`} aria-hidden />
+                {size.label} <b className="tabular-nums">{sharePct(size.pct)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">
+            Large means India&apos;s 100 biggest listed companies, mid the next 150, and small all the rest. Smaller
+            companies usually rise and fall more.
+          </p>
+        </>
       )}
       <p className="mt-4 text-xs text-slate-500">
         The % is the part of the fund&apos;s money in each one.
