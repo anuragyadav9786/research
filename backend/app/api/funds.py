@@ -498,7 +498,9 @@ def get_fund_stress_test(
         sector_allocation = {s["label"]: s["weight_pct"] for s in dna["sector_allocation"]}
         market_cap_allocation = {s["label"]: s["weight_pct"] for s in dna["market_cap_allocation"]}
 
-    scenarios = stress_test_service.run_stress_test(fund_beta, sector_allocation, market_cap_allocation)
+    scenarios = stress_test_service.run_stress_test(
+        fund_beta, sector_allocation, market_cap_allocation, hedged=stress_test_service.is_hedged(scheme.category)
+    )
     return {
         "fund_beta": round(fund_beta, 4) if fund_beta is not None else None,
         "scenarios": scenarios,

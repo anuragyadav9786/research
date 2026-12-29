@@ -1,0 +1,52 @@
+name: Label Company Sizes
+
+# Labels the companies funds hold as large, mid or small from AMFI's list.
+# Runs after each month's holdings are saved, and weekly to pick up AMFI's
+# new list (early January and July) and holdings uploaded by hand.
+on:
+  workflow_run:
+    workflows: ["Save Monthly Holdings"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "15 2 * * 1"  # Mondays, 07:45 IST
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/label-company-sizes.yml"
+      - "data_pipeline/orchestration/label_company_sizes.py"
+      - "data_pipeline/sources/amfi/company_sizes.py"
+  workflow_dispatch:
+
+concurrency:
+  group: label-company-sizes
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check DATABASE_URL is configured
+        if: ${{ env.DATABASE_URL == '' }}
+        run: |
+          echo "::error::DATABASE_URL repository secret is not set. See docs/deployment.md."
+          exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Label the companies
+        run: python -m data_pipeline.orchestration.label_company_sizes
