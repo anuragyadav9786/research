@@ -5,7 +5,11 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { PortfolioHome } from "@/components/portfolio/PortfolioHome";
 import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
 
-export const metadata = { title: "Your Investments — ThinkFin" };
+export const metadata = {
+  title: "Your Investments — ThinkFin",
+  description:
+    "Upload your mutual fund statement and see how your investments have really done. Free.",
+};
 
 export default async function PortfolioPage({
   searchParams,

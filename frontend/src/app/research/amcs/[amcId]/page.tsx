@@ -9,7 +9,10 @@ export async function generateMetadata({ params }: { params: Promise<{ amcId: st
   const { amcId } = await params;
   try {
     const amc = await getAmc(Number(amcId));
-    return { title: `${amc.name} — ThinkFin` };
+    return {
+      title: `${amc.name}: all funds — ThinkFin`,
+      description: `The ${amc.schemes.length} Direct Growth funds from ${amc.name}. Open one to see how it has done and what it owns.`,
+    };
   } catch {
     return { title: "AMC — ThinkFin" };
   }

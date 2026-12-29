@@ -23,7 +23,11 @@ const REGIME_TYPE_COLORS: Record<string, string> = {
   high_volatility: "bg-violet-900/60 text-violet-200",
 };
 
-export const metadata = { title: "Market Intelligence — ThinkFin" };
+export const metadata = {
+  title: "Market Intelligence — ThinkFin",
+  description:
+    "The rising and falling market periods ThinkFin uses to show how a mutual fund behaves in each.",
+};
 
 export const dynamic = "force-dynamic";
 

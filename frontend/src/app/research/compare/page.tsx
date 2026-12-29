@@ -193,7 +193,11 @@ function HeadToHeadPerformance({
   );
 }
 
-export const metadata = { title: "Compare Funds — ThinkFin" };
+export const metadata = {
+  title: "Compare Funds — ThinkFin",
+  description:
+    "Put two mutual funds side by side: growth, falls, and how many of the same shares they own.",
+};
 
 const kindOf = (fund: FundDetail) => plainCategory(fund.category)?.label ?? fund.category;
 

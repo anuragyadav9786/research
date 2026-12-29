@@ -11,12 +11,12 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.categories import classify_category
 from app.models.reference import AMC, Benchmark, FundBenchmarkHistory, FundFamily, Scheme, SchemeVariant
-from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory
+from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory, PortfolioSnapshot
 
 # How tolerant fuzzy fund-name search is to typos: word_similarity() (from
 # the pg_trgm extension — see database/migrations/versions/*_phase_16_*)
@@ -46,6 +46,20 @@ def list_categories(db: Session) -> list[tuple[str, int]]:
     """(raw category, scheme count) for every scheme in the catalogue."""
     rows = db.query(Scheme.category, func.count(Scheme.id)).filter(HAS_DIRECT_GROWTH).group_by(Scheme.category).all()
     return [(category, count) for category, count in rows]
+
+
+def list_indexable_scheme_ids(db: Session) -> list[int]:
+    """Schemes in the catalogue with loaded past prices or saved holdings."""
+    has_history = Scheme.variants.any(
+        and_(
+            SchemeVariant.plan == "direct",
+            SchemeVariant.option == "growth",
+            SchemeVariant.nav_history_backfilled_at.is_not(None),
+        )
+    )
+    has_holdings = exists().where(PortfolioSnapshot.scheme_id == Scheme.id)
+    rows = db.query(Scheme.id).filter(HAS_DIRECT_GROWTH, or_(has_history, has_holdings)).order_by(Scheme.id)
+    return [scheme_id for (scheme_id,) in rows]
 
 
 def _raw_categories(db: Session, group: str, sub_category: str | None) -> list[str]:
