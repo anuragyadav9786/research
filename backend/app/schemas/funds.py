@@ -89,6 +89,13 @@ class FundDetail(FundSummary):
     variants: list[VariantSummary]
     amfi_returns: AmfiBenchmarkReturns | None = None
     fees: FundFees | None = None
+    history_pending: bool = Field(
+        False, description="True until this fund's past prices are first loaded. Reading this never loads them."
+    )
+
+
+class IndexableFundsResponse(BaseModel):
+    fund_ids: list[int]
 
 
 class FundListResponse(BaseModel):

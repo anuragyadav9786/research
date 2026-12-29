@@ -20,6 +20,7 @@ from app.repositories import fund_repository, portfolio_repository
 from app.schemas.cas import CASComparisonResponse, CASParseResponse
 from app.schemas.portfolio_analysis import PortfolioAnalyseRequest, PortfolioAnalysisResponse
 from app.services import cas_comparison_service, cas_service, overlap_service, portfolio_analysis_service
+from app.services.portfolio_intelligence_service import company_size_label
 from data_pipeline.normalization.cas_pdf import CASPasswordError, CASUnreadableError, extract_cas_text
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
@@ -67,7 +68,7 @@ def analyse_portfolio(request: PortfolioAnalyseRequest, db: Session = Depends(ge
                 [(h.sector_name or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
             )
             per_fund_mktcap_weights[fund_id] = group_weights(
-                [(h.market_cap_category or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
+                [(company_size_label(h), h.weight_pct) for h in holdings]
             )
 
         variant = fund_repository.get_default_variant(db, scheme.id)

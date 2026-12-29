@@ -79,6 +79,7 @@ from app.models.reference import Benchmark, MarketRegime, Scheme
 from app.repositories import fund_repository, market_regime_repository, portfolio_repository
 from app.schemas.market_regime import METHODOLOGY_NOTE as MARKET_REGIME_METHODOLOGY_NOTE
 from app.services import cas_insights_service, overlap_service, portfolio_analysis_service
+from app.services.portfolio_intelligence_service import company_size_label
 from data_pipeline.normalization.cas_parser import CASTransaction
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
@@ -888,7 +889,7 @@ def _look_through_analysis_summary(
                 [(h.sector_name or _UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
             )
             per_fund_mktcap_weights[fund_id] = group_weights(
-                [(h.market_cap_category or _UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
+                [(company_size_label(h), h.weight_pct) for h in holdings]
             )
         if not nav_series.empty:
             per_fund_returns[fund_id] = returns_series(nav_series)

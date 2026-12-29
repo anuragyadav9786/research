@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CostCard } from "./CostCard";
 import { FallCard } from "./FallCard";
+import { LoadHistory } from "./LoadHistory";
 import { MarketCard } from "./MarketCard";
 import { MoneyCard } from "./MoneyCard";
 import { OwnsCard } from "./OwnsCard";
@@ -12,11 +13,11 @@ import { plainCategory } from "@/lib/plainCategory";
 import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
 
-export async function SimpleFundView({ fund }: { fund: FundDetail }) {
+export async function SimpleFundView({ fund, pending = false }: { fund: FundDetail; pending?: boolean }) {
   const ownsLoading = getFundPortfolio(fund.id).catch(() => null);
   let figures: SimpleFigures | null = null;
   try {
-    figures = await loadSimpleFigures(fund.id);
+    if (!pending) figures = await loadSimpleFigures(fund.id);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
@@ -40,7 +41,9 @@ export async function SimpleFundView({ fund }: { fund: FundDetail }) {
         {category && <p className="text-slate-400">{category.description}</p>}
       </div>
 
-      {figures ? (
+      {pending ? (
+        <LoadHistory fundId={fund.id} />
+      ) : figures ? (
         <>
           <MoneyCard once={figures.once} monthly={figures.monthly} />
           <div className="grid gap-5 md:grid-cols-2">

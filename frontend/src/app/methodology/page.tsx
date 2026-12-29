@@ -2,7 +2,11 @@ import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
-export const metadata = { title: "Data & Methodology — ThinkFin" };
+export const metadata = {
+  title: "Data & Methodology — ThinkFin",
+  description:
+    "Where ThinkFin's mutual fund figures come from and how each one is worked out.",
+};
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

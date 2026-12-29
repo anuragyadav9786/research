@@ -51,6 +51,8 @@ export interface FundDetail extends FundSummary {
   fees?: FundFees | null;
   amfi_returns?: AmfiBenchmarkReturns | null;
   variants: VariantSummary[];
+  /** Nobody has opened this fund yet, so its past prices are not loaded. */
+  history_pending?: boolean;
 }
 
 export interface FundListResponse {

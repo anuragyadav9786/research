@@ -21,6 +21,7 @@ doesn't have returns `404`, not a fabricated/substituted result.
 |---|---|
 | `GET /api/funds` | List/search funds. Query: `search` (name substring), `category` (exact), `amc` (name substring). |
 | `GET /api/funds/{fund_id}` | Fund detail: metadata + all variants with their latest NAV. |
+| `GET /api/funds/indexable` | Ids of funds with loaded past prices or saved holdings, for the website's sitemap. |
 | `GET /api/funds/{fund_id}/returns` | Absolute CAGR for 1y/3y/5y/7y/10y windows, each explicitly marked `available`/`reason` if the NAV history doesn't reach that far back. |
 | `GET /api/funds/{fund_id}/risk` | Volatility, downside deviation, Sharpe, Sortino, upside/downside capture, beta, Jensen's alpha. |
 | `GET /api/funds/{fund_id}/rolling-returns` | Rolling-CAGR distribution + benchmark-consistency stats for a given `window_years` (default 3, query param). |

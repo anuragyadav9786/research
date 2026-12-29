@@ -7,6 +7,17 @@ from __future__ import annotations
 from analytics.stress_testing import SCENARIOS, exposure_shock_impact_pct, index_shock_impact_pct
 
 
+# These funds sell futures against the shares they hold, so a fall in the
+# shares is mostly made back. Many fund houses' files leave the futures'
+# weights out, so the fund's category is what tells us.
+HEDGED_CATEGORIES = ("arbitrage", "equity savings")
+HEDGED_REASON = "This kind of fund protects its shares with futures, so its share exposure alone would overstate the fall."
+
+
+def is_hedged(category: str | None) -> bool:
+    return any(kind in (category or "").lower() for kind in HEDGED_CATEGORIES)
+
+
 def _find_sector_exposure(sector_allocation: dict[str, float], target: str) -> float:
     target_lower = target.lower()
     for label, weight in sector_allocation.items():
@@ -19,6 +30,7 @@ def run_stress_test(
     fund_beta: float | None,
     sector_allocation: dict[str, float] | None,
     market_cap_allocation: dict[str, float] | None,
+    hedged: bool = False,
 ) -> list[dict]:
     results = []
 
@@ -54,6 +66,13 @@ def run_stress_test(
             continue
 
         # sector or market_cap shock
+        if hedged:
+            results.append({
+                **base, "available": False, "reason": HEDGED_REASON,
+                "exposure_pct": None, "estimated_impact_pct": None,
+            })
+            continue
+
         allocation = sector_allocation if scenario["shock_type"] == "sector" else market_cap_allocation
         if allocation is None:
             results.append({

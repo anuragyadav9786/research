@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Plus Jakarta Sans for text and headings, Geist Mono for numeric data cells.
@@ -16,6 +17,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // "./" is each page's own address without its "?" part.
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "ThinkFin", type: "website", locale: "en_IN" },
   title: "ThinkFin — Free mutual fund research",
   description: "Search any mutual fund and see how it has done, in plain words.",
 };

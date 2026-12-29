@@ -59,13 +59,17 @@ function extractErrorMessage(body: unknown, fallback: string): string {
 // identical one within the window.
 const REVALIDATE_SECONDS = 60;
 
-async function apiGet<T>(path: string, params?: Record<string, unknown>): Promise<T> {
+async function apiGet<T>(
+  path: string,
+  params?: Record<string, unknown>,
+  caching: RequestInit = { next: { revalidate: REVALIDATE_SECONDS } },
+): Promise<T> {
   const url = new URL(`${API_BASE_URL}${path}`);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
 
-  const response = await fetch(url.toString(), { next: { revalidate: REVALIDATE_SECONDS } });
+  const response = await fetch(url.toString(), caching);
   if (!response.ok) {
     const body = await response.json().catch(() => ({ detail: response.statusText }));
     throw new ApiError(response.status, extractErrorMessage(body, `Request to ${path} failed`));
@@ -107,6 +111,24 @@ export function countFunds(filters: Omit<FundListFilters, "limit" | "offset"> = 
 
 export function getFund(fundId: number): Promise<FundDetail> {
   return apiGet<FundDetail>(`/api/funds/${fundId}`);
+}
+
+/** Skips the short cache, to see whether past prices have just been loaded. */
+export function getFundFresh(fundId: number): Promise<FundDetail> {
+  // React answers a repeated address with the first answer, whatever the cache
+  // setting, unless the request carries a signal.
+  const { signal } = new AbortController();
+  return apiGet<FundDetail>(`/api/funds/${fundId}`, undefined, { cache: "no-store", signal });
+}
+
+/** Makes the backend load and keep this fund's past prices. */
+export async function loadFundHistory(fundId: number): Promise<void> {
+  await apiGet(`/api/funds/${fundId}/nav-history`, undefined, { cache: "no-store" });
+}
+
+/** Funds whose page has something to read, for the sitemap. */
+export function getIndexableFunds(): Promise<{ fund_ids: number[] }> {
+  return apiGet<{ fund_ids: number[] }>("/api/funds/indexable");
 }
 
 export function getFundReturns(fundId: number): Promise<ReturnsResponse> {

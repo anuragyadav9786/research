@@ -17,6 +17,19 @@ UNCLASSIFIED_LABEL = "unclassified"
 TOP_HOLDINGS_DISPLAY_COUNT = 10
 
 
+def company_size_label(holding: HoldingRow) -> str:
+    """The holding's part in the large/mid/small split. Shares AMFI's list
+    does not cover (foreign, or listed since it was made) are kept apart
+    from money that is not in shares at all."""
+    if holding.market_cap_category:
+        return holding.market_cap_category
+    if holding.instrument_type is None:
+        return UNCLASSIFIED_LABEL
+    if holding.instrument_type == "equity":
+        return "other_shares"
+    return "foreign_investments" if holding.instrument_type == "foreign_security" else "not_in_shares"
+
+
 def _sorted_allocation(totals: dict[str, float]) -> list[dict]:
     return [
         {"label": label, "weight_pct": round(weight, 4)}
@@ -65,9 +78,7 @@ def compute_portfolio_dna(holdings: list[HoldingRow]) -> dict:
     hhi = herfindahl_hirschman_index(weights)
 
     sector_totals = group_weights([(h.sector_name or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings])
-    market_cap_totals = group_weights(
-        [(h.market_cap_category or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
-    )
+    market_cap_totals = group_weights([(company_size_label(h), h.weight_pct) for h in holdings])
     instrument_type_totals = group_weights(
         [(h.instrument_type or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
     )

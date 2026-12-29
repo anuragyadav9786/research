@@ -2,7 +2,7 @@
 local Postgres database with Phase 2 seed data loaded (same pattern as
 tests/api/test_health.py). These are read-only against existing seed
 data — no cleanup needed."""
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.main import app
 from app.models.reference import Scheme, SchemeVariant
-from app.models.timeseries import FundMetric
+from app.models.timeseries import FundMetric, PortfolioSnapshot
 from app.services.fund_analytics_service import MAX_ROLLING_SERIES_POINTS
 
 client = TestClient(app)
@@ -460,3 +460,46 @@ def test_get_discovered_funds_unknown_filter_returns_404():
 def test_get_discovered_funds_missing_filter_param_returns_422():
     response = client.get("/api/funds/discover")
     assert response.status_code == 422
+
+
+def test_fund_detail_says_when_past_prices_are_not_loaded(seeded_fund_id):
+    db = SessionLocal()
+    try:
+        variants = db.query(SchemeVariant).filter_by(scheme_id=seeded_fund_id, plan="direct", option="growth").all()
+        before = [v.nav_history_backfilled_at for v in variants]
+        for loaded_at, pending in ((None, True), (datetime.now(timezone.utc), False)):
+            for v in variants:
+                v.nav_history_backfilled_at = loaded_at
+            db.commit()
+            assert client.get(f"/api/funds/{seeded_fund_id}").json()["history_pending"] is pending
+        for v, value in zip(variants, before):
+            v.nav_history_backfilled_at = value
+        db.commit()
+    finally:
+        db.close()
+
+
+def test_reading_a_fund_or_the_indexable_list_never_loads_past_prices(seeded_fund_id, monkeypatch):
+    def fail(*_):
+        raise AssertionError("loaded past prices")
+
+    monkeypatch.setattr("app.api.funds.ensure_nav_history", fail)
+    for path in (f"/api/funds/{seeded_fund_id}", f"/api/funds/{seeded_fund_id}/portfolio", "/api/funds/indexable"):
+        assert client.get(path).status_code == 200
+
+
+def test_indexable_funds_are_those_with_prices_or_holdings():
+    db = SessionLocal()
+    try:
+        with_holdings = {scheme_id for (scheme_id,) in db.query(PortfolioSnapshot.scheme_id).distinct()}
+        with_prices = {
+            v.scheme_id
+            for v in db.query(SchemeVariant).filter_by(plan="direct", option="growth")
+            if v.nav_history_backfilled_at is not None
+        }
+        in_catalogue = {v.scheme_id for v in db.query(SchemeVariant).filter_by(plan="direct", option="growth")}
+    finally:
+        db.close()
+    ids = client.get("/api/funds/indexable").json()["fund_ids"]
+    assert with_holdings
+    assert ids == sorted((with_holdings | with_prices) & in_catalogue)

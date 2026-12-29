@@ -3,7 +3,11 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { listAmcs } from "@/lib/api";
 
-export const metadata = { title: "Browse by AMC — ThinkFin" };
+export const metadata = {
+  title: "Browse by AMC — ThinkFin",
+  description:
+    "Every mutual fund house in India covered by ThinkFin, with a list of its funds.",
+};
 
 // No params/searchParams to make this dynamic automatically (unlike
 // /research or /research/[fundId]) -- without this, Next.js tries to

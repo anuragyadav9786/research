@@ -77,4 +77,5 @@ the owner for the new link instead of looking for a way in.
    holdings, last month's fund count, and every fund lost since last month.
 
 After the merge, `.github/workflows/save-holdings.yml` saves the files.
-Check that it succeeded.
+Check that it succeeded. `label-company-sizes.yml` then runs by itself and
+labels any new companies as large, mid or small.

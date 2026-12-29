@@ -88,3 +88,16 @@ def test_no_holding_has_ytm_returns_none_not_zero():
     holdings = [_holding(1, "Stock A", 100.0, instrument_type="equity")]
     result = compute_portfolio_dna(holdings)
     assert result["average_ytm_pct"] is None
+
+
+def test_company_size_split_says_what_the_rest_is():
+    result = compute_portfolio_dna([
+        _holding(1, "Big Co", 50.0, market_cap_category="large_cap", instrument_type="equity"),
+        _holding(2, "Just Listed Co", 20.0, instrument_type="equity"),
+        _holding(3, "Foreign Co", 15.0, instrument_type="foreign_security"),
+        _holding(4, "Bond", 10.0, instrument_type="debt"),
+        _holding(5, "Unknown", 5.0),
+    ])
+    assert {s["label"]: s["weight_pct"] for s in result["market_cap_allocation"]} == {
+        "large_cap": 50.0, "other_shares": 20.0, "foreign_investments": 15.0, "not_in_shares": 10.0, "unclassified": 5.0,
+    }

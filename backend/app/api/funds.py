@@ -46,6 +46,7 @@ from app.schemas.funds import (
     FundListResponse,
     FundScreenerResponse,
     FundSummary,
+    IndexableFundsResponse,
     IntelligenceResponse,
     InvestmentValueResponse,
     NavHistoryResponse,
@@ -103,11 +104,13 @@ def _fund_summary(scheme: Scheme) -> FundSummary:
 
 
 def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
+    shown = [v for v in scheme.variants if v.plan == "direct" and v.option == "growth"]
     return FundDetail(
         **_fund_summary(scheme).model_dump(),
-        variants=[_variant_summary(db, v) for v in scheme.variants if v.plan == "direct" and v.option == "growth"],
+        variants=[_variant_summary(db, v) for v in shown],
         amfi_returns=_amfi_returns(db, scheme),
         fees=_fees(db, scheme),
+        history_pending=all(v.amfi_code and v.nav_history_backfilled_at is None for v in shown),
     )
 
 
@@ -328,6 +331,13 @@ def get_fund_screener(
     return fund_screener_service.get_fund_screener(db, sort_by=sort_by, sort_dir=sort_dir, limit=limit)
 
 
+@router.get("/indexable", response_model=IndexableFundsResponse)
+def get_indexable_funds(db: Session = Depends(get_db)) -> dict:
+    """Funds whose page has something to read (past prices or holdings), for
+    the website's sitemap."""
+    return {"fund_ids": fund_repository.list_indexable_scheme_ids(db)}
+
+
 @router.get("/{fund_id}", response_model=FundDetail)
 def get_fund(fund_id: int, db: Session = Depends(get_db)) -> FundDetail:
     scheme = _resolve_scheme(db, fund_id)
@@ -520,7 +530,9 @@ def get_fund_stress_test(
         sector_allocation = {s["label"]: s["weight_pct"] for s in dna["sector_allocation"]}
         market_cap_allocation = {s["label"]: s["weight_pct"] for s in dna["market_cap_allocation"]}
 
-    scenarios = stress_test_service.run_stress_test(fund_beta, sector_allocation, market_cap_allocation)
+    scenarios = stress_test_service.run_stress_test(
+        fund_beta, sector_allocation, market_cap_allocation, hedged=stress_test_service.is_hedged(scheme.category)
+    )
     return {
         "fund_beta": round(fund_beta, 4) if fund_beta is not None else None,
         "scenarios": scenarios,
