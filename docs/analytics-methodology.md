@@ -207,15 +207,18 @@ starts after a regime already began.
 from the computed fund/benchmark return numbers (outperform/underperform/
 match, by how many percentage points) — never an LLM call, per Rule 4.
 
-**IMPORTANT — regime data provenance**: the `market_regimes` table's rows
-for the current sample dataset are illustrative date windows whose shape
-was picked to match the *synthetic* seed data's own trajectory (see
-`database/seeds/seed_sample_data.py`) — they are explicitly **not**
-verified real-world market-regime classifications (e.g. "Correction:
-Feb-Jul 2022" does not assert anything about what actually happened in
-real markets then). Every regime-behaviour API response repeats this as
-`methodology_note`. Real regime classification, against real index data,
-is unbuilt — see `docs/data-sources.md`.
+**Where the periods come from** (`analytics/market_cycles.py`): the Nifty 500
+Total Returns Index stored in `benchmark_history`. A fall is a drop of at
+least 15% from the last high, running from that high to its lowest point. It
+is over once the index has gained 25% from the low or passed the old high;
+the rise then runs to the next high that is followed by such a fall. Falls of
+20% or more are typed `bear`, smaller ones `correction`, rises `bull`. The
+move under way when the history begins is left out, since its start is
+unknown. The last period is open and measured to the latest date.
+
+A fund or benchmark that misses more than 14 days at either end of a period is
+reported as unavailable for it, so a fund launched halfway through a fall is
+not credited with a smaller one.
 
 ## Stress testing (`analytics/stress_testing.py`)
 

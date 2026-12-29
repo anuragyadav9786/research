@@ -18,7 +18,7 @@ import type {
   RollingReturnsResponse,
   SipFrequency,
 } from "@/types/fund";
-import type { MarketRegimeBehaviorResponse, MarketRegimeSummary } from "@/types/marketRegime";
+import type { MarketPulse, MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { OverlapResponse } from "@/types/overlap";
 import type { PortfolioResponse } from "@/types/portfolio";
 import type { PortfolioAnalysisResponse, PortfolioHoldingInput } from "@/types/portfolioAnalysis";
@@ -252,8 +252,8 @@ export function getFundMarketRegimes(
   return apiGet<MarketRegimeBehaviorResponse>(`/api/funds/${fundId}/market-regimes`);
 }
 
-export function listMarketRegimes(): Promise<MarketRegimeSummary[]> {
-  return apiGet<MarketRegimeSummary[]>("/api/market/regimes");
+export function getMarketPulse(): Promise<MarketPulse> {
+  return apiGet<MarketPulse>("/api/market/pulse");
 }
 
 export function getFundStressTest(fundId: number): Promise<StressTestResponse> {

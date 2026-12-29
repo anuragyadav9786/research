@@ -28,7 +28,7 @@ from analytics.returns import returns_series
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns, SchemeExpenseRatio, SchemeVariant
-from app.repositories import fund_repository, market_regime_repository, portfolio_repository
+from app.repositories import fund_repository, portfolio_repository
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
@@ -69,6 +69,7 @@ from app.services import (
     discovery_service,
     fund_analytics_service,
     fund_screener_service,
+    market_pulse_service,
     market_regime_service,
     overlap_service,
     portfolio_intelligence_service,
@@ -484,16 +485,16 @@ def get_fund_market_regimes(
     fund_id: int,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Fund behaviour across defined market regimes (Phase 10). See
-    MarketRegimeBehaviorResponse.methodology_note: the sample dataset's
-    regimes are illustrative windows over synthetic data, not verified
-    historical market classifications."""
+    """How the fund did in each past rise and fall of the market."""
     scheme = _resolve_scheme(db, fund_id)
     variant = _resolve_variant(db, scheme)
     nav = fund_repository.get_nav_series(db, variant.id)
     benchmark = _benchmark_series(db, scheme, nav)
-    regimes = market_regime_repository.list_regimes(db)
-    return market_regime_service.compute_regime_behavior(nav, benchmark, regimes)
+    regimes, note = market_pulse_service.market_periods(db)
+    return {
+        **market_regime_service.compute_regime_behavior(nav, benchmark, regimes),
+        "methodology_note": note,
+    }
 
 
 @router.get("/{fund_id}/stress-test", response_model=StressTestResponse)
@@ -560,7 +561,7 @@ def get_fund_ai_summary(
     drawdown = fund_analytics_service.compute_drawdown(nav)
     rolling = fund_analytics_service.compute_rolling_returns(nav, benchmark, 3.0)
 
-    regimes = market_regime_repository.list_regimes(db)
+    regimes, _ = market_pulse_service.market_periods(db)
     regime_behavior = market_regime_service.compute_regime_behavior(nav, benchmark, regimes) if regimes else None
 
     holdings, _ = _get_latest_holdings(db, scheme.id)

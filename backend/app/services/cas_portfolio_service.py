@@ -32,11 +32,9 @@ has since moved via a switch/STP or come back via a redemption/SWP/
 dividend — observable amounts, not inferred motives.
 
 Investment-timing note: the market regimes used to classify WHEN a
-purchase happened (see _investment_timing_summary) are this platform's
-own illustrative sample-data date windows, not verified real-world market
-classifications — same caveat, and same METHODOLOGY_NOTE, as the
-single-fund Market-Cycle Behaviour Engine (app/services/
-market_regime_service.py) already carries. A purchase whose date falls
+purchase happened (see _investment_timing_summary) are the market's past
+rises and falls, the same periods the fund pages use
+(app/services/market_pulse_service.py). A purchase whose date falls
 outside every known regime window is reported as unclassified, never
 guessed into the nearest one.
 
@@ -75,10 +73,9 @@ from analytics.returns import returns_series, simple_return_for_window
 from analytics.risk import annualized_volatility
 from analytics.xirr import xirr
 from app.services.cas_regular_lookup import ResolvedHolding, resolve_isins
-from app.models.reference import Benchmark, MarketRegime, Scheme
-from app.repositories import fund_repository, market_regime_repository, portfolio_repository
-from app.schemas.market_regime import METHODOLOGY_NOTE as MARKET_REGIME_METHODOLOGY_NOTE
-from app.services import cas_insights_service, overlap_service, portfolio_analysis_service
+from app.models.reference import Benchmark, Scheme
+from app.repositories import fund_repository, portfolio_repository
+from app.services import cas_insights_service, market_pulse_service, overlap_service, portfolio_analysis_service
 from app.services.portfolio_intelligence_service import company_size_label
 from data_pipeline.normalization.cas_parser import CASTransaction
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
@@ -302,7 +299,7 @@ def build_cas_overview(
         "time_weighted_return": twr_summary,
         "benchmark_comparison": _portfolio_benchmark_summary(db, valued_scheme_objects, per_scheme, twr_summary),
         "transaction_activity": _transaction_activity_summary(matched_transactions),
-        "investment_timing": _investment_timing_summary(matched_transactions, market_regime_repository.list_regimes(db)),
+        "investment_timing": _investment_timing_summary(matched_transactions, *market_pulse_service.market_periods(db)),
         "investor_behavior": _investor_behavior_summary(matched_transactions, total_invested),
         "complexity": _portfolio_complexity_summary(valued_schemes, matched_transactions),
         "look_through_analysis": _look_through_analysis_summary(db, per_scheme, valued_scheme_objects),
@@ -663,21 +660,19 @@ def _sip_consistency_summary(txns: list[CASTransaction]) -> dict | None:
     }
 
 
-def _matching_regime(purchase_date: date, regimes: list[MarketRegime]) -> MarketRegime | None:
+def _matching_regime(purchase_date: date, regimes: list):
     for regime in regimes:
         if purchase_date >= regime.start_date and (regime.end_date is None or purchase_date <= regime.end_date):
             return regime
     return None
 
 
-def _investment_timing_summary(matched_transactions: list[CASTransaction], regimes: list[MarketRegime]) -> dict:
+def _investment_timing_summary(matched_transactions: list[CASTransaction], regimes: list, methodology_note: str) -> dict:
     """Portfolio Analysis §14: how much money went in during each known
     market regime (bull/correction/high-volatility/etc.) — purely
     descriptive, never a claim about whether the timing was good or bad.
-    Regimes come from this platform's own market_regimes reference table,
-    the same source and same illustrative-sample-data caveat
-    (`methodology_note`) the single-fund Market-Cycle Behaviour Engine
-    already carries — see this module's own docstring. A purchase dated
+    Regimes are the same periods the fund pages use
+    (market_pulse_service.market_periods). A purchase dated
     outside every known regime window is reported separately as
     unclassified, never guessed into the nearest one."""
     purchases = [t for t in matched_transactions if t.transaction_type in _OUTFLOW_TYPES]
@@ -713,7 +708,7 @@ def _investment_timing_summary(matched_transactions: list[CASTransaction], regim
         "total_classified_invested_amount": round(total_classified, 2),
         "unclassified_invested_amount": round(unclassified_amount, 2),
         "unclassified_purchase_count": unclassified_count,
-        "methodology_note": MARKET_REGIME_METHODOLOGY_NOTE,
+        "methodology_note": methodology_note,
     }
 
 
