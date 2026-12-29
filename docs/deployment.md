@@ -82,6 +82,20 @@ root is a Blueprint Render reads automatically. To deploy:
    -<hash>.onrender.com`) into the frontend's `NEXT_PUBLIC_API_URL` (see
    below).
 
+**Kept awake by the database.** A Supabase Cron job, `keep-backend-awake`,
+calls `/api/health` every 10 minutes from 6 AM to 1 AM IST. It lives only in
+the live database (`select * from cron.job`), not in a migration. GitHub runs
+`keep-alive.yml` hours apart, so that workflow does not do this. The night
+break keeps the month under Render's 750 free hours. To stop it:
+`select cron.unschedule('keep-backend-awake')`. A second job,
+`trim-cron-history`, deletes the timer's run records after 7 days.
+
+The timer keeps a running backend awake, but may not wake a sleeping one: on
+2026-12-29 its call to the sleeping backend got a 429 with
+`x-render-routing: hibernate-rate-limited`. Calls from GitHub do wake it, in
+40 to 60 seconds. If the site is down in the morning, run that
+workflow by hand. Results of recent calls: `select * from net._http_response`.
+
 Render's free tier spins down after inactivity, so the first request
 after a period of idleness will be slow (cold start) — acceptable for
 this project's zero-budget constraint, documented here rather than
