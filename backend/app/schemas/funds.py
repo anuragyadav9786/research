@@ -67,9 +67,28 @@ class AmfiBenchmarkReturns(BaseModel):
     periods: list[BenchmarkReturnPeriod]
 
 
+class PlanFees(BaseModel):
+    """Per cent a year. `total` is the sum of the other four."""
+
+    base: float
+    brokerage: float
+    transaction: float
+    levies: float
+    total: float
+
+
+class FundFees(BaseModel):
+    """The scheme's latest yearly fees, as AMFI publishes them."""
+
+    as_of_date: date
+    direct: PlanFees
+    regular: PlanFees | None
+
+
 class FundDetail(FundSummary):
     variants: list[VariantSummary]
     amfi_returns: AmfiBenchmarkReturns | None = None
+    fees: FundFees | None = None
 
 
 class FundListResponse(BaseModel):

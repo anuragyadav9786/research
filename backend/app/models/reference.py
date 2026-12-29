@@ -112,6 +112,26 @@ class SchemeBenchmarkReturns(Base):
     benchmark_10y: Mapped[float | None] = mapped_column(Float)
 
 
+class SchemeExpenseRatio(Base):
+    """A scheme's latest yearly fees in per cent, exactly as AMFI publishes
+    them. `total` is the sum of the other four. Only the latest is kept."""
+
+    __tablename__ = "scheme_expense_ratios"
+
+    scheme_id: Mapped[int] = mapped_column(ForeignKey("schemes.id", ondelete="CASCADE"), primary_key=True)
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    direct_base: Mapped[float] = mapped_column(Float, nullable=False)
+    direct_brokerage: Mapped[float] = mapped_column(Float, nullable=False)
+    direct_transaction: Mapped[float] = mapped_column(Float, nullable=False)
+    direct_levies: Mapped[float] = mapped_column(Float, nullable=False)
+    direct_total: Mapped[float] = mapped_column(Float, nullable=False)
+    regular_base: Mapped[float | None] = mapped_column(Float)
+    regular_brokerage: Mapped[float | None] = mapped_column(Float)
+    regular_transaction: Mapped[float | None] = mapped_column(Float)
+    regular_levies: Mapped[float | None] = mapped_column(Float)
+    regular_total: Mapped[float | None] = mapped_column(Float)
+
+
 class FundBenchmarkHistory(Base):
     """Historical, scheme-level benchmark assignment — named and shaped
     after FundManagerHistory below (same start_date/end_date-per-scheme

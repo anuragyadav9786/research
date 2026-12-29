@@ -53,8 +53,9 @@ page, not linked anywhere, that checks and saves files directly. It is on
 while `ADMIN_PASSWORD` (at least 16 characters) is set on the Render service.
 
 The monthly steps, from download to pull request, are in
-[monthly-holdings.md](monthly-holdings.md). Factsheet data (AUM, expense
-ratio) is not covered by these files.
+[monthly-holdings.md](monthly-holdings.md). Factsheet data (AUM) is not covered
+by these files. Yearly fees come from AMFI in the daily run
+(`data_pipeline/orchestration/expense_ratio_sync.py`).
 
 ## Backend hosting (Render)
 

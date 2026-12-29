@@ -16,7 +16,7 @@ without lossy encoding, whereas /risk's shape does, losslessly.
 """
 from __future__ import annotations
 
-from datetime import date as _date
+from datetime import date as _date, timedelta
 from typing import Literal
 
 import pandas as pd
@@ -27,7 +27,7 @@ from analytics.alpha_beta import beta as compute_beta
 from analytics.returns import returns_series
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns, SchemeVariant
+from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns, SchemeExpenseRatio, SchemeVariant
 from app.repositories import fund_repository, market_regime_repository, portfolio_repository
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
@@ -42,12 +42,14 @@ from app.schemas.funds import (
     DiscoveryFiltersResponse,
     DrawdownResponse,
     FundDetail,
+    FundFees,
     FundListResponse,
     FundScreenerResponse,
     FundSummary,
     IntelligenceResponse,
     InvestmentValueResponse,
     NavHistoryResponse,
+    PlanFees,
     ReturnsResponse,
     RiskResponse,
     RollingReturnSeriesResponse,
@@ -105,6 +107,26 @@ def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
         **_fund_summary(scheme).model_dump(),
         variants=[_variant_summary(db, v) for v in scheme.variants if v.plan == "direct" and v.option == "growth"],
         amfi_returns=_amfi_returns(db, scheme),
+        fees=_fees(db, scheme),
+    )
+
+
+# AMFI's file is daily, so an older fee means the fund stopped being reported.
+_FEES_MAX_AGE = timedelta(days=60)
+
+
+def _fees(db: Session, scheme: Scheme) -> FundFees | None:
+    stored = db.get(SchemeExpenseRatio, scheme.id)
+    if stored is None or stored.as_of_date < _date.today() - _FEES_MAX_AGE:
+        return None
+
+    def plan(name: str) -> PlanFees:
+        return PlanFees(**{part: getattr(stored, f"{name}_{part}") for part in PlanFees.model_fields})
+
+    return FundFees(
+        as_of_date=stored.as_of_date,
+        direct=plan("direct"),
+        regular=plan("regular") if stored.regular_total is not None else None,
     )
 
 
