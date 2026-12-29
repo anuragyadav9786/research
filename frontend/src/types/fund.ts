@@ -31,7 +31,24 @@ export interface AmfiBenchmarkReturns {
   periods: { years: number; fund_pct: number; benchmark_pct: number }[];
 }
 
+/** Per cent a year. `total` is the sum of the other four. */
+export interface PlanFees {
+  base: number;
+  brokerage: number;
+  transaction: number;
+  levies: number;
+  total: number;
+}
+
+export interface FundFees {
+  as_of_date: string;
+  direct: PlanFees;
+  regular: PlanFees | null;
+}
+
 export interface FundDetail extends FundSummary {
+  /** Missing while an older backend is still running. */
+  fees?: FundFees | null;
   amfi_returns?: AmfiBenchmarkReturns | null;
   variants: VariantSummary[];
   /** Nobody has opened this fund yet, so its past prices are not loaded. */

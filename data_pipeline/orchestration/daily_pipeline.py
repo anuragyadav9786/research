@@ -22,6 +22,7 @@ if _BACKEND_DIR not in sys.path:
 from app.core.database import SessionLocal  # noqa: E402
 from data_pipeline.ingestion.nav_ingestion import run_amfi_nav_ingestion  # noqa: E402
 from data_pipeline.orchestration.benchmark_catalogue_sync import run_benchmark_catalogue_sync  # noqa: E402
+from data_pipeline.orchestration.expense_ratio_sync import run_expense_ratio_sync  # noqa: E402
 from data_pipeline.orchestration.period_return_rollup import run_period_return_rollup  # noqa: E402
 from data_pipeline.orchestration.precompute_metrics import run_precompute  # noqa: E402
 from data_pipeline.orchestration.recent_nav_catchup import latest_nav_dates, run_recent_nav_catchup  # noqa: E402
@@ -72,6 +73,12 @@ def main() -> None:
         # address and can supply the same NAVs.
         catchup = run_recent_nav_catchup(db)
         _report_prices(run.records_accepted, catchup, latest_nav_dates(db))
+
+        # Needs no prices, so it runs whatever happened above.
+        fees = run_expense_ratio_sync(db)
+        print(f"Yearly fees: seen={fees.schemes_seen} saved={fees.saved} unmatched={len(fees.unmatched)}")
+        if fees.fetch_errors:
+            print("::warning::" + "; ".join(fees.fetch_errors))
 
         # Only worth recomputing analytics against a NAV set that just
         # updated cleanly — a failed ingestion run means today's nav_history

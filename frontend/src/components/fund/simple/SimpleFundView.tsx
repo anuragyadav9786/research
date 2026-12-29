@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CostCard } from "./CostCard";
 import { FallCard } from "./FallCard";
 import { LoadHistory } from "./LoadHistory";
 import { MarketCard } from "./MarketCard";
@@ -60,6 +61,7 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
         </p>
       )}
 
+      <CostCard fees={fund.fees ?? null} />
       <OwnsCard portfolio={portfolio} />
 
       <div className="flex flex-wrap justify-center gap-3">

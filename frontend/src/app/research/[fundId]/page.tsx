@@ -23,6 +23,7 @@ import { AllocationBar } from "@/components/fund/AllocationBar";
 import { CategoryBenchmarkRow } from "@/components/fund/CategoryBenchmarkRow";
 import { Disclosure } from "@/components/fund/Disclosure";
 import { DistributionBar } from "@/components/fund/DistributionBar";
+import { FeesTable } from "@/components/fund/FeesTable";
 import { HoldingsTable } from "@/components/fund/HoldingsTable";
 import { InvestmentControls } from "@/components/fund/InvestmentControls";
 import { InvestmentProvider } from "@/components/fund/InvestmentContext";
@@ -235,6 +236,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
           <InvestmentControls />
         </div>
         <p className="text-xs text-slate-500">Returns are for the Direct plan.</p>
+        <FeesTable fees={fund.fees ?? null} />
 
         {variantError ? (
           <>

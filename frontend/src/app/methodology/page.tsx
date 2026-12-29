@@ -63,6 +63,15 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
+        <Section title="Yearly fees">
+          <p>
+            A fund&rsquo;s yearly fee (its total expense ratio) comes from the figures AMFI publishes for every fund
+            house, checked once a day. The total is made of the fund house&rsquo;s own fee, the cost of the
+            fund&rsquo;s buying and selling, and taxes. A fund whose fee AMFI does not report, or reports as zero, is
+            shown as having no fee information, never as free.
+          </p>
+        </Section>
+
         <Section title="How often the data updates">
           <p>
             The live AMFI feed updates once per business day, matching AMFI&rsquo;s own publishing schedule. A
