@@ -24,6 +24,21 @@ from data_pipeline.ingestion.nav_ingestion import run_amfi_nav_ingestion  # noqa
 from data_pipeline.orchestration.benchmark_catalogue_sync import run_benchmark_catalogue_sync  # noqa: E402
 from data_pipeline.orchestration.period_return_rollup import run_period_return_rollup  # noqa: E402
 from data_pipeline.orchestration.precompute_metrics import run_precompute  # noqa: E402
+from data_pipeline.orchestration.recent_nav_catchup import latest_nav_dates, run_recent_nav_catchup  # noqa: E402
+
+
+def _report_prices(new_today: int, catchup, dates) -> None:
+    """Says in the log, and on the run's own page on GitHub, how many prices
+    were saved. A green tick alone only means nothing crashed."""
+    lines = [f"New prices from today's AMFI file: {new_today}"]
+    lines += [f"Filled in for {day:%d %b %Y}: {count}" for day, count in sorted(catchup.filled_by_date.items())]
+    lines += [f"Funds with prices up to {day:%d %b %Y}: {count}" for day, count in dates]
+    if catchup.fetch_errors:
+        print("::warning::Could not check every missed day: " + "; ".join(catchup.fetch_errors))
+    print("\n".join(lines))
+    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary_path, "a", encoding="utf-8") as summary:
+            summary.write("### Prices of funds people have opened\n\n" + "\n".join(f"- {line}" for line in lines) + "\n")
 
 
 def main() -> None:
@@ -52,6 +67,11 @@ def main() -> None:
             + (f" error={run.error_message}" if run.error_message else "")
             + onboarding_msg
         )
+
+        # Runs even if NAVAll.txt failed, since it uses a different AMFI
+        # address and can supply the same NAVs.
+        catchup = run_recent_nav_catchup(db)
+        _report_prices(run.records_accepted, catchup, latest_nav_dates(db))
 
         # Only worth recomputing analytics against a NAV set that just
         # updated cleanly — a failed ingestion run means today's nav_history

@@ -40,7 +40,7 @@ category from this file at all.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import httpx
 
@@ -49,6 +49,7 @@ DEFAULT_TIMEOUT_SECONDS = 60.0
 _FIELD_COUNT = 8
 _SCHEME_CODE_FIELD = 0
 _NAV_FIELD = 6
+_DATE_FIELD = 7
 
 
 class PortalHistoryFetchError(RuntimeError):
@@ -87,7 +88,14 @@ def fetch_portal_history_for_date(
     return text
 
 
-def parse_portal_history_navs(raw_text: str) -> dict[str, float]:
+def _parse_date(value: str) -> date | None:
+    try:
+        return datetime.strptime(value.strip(), "%d-%b-%Y").date()
+    except ValueError:
+        return None
+
+
+def parse_portal_history_navs(raw_text: str, only_date: date | None = None) -> dict[str, float]:
     """Parse a portal history snapshot into {scheme_code: nav}.
 
     Permissive about structure (category/AMC header lines, blank lines —
@@ -96,6 +104,9 @@ def parse_portal_history_navs(raw_text: str) -> dict[str, float]:
     this mirrors nav_validation.py's "reject the bad row, don't fail the
     whole run" convention, appropriate here since a handful of malformed
     rows in an 8,000+ row file is expected, not exceptional.
+
+    With `only_date`, rows stamped with any other date are left out, for
+    callers that store the NAV against that exact date.
     """
     navs: dict[str, float] = {}
 
@@ -112,6 +123,9 @@ def parse_portal_history_navs(raw_text: str) -> dict[str, float]:
 
         scheme_code = fields[_SCHEME_CODE_FIELD].strip()
         if not scheme_code:
+            continue
+
+        if only_date is not None and _parse_date(fields[_DATE_FIELD]) != only_date:
             continue
 
         try:

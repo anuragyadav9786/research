@@ -73,3 +73,13 @@ def test_fetch_raises_on_empty_body(monkeypatch):
         from datetime import date
 
         fetch_portal_history_for_date(date(2026, 10, 19))
+
+
+def test_only_date_leaves_out_rows_for_other_dates():
+    from datetime import date
+
+    text = REAL_SHAPE_SAMPLE + "555;Late Fund;Direct Plan;Growth;ISIN5;;9.99;16-Oct-2026\n"
+    assert "555" in parse_portal_history_navs(text)
+    assert parse_portal_history_navs(text, only_date=date(2026, 10, 19)) == {
+        "148921": 21.73, "148920": 17.88, "148918": 20.21
+    }
