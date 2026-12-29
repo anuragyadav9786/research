@@ -221,6 +221,7 @@ export default async function CompareFundsPage({
   let overlap: Awaited<ReturnType<typeof getFundOverlap>> | null = null;
   let intelligenceA: IntelligenceResponse | null = null;
   let intelligenceB: IntelligenceResponse | null = null;
+  let simpleOverlap: Awaited<ReturnType<typeof getFundOverlap>> | null = null;
   let simpleSides: Parameters<typeof SimpleCompare>[0]["sides"] | null = null;
 
   if (pair && view === "detailed") {
@@ -242,6 +243,8 @@ export default async function CompareFundsPage({
         { fund: pair[0], figures: figures[0] },
         { fund: pair[1], figures: figures[1] },
       ];
+      // After the figures, which download any missing price history first.
+      simpleOverlap = await getFundOverlap(pair[0].id, pair[1].id).catch(() => null);
     }
   }
 
@@ -273,7 +276,7 @@ export default async function CompareFundsPage({
 
         {pair && view === "simple" && (
           simpleSides ? (
-            <SimpleCompare sides={simpleSides} />
+            <SimpleCompare sides={simpleSides} overlap={simpleOverlap} />
           ) : (
             <p className="text-slate-400">We do not have figures for one of these funds.</p>
           )

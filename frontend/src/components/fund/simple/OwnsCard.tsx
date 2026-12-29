@@ -1,0 +1,69 @@
+import { SimpleCard } from "./SimpleCard";
+import { formatDate } from "@/lib/format";
+import {
+  biggestIndustries,
+  biggestInvestments,
+  kindsOfInvestment,
+  offsetsItsShares,
+  plainHoldingName,
+  sharePct,
+} from "@/lib/plainHoldings";
+import type { PortfolioResponse } from "@/types/portfolio";
+
+const SHOWN = 5;
+
+export function OwnsCard({ portfolio }: { portfolio: PortfolioResponse | null }) {
+  if (!portfolio?.available) {
+    return (
+      <SimpleCard title="What this fund owns" subtitle="We cannot show this yet">
+        <p className="mt-4 text-sm text-slate-400">We do not have this fund&apos;s list of investments.</p>
+      </SimpleCard>
+    );
+  }
+
+  const kinds = kindsOfInvestment(portfolio);
+  const biggest = biggestInvestments(portfolio, SHOWN);
+  const industries = biggestIndustries(portfolio, 3);
+  const widest = Math.max(...biggest.map((h) => h.weight_pct));
+
+  return (
+    <SimpleCard title="What this fund owns" subtitle={`On ${formatDate(portfolio.as_of_date)}`}>
+      {kinds.length > 0 && (
+        <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+          {kinds.map((kind) => (
+            <li key={kind.label} className="rounded-full bg-slate-900 px-3 py-1">
+              {kind.label} <b className="tabular-nums">{sharePct(kind.pct)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {biggest.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-semibold">Its biggest investments</h3>
+          <ul className="mt-2 space-y-3">
+            {biggest.map((h) => (
+              <li key={h.security_id}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 break-words">{plainHoldingName(h.security_name)}</span>
+                  <b className="shrink-0 tabular-nums">{sharePct(h.weight_pct)}</b>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-slate-800" aria-hidden>
+                  <div className="h-2 rounded-full bg-indigo-500" style={{ width: `${(h.weight_pct / widest) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {industries.length > 0 && (
+        <p className="mt-4 text-sm">
+          <b>Biggest industries:</b> {industries.map((i) => `${i.label} ${sharePct(i.pct)}`).join(", ")}
+        </p>
+      )}
+      <p className="mt-4 text-xs text-slate-500">
+        The % is the part of the fund&apos;s money in each one.
+        {offsetsItsShares(portfolio) && " This fund also uses contracts that cancel out part of its shares' ups and downs."}
+      </p>
+    </SimpleCard>
+  );
+}

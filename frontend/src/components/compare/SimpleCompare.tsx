@@ -1,9 +1,11 @@
+import { AlikeCard } from "./AlikeCard";
 import { MoneyCompare } from "./MoneyCompare";
 import { SimpleCard } from "@/components/fund/simple/SimpleCard";
 import { lastCalendarYears } from "@/lib/calendarYears";
 import { formatMonthYear, formatRupees } from "@/lib/format";
 import { EXAMPLE_LUMPSUM, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
+import type { OverlapResponse } from "@/types/overlap";
 
 export interface CompareSide {
   fund: FundDetail;
@@ -35,7 +37,13 @@ function fallLine({ figures }: CompareSide) {
   );
 }
 
-export function SimpleCompare({ sides }: { sides: [CompareSide, CompareSide] }) {
+export function SimpleCompare({
+  sides,
+  overlap,
+}: {
+  sides: [CompareSide, CompareSide];
+  overlap: OverlapResponse | null;
+}) {
   return (
     <>
       <MoneyCompare
@@ -67,6 +75,7 @@ export function SimpleCompare({ sides }: { sides: [CompareSide, CompareSide] }) 
           ))}
         </dl>
       </SimpleCard>
+      <AlikeCard overlap={overlap} funds={[sides[0].fund, sides[1].fund]} />
     </>
   );
 }

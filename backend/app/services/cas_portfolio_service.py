@@ -78,7 +78,7 @@ from app.services.cas_regular_lookup import ResolvedHolding, resolve_isins
 from app.models.reference import Benchmark, MarketRegime, Scheme
 from app.repositories import fund_repository, market_regime_repository, portfolio_repository
 from app.schemas.market_regime import METHODOLOGY_NOTE as MARKET_REGIME_METHODOLOGY_NOTE
-from app.services import cas_insights_service, portfolio_analysis_service
+from app.services import cas_insights_service, overlap_service, portfolio_analysis_service
 from data_pipeline.normalization.cas_parser import CASTransaction
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
@@ -873,6 +873,7 @@ def _look_through_analysis_summary(
     }
 
     per_fund_security_weights: dict[int, dict[str, float]] = {}
+    per_fund_investment_weights: dict[int, dict[int, float]] = {}
     per_fund_sector_weights: dict[int, dict[str, float]] = {}
     per_fund_mktcap_weights: dict[int, dict[str, float]] = {}
     per_fund_returns: dict[int, pd.Series] = {}
@@ -882,6 +883,7 @@ def _look_through_analysis_summary(
         if snapshot is not None:
             holdings = portfolio_repository.get_holdings(db, snapshot.id)
             per_fund_security_weights[fund_id] = {h.security_name: h.weight_pct for h in holdings}
+            per_fund_investment_weights[fund_id] = overlap_service.investment_weights(holdings)
             per_fund_sector_weights[fund_id] = group_weights(
                 [(h.sector_name or _UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
             )
@@ -895,6 +897,7 @@ def _look_through_analysis_summary(
         fund_names=fund_names,
         fund_weights_pct=fund_weights_pct,
         per_fund_security_weights=per_fund_security_weights,
+        per_fund_investment_weights=per_fund_investment_weights,
         per_fund_sector_weights=per_fund_sector_weights,
         per_fund_mktcap_weights=per_fund_mktcap_weights,
         per_fund_returns=per_fund_returns,

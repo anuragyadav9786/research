@@ -128,6 +128,11 @@ sector-level overlap (`sector_overlap_pct` in the API is literally
 `weighted_overlap_pct` applied to sector-aggregated weights instead of
 per-security weights).
 
+Security-level overlap leaves out spare cash and hedging contracts (futures,
+options, swaps), and matches by security rather than by name, so two funds do
+not look alike only because both keep some cash
+(`overlap_service.investment_weights`).
+
 **Overlap label**: `<20%` low, `20-50%` moderate, `>=50%` high. Unlike
 HHI's DOJ/FTC thresholds, **there is no official regulatory standard for
 portfolio overlap** — these are a commonly cited practitioner rule of
