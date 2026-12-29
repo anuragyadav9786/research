@@ -3,20 +3,23 @@ import Link from "next/link";
 import { FallCard } from "./FallCard";
 import { MarketCard } from "./MarketCard";
 import { MoneyCard } from "./MoneyCard";
+import { OwnsCard } from "./OwnsCard";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
-import { ApiError } from "@/lib/api";
+import { ApiError, getFundPortfolio } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
 import { plainCategory } from "@/lib/plainCategory";
 import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
 
 export async function SimpleFundView({ fund }: { fund: FundDetail }) {
+  const ownsLoading = getFundPortfolio(fund.id).catch(() => null);
   let figures: SimpleFigures | null = null;
   try {
     figures = await loadSimpleFigures(fund.id);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
+  const portfolio = await ownsLoading;
   const category = plainCategory(fund.category);
 
   return (
@@ -53,6 +56,8 @@ export async function SimpleFundView({ fund }: { fund: FundDetail }) {
           We do not have figures for this fund.
         </p>
       )}
+
+      <OwnsCard portfolio={portfolio} />
 
       <div className="flex flex-wrap justify-center gap-3">
         <Link href={`/research/${fund.id}?view=detailed`} className="rounded-full bg-[var(--foreground)] px-6 py-3 font-semibold text-[#ffffff]">

@@ -4,6 +4,8 @@ this decides presentation, analytics/ stays pure.
 """
 from __future__ import annotations
 
+import re
+
 from app.repositories.portfolio_repository import HoldingRow
 from analytics.concentration import group_weights
 from analytics.correlation import return_correlation
@@ -12,8 +14,27 @@ from analytics.overlap import overlap_counts, overlap_label, weighted_overlap_pc
 UNCLASSIFIED_LABEL = "unclassified"
 
 
-def _holdings_to_weights(holdings: list[HoldingRow]) -> dict[str, float]:
-    return {h.security_name: h.weight_pct for h in holdings}
+# Futures, options and swaps are disclosed as instrument type "other", which
+# also covers real holdings such as gold bars, so they are told apart by name.
+_CONTRACT_NAME = re.compile(r"\b(futures?|options?|swaps?)\b", re.IGNORECASE)
+
+
+def _is_investment(holding: HoldingRow) -> bool:
+    if holding.weight_pct <= 0 or holding.instrument_type == "cash_equivalent":
+        return False
+    return not (holding.instrument_type == "other" and _CONTRACT_NAME.search(holding.security_name))
+
+
+def investment_weights(holdings: list[HoldingRow]) -> dict[int, float]:
+    """Weight per security for comparing two funds. Spare cash and hedging
+    contracts are left out: two funds that both keep some cash are not alike
+    because of it. Keyed by security id, as different securities can share a
+    name (several bonds of one company)."""
+    weights: dict[int, float] = {}
+    for h in holdings:
+        if _is_investment(h):
+            weights[h.security_id] = weights.get(h.security_id, 0.0) + h.weight_pct
+    return weights
 
 
 def _sector_weights(holdings: list[HoldingRow]) -> dict[str, float]:
@@ -41,8 +62,9 @@ def compute_overlap(
             "sector_detail": [],
         }
 
-    weights_a = _holdings_to_weights(holdings_a)
-    weights_b = _holdings_to_weights(holdings_b)
+    weights_a = investment_weights(holdings_a)
+    weights_b = investment_weights(holdings_b)
+    names = {h.security_id: h.security_name for h in holdings_a}
     sector_a = _sector_weights(holdings_a)
     sector_b = _sector_weights(holdings_b)
 
@@ -52,12 +74,12 @@ def compute_overlap(
 
     common_holdings = [
         {
-            "security_name": name,
-            "weight_a": round(weights_a[name], 4),
-            "weight_b": round(weights_b[name], 4),
-            "min_weight": round(min(weights_a[name], weights_b[name]), 4),
+            "security_name": names[security_id],
+            "weight_a": round(weights_a[security_id], 4),
+            "weight_b": round(weights_b[security_id], 4),
+            "min_weight": round(min(weights_a[security_id], weights_b[security_id]), 4),
         }
-        for name in (set(weights_a) & set(weights_b))
+        for security_id in (set(weights_a) & set(weights_b))
     ]
     common_holdings.sort(key=lambda h: h["min_weight"], reverse=True)
 

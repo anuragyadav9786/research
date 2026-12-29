@@ -35,6 +35,7 @@ def compute_portfolio_analysis(
     fund_names: dict[int, str],
     fund_weights_pct: dict[int, float],
     per_fund_security_weights: dict[int, dict[str, float]],
+    per_fund_investment_weights: dict[int, dict[int, float]],
     per_fund_sector_weights: dict[int, dict[str, float]],
     per_fund_mktcap_weights: dict[int, dict[str, float]],
     per_fund_returns: dict[int, pd.Series],
@@ -70,8 +71,8 @@ def compute_portfolio_analysis(
 
     pairwise_overlap = []
     for fid_a, fid_b in combinations(sorted(fund_names), 2):
-        weights_a = per_fund_security_weights.get(fid_a)
-        weights_b = per_fund_security_weights.get(fid_b)
+        weights_a = per_fund_investment_weights.get(fid_a)
+        weights_b = per_fund_investment_weights.get(fid_b)
         if not weights_a or not weights_b:
             continue
         overlap_pct = weighted_overlap_pct(weights_a, weights_b)

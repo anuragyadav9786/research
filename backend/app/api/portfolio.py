@@ -19,7 +19,7 @@ from app.core.database import get_db
 from app.repositories import fund_repository, portfolio_repository
 from app.schemas.cas import CASComparisonResponse, CASParseResponse
 from app.schemas.portfolio_analysis import PortfolioAnalyseRequest, PortfolioAnalysisResponse
-from app.services import cas_comparison_service, cas_service, portfolio_analysis_service
+from app.services import cas_comparison_service, cas_service, overlap_service, portfolio_analysis_service
 from data_pipeline.normalization.cas_pdf import CASPasswordError, CASUnreadableError, extract_cas_text
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
@@ -47,6 +47,7 @@ def analyse_portfolio(request: PortfolioAnalyseRequest, db: Session = Depends(ge
     fund_weights_pct = {h.fund_id: h.weight_pct for h in request.holdings}
     fund_names: dict[int, str] = {}
     per_fund_security_weights: dict[int, dict[str, float]] = {}
+    per_fund_investment_weights: dict[int, dict[int, float]] = {}
     per_fund_sector_weights: dict[int, dict[str, float]] = {}
     per_fund_mktcap_weights: dict[int, dict[str, float]] = {}
     per_fund_returns = {}
@@ -61,6 +62,7 @@ def analyse_portfolio(request: PortfolioAnalyseRequest, db: Session = Depends(ge
         if snapshot is not None:
             holdings = portfolio_repository.get_holdings(db, snapshot.id)
             per_fund_security_weights[fund_id] = {h.security_name: h.weight_pct for h in holdings}
+            per_fund_investment_weights[fund_id] = overlap_service.investment_weights(holdings)
             per_fund_sector_weights[fund_id] = group_weights(
                 [(h.sector_name or UNCLASSIFIED_LABEL, h.weight_pct) for h in holdings]
             )
@@ -80,6 +82,7 @@ def analyse_portfolio(request: PortfolioAnalyseRequest, db: Session = Depends(ge
         fund_names=fund_names,
         fund_weights_pct=fund_weights_pct,
         per_fund_security_weights=per_fund_security_weights,
+        per_fund_investment_weights=per_fund_investment_weights,
         per_fund_sector_weights=per_fund_sector_weights,
         per_fund_mktcap_weights=per_fund_mktcap_weights,
         per_fund_returns=per_fund_returns,
