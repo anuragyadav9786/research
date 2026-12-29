@@ -48,28 +48,63 @@ function extractErrorMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-// Every value this API serves changes at most once a day (NAV updates
-// once per business day; nothing here is real-time). A short revalidation
-// window lets Next.js's fetch cache answer repeat requests for the same
-// URL without a fresh round trip to Render/Supabase each time, instead of
-// the previous `cache: "no-store"` forcing every single page view (from
-// every visitor) to hit the backend and database from scratch. This is
-// purely a read-side optimization: it never delays a first-time fetch
-// (including the Phase 15 lazy NAV backfill), it only avoids repeating an
-// identical one within the window.
+// Every value this API serves changes at most once a day, so answers are kept
+// and reused. After REVALIDATE_SECONDS Next.js still hands out the kept answer
+// once, however old it is, while it fetches a new one. A page nobody had opened
+// for weeks therefore showed figures from weeks ago. Each kept answer now
+// belongs to one part of the day and is not used after it.
 const REVALIDATE_SECONDS = 60;
+
+const HOUR_MS = 3_600_000;
+const IST_OFFSET_MS = 5.5 * HOUR_MS;
+/** 6 AM, noon and 6 PM in India. None falls at night, when the backend sleeps
+ * and only kept answers can be shown. */
+const PART_START_HOURS = [6, 12, 18];
+
+/** Names the part of the day `time` is in, and when that part began. */
+function dayPart(time: number): { name: string; start: number } {
+  const ist = time + IST_OFFSET_MS;
+  const midnight = Math.floor(ist / (24 * HOUR_MS)) * 24 * HOUR_MS;
+  const hour = PART_START_HOURS.findLast((h) => ist >= midnight + h * HOUR_MS);
+  // Before 6 AM it is still the evening part that began the day before.
+  const start = hour === undefined ? midnight - 6 * HOUR_MS : midnight + hour * HOUR_MS;
+  return { name: new Date(start).toISOString().slice(0, 13), start: start - IST_OFFSET_MS };
+}
+
+/** Next.js keeps answers apart by the options they were asked with, so this
+ * header ties an answer to its part of the day. The backend ignores it. */
+function keptFor(name: string): RequestInit {
+  return { headers: { "x-figures-for": name }, next: { revalidate: REVALIDATE_SECONDS } };
+}
+
+/** Falls back to the previous part's kept answer if the backend is not
+ * answering, so a page that worked an hour ago does not turn into an error. */
+async function fetchKept(url: string): Promise<Response> {
+  const now = dayPart(Date.now());
+  const response = await fetch(url, keptFor(now.name)).catch(() => null);
+  if (response && response.status !== 429 && response.status < 500) return response;
+
+  const before = dayPart(now.start - 1);
+  const kept = await fetch(url, keptFor(before.name)).catch(() => null);
+  if (kept?.ok) return kept;
+  if (response) return response;
+  throw new TypeError("The backend could not be reached");
+}
 
 async function apiGet<T>(
   path: string,
   params?: Record<string, unknown>,
-  caching: RequestInit = { next: { revalidate: REVALIDATE_SECONDS } },
+  caching?: RequestInit,
 ): Promise<T> {
   const url = new URL(`${API_BASE_URL}${path}`);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
 
-  const response = await fetch(url.toString(), caching);
+  // Only the server keeps answers; a browser would have to ask permission to
+  // send the extra header.
+  const keep = !caching && typeof window === "undefined";
+  const response = await (keep ? fetchKept(url.toString()) : fetch(url.toString(), caching));
   if (!response.ok) {
     const body = await response.json().catch(() => ({ detail: response.statusText }));
     throw new ApiError(response.status, extractErrorMessage(body, `Request to ${path} failed`));
