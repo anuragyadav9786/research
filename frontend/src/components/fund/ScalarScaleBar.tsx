@@ -1,10 +1,8 @@
 import type { MetricZone } from "@/lib/metricInterpretation";
 
 /** Tier 2 of the progressive-disclosure metric system — a single value
- * positioned on a fixed, labeled scale (as opposed to DistributionBar,
- * which plots a full percentile spread). The colored zones underneath are
- * the same heuristic bands `sentence` in Tier 1 already put into words;
- * this just makes them visually scannable without reading the text. */
+ * positioned on a fixed scale (as opposed to DistributionBar, which plots a
+ * full percentile spread). The shades only mark steps along the scale. */
 export function ScalarScaleBar({
   value,
   scaleMin,
@@ -34,10 +32,10 @@ export function ScalarScaleBar({
       <div className="relative h-2 rounded-full overflow-hidden flex">
         {segments.map((seg) => (
           <div
-            key={seg.label}
+            key={seg.to}
             className={seg.colorClass}
             style={{ width: `${seg.widthPct}%` }}
-            title={`${seg.label}: up to ${formatValue(seg.to)}`}
+            title={`Up to ${formatValue(seg.to)}`}
           />
         ))}
       </div>

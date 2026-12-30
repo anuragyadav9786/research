@@ -8,13 +8,13 @@ import type { AmfiBenchmarkReturns } from "@/types/fund";
 const BAR_AREA_PX = 120;
 const LABEL_PX = 20;
 
-function verdict(years: YearComparison[]): string {
+function summary(years: YearComparison[]): string {
   const wins = years.filter((y) => y.fundPct > y.marketPct).length;
   const total = years.length;
-  if (total === 1) return wins ? `Yes, in ${years[0].year}` : `No, not in ${years[0].year}`;
-  if (wins === total) return `Yes, in each of the last ${total} years`;
-  if (wins === 0) return `No, not in any of the last ${total} years`;
-  return `In ${wins} of the last ${total} years`;
+  if (total === 1) return wins ? `Ahead in ${years[0].year}` : `Not ahead in ${years[0].year}`;
+  if (wins === total) return `Ahead in each of the last ${total} years`;
+  if (wins === 0) return `Not ahead in any of the last ${total} years`;
+  return `Ahead in ${wins} of the last ${total} years`;
 }
 
 const FUND_COLOUR = "var(--chart-fund)";
@@ -102,10 +102,10 @@ function Legend({ benchmarkName }: { benchmarkName: string | null }) {
   );
 }
 
-function periodVerdict(periods: AmfiBenchmarkReturns["periods"]): string {
+function periodSummary(periods: AmfiBenchmarkReturns["periods"]): string {
   const wins = periods.filter((p) => p.fund_pct > p.benchmark_pct);
-  if (wins.length === 0) return "No, it was not ahead";
-  if (wins.length === periods.length) return "Yes, it was ahead";
+  if (wins.length === 0) return "Not ahead over these periods";
+  if (wins.length === periods.length) return "Ahead over these periods";
   return `Ahead over ${wins.map((p) => periodName(p.years)).join(" and ")} only`;
 }
 
@@ -129,7 +129,7 @@ export function MarketCard({
     // Three pairs fit the card; the 10-year figure stays in the detailed view.
     const periods = amfiReturns.periods.filter((p) => p.years <= 5);
     return (
-      <SimpleCard title="Better than the market?" subtitle={periodVerdict(periods)}>
+      <SimpleCard title="Compared with its market index" subtitle={periodSummary(periods)}>
         <Pairs pairs={periods.map((p) => ({ name: periodName(p.years), fundPct: p.fund_pct, marketPct: p.benchmark_pct }))} />
         <Legend benchmarkName={amfiReturns.benchmark_name} />
         <p className="mt-1 text-xs text-slate-500">
@@ -140,7 +140,7 @@ export function MarketCard({
   }
   if (years.length === 0) {
     return (
-      <SimpleCard title="Better than the market?" subtitle="We cannot compare this yet">
+      <SimpleCard title="Compared with its market index" subtitle="We cannot compare this yet">
         <p className="mt-4 text-sm text-slate-400">
           We do not have enough market figures for this fund to compare full years.
         </p>
@@ -148,7 +148,7 @@ export function MarketCard({
     );
   }
   return (
-    <SimpleCard title="Better than the market?" subtitle={verdict(years)}>
+    <SimpleCard title="Compared with its market index" subtitle={summary(years)}>
       <Pairs pairs={years.map((y) => ({ name: String(y.year), fundPct: y.fundPct, marketPct: y.marketPct }))} />
       <Legend benchmarkName={benchmarkName} />
       {months.length > 0 && (

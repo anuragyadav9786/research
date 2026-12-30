@@ -24,7 +24,7 @@ export default function Home() {
 
       <main className="mx-auto flex min-h-[70vh] max-w-4xl flex-col items-center justify-center gap-6 px-4 py-12 text-center">
         <span className="rounded-full bg-indigo-900 px-4 py-1.5 text-sm font-semibold text-indigo-500">
-          Free mutual fund research
+          Free mutual fund information
         </span>
         <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
           Is your mutual fund <span className="text-indigo-500">really</span> doing well?
@@ -54,9 +54,6 @@ export default function Home() {
         <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
           <Link href="/research" className={LINK_CLASS}>
             Browse all funds
-          </Link>
-          <Link href="/research/top-performers" className={LINK_CLASS}>
-            Top performers
           </Link>
           <Link href="/calculators" className={LINK_CLASS}>
             Saving and goal calculators

@@ -264,7 +264,7 @@ export default async function CompareFundsPage({
           </p>
         )}
 
-        {ready && <p className="text-center text-xs text-slate-500">Research information, not investment advice.</p>}
+        {ready && <p className="text-center text-xs text-slate-500">Information, not investment advice.</p>}
       </main>
     </div>
   );

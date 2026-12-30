@@ -53,14 +53,14 @@ export function SimpleCompare({
           monthly: figures.monthly,
         }))}
       />
-      <SimpleCard title="Better than the market?" subtitle="Each fund against its own market yardstick">
+      <SimpleCard title="Compared with the market" subtitle="Each fund against its own market index">
         <dl className="mt-4 space-y-3">
           {sides.map((side) => (
             <div key={side.fund.id}>
               <dt className="text-sm font-semibold">{side.fund.scheme_name}</dt>
               <dd>{marketLine(side)}</dd>
               {side.figures.history.benchmark_name && (
-                <dd className="text-xs text-slate-500">Yardstick: {side.figures.history.benchmark_name}</dd>
+                <dd className="text-xs text-slate-500">Index: {side.figures.history.benchmark_name}</dd>
               )}
             </div>
           ))}

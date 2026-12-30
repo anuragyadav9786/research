@@ -91,7 +91,7 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
           Compare with another fund
         </Link>
       </div>
-      <p className="text-center text-xs text-slate-500">Research information, not investment advice.</p>
+      <p className="text-center text-xs text-slate-500">Information, not investment advice.</p>
     </main>
   );
 }

@@ -76,14 +76,15 @@ export default async function FundScreenerPage({
   searchParams: Promise<{ sort_by?: string; sort_dir?: string }>;
 }) {
   const { sort_by, sort_dir } = await searchParams;
-  const sortBy: ScreenerPeriod = isScreenerPeriod(sort_by) ? sort_by : "1y";
+  // Nothing is ranked until the visitor picks a time.
+  const sortBy = isScreenerPeriod(sort_by) ? sort_by : null;
   const sortDir: "asc" | "desc" = sort_dir === "asc" ? "asc" : "desc";
 
   let error: string | null = null;
-  const screener = await getFundScreener(sortBy, sortDir).catch((err) => {
+  const screener = sortBy && (await getFundScreener(sortBy, sortDir).catch((err) => {
     error = err instanceof ApiError ? err.message : "Could not load the funds.";
     return null;
-  });
+  }));
 
   function sortUrl(period: ScreenerPeriod, dir: "asc" | "desc") {
     return `/research/screener?sort_by=${period}&sort_dir=${dir}`;
@@ -117,7 +118,9 @@ export default async function FundScreenerPage({
 
         {error && <p className="text-sm text-rose-400">{error}</p>}
 
-        {screener && (
+        {!sortBy && <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6">Pick a time above to see the funds.</p>}
+
+        {sortBy && screener && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-slate-500">
               <p>
