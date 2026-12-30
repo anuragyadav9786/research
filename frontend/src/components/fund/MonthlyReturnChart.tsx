@@ -94,7 +94,7 @@ export function MonthlyReturnChart({
                 <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fill: "var(--chart-muted)", fontSize: 12 }} minTickGap={24} />
                 <YAxis tick={{ fill: "var(--chart-muted)", fontSize: 12 }} width={44} unit="%" />
                 <ReferenceLine y={0} stroke="var(--border-hover)" />
-                <Tooltip cursor={{ fill: "rgba(28, 43, 51, 0.05)" }} content={<ChartTooltip />} />
+                <Tooltip cursor={{ fill: "rgba(16, 32, 75, 0.05)" }} content={<ChartTooltip />} />
                 {showGap ? (
                   <Bar dataKey="gap">
                     {data.map((r) => (
@@ -110,7 +110,7 @@ export function MonthlyReturnChart({
           </div>
           <p className="text-sm text-slate-500">
             {showGap ? (
-              <>Each bar is the fund&rsquo;s return minus {market}: blue means ahead, orange behind.</>
+              <>Each bar is the fund&rsquo;s return minus {market}: green means ahead, orange behind.</>
             ) : (
               <>
                 <span style={{ color: "var(--chart-fund)" }}>■</span> Fund

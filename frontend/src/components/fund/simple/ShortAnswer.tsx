@@ -21,9 +21,9 @@ interface Line {
 }
 
 const TONE_CLASS: Record<Tone, string> = {
-  good: "bg-emerald-900 text-emerald-400",
-  mixed: "bg-amber-900 text-amber-400",
-  bad: "bg-rose-900 text-rose-400",
+  good: "bg-emerald-600 text-[#ffffff]",
+  mixed: "bg-amber-500 text-white",
+  bad: "bg-rose-600 text-[#ffffff]",
 };
 
 function moneyLine(once: InvestmentValueResponse): Line | null {

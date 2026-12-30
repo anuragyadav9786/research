@@ -12,7 +12,7 @@ export function yearsText(years: number): string {
   return years === 1 ? "1 year" : `${years} years`;
 }
 
-/** The dark teal answer card, matching the money card on fund pages, whose
+/** The bright blue answer card, matching the money card on fund pages, whose
  * colours are written out for the same reason. */
 export function ResultCard({
   question,
@@ -28,18 +28,18 @@ export function ResultCard({
   children?: ReactNode;
 }) {
   return (
-    <section aria-label="Answer" className="space-y-4 rounded-[28px] bg-[#0b4f4c] p-6 text-[#ffffff] sm:p-8">
+    <section aria-label="Answer" className="space-y-4 rounded-[28px] bg-panel-wash p-6 text-[#ffffff] sm:p-8">
       <div aria-live="polite">
         <h2 className="text-lg font-semibold">{question}</h2>
         <p className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{answer}</p>
       </div>
       <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-        <div className="bg-[#bfe3df]" style={{ width: `${(putIn / (putIn + growth)) * 100}%` }} />
-        <div className="flex-1 bg-[#f2b84b]" />
+        <div className="bg-panel-soft" style={{ width: `${(putIn / (putIn + growth)) * 100}%` }} />
+        <div className="flex-1 bg-panel-gain" />
       </div>
       <dl className="space-y-1.5 text-sm">
-        <Line swatch="bg-[#bfe3df]" label="You put in" value={resultRupees(putIn)} />
-        <Line swatch="bg-[#f2b84b]" label="Growth, if it happens" value={resultRupees(growth)} />
+        <Line swatch="bg-panel-soft" label="You put in" value={resultRupees(putIn)} />
+        <Line swatch="bg-panel-gain" label="Growth, if it happens" value={resultRupees(growth)} />
       </dl>
       {children && <div className="space-y-2 border-t border-[#ffffff]/20 pt-4 text-sm">{children}</div>}
     </section>
@@ -58,7 +58,7 @@ function Line({ swatch, label, value }: { swatch: string; label: string; value: 
 
 export function EmptyResult({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Answer" aria-live="polite" className="rounded-[28px] bg-[#0b4f4c] p-6 text-[#ffffff] sm:p-8">
+    <section aria-label="Answer" aria-live="polite" className="rounded-[28px] bg-panel-wash p-6 text-[#ffffff] sm:p-8">
       <p className="text-lg font-semibold">{children}</p>
     </section>
   );

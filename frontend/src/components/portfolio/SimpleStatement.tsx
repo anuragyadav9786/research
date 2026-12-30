@@ -34,7 +34,7 @@ export function SimpleStatement({ result }: { result: CASParseResponse }) {
   return (
     <div className="space-y-4">
       {holdings.length > 0 ? (
-        <section className="rounded-3xl bg-[#0b4f4c] p-6 text-[#ffffff] sm:p-8">
+        <section className="rounded-3xl bg-panel-wash p-6 text-[#ffffff] sm:p-8">
           <h2 className="text-lg font-semibold">
             {priced.length > 0 ? "Your money today" : `Your money on ${formatDate(result.as_of_date)}`}
           </h2>

@@ -38,8 +38,8 @@ export function SiteHeader({ active }: { active?: SiteHeaderActive }) {
           <Link
             key={item.key}
             href={item.href}
-            className={`border-b-2 border-transparent pb-1 transition-colors rounded-sm ${FOCUS_RING} ${
-              item.key === active ? "text-white font-medium" : "text-white/75 hover:text-white"
+            className={`border-b-2 pb-1 transition-colors rounded-sm ${FOCUS_RING} ${
+              item.key === active ? "border-indigo-500 font-semibold text-indigo-500" : "border-transparent text-white/75 hover:text-indigo-500"
             }`}
           >
             {item.label}

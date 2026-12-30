@@ -5,17 +5,17 @@ import { BookOpen, Briefcase, GitCompare, TrendingUp } from "lucide-react";
 import { HomeSearch } from "@/components/home/HomeSearch";
 
 const CARDS = [
-  { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp },
-  { href: "/research/compare", title: "Compare funds", text: "Put them side by side", icon: GitCompare },
-  { href: "/portfolio", title: "Check my portfolio", text: "Upload your statement", icon: Briefcase },
-  { href: "/learn", title: "What is a mutual fund?", text: "Start from the basics", icon: BookOpen },
+  { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp, tint: "bg-indigo-500 text-[#ffffff]" },
+  { href: "/research/compare", title: "Compare funds", text: "Put them side by side", icon: GitCompare, tint: "bg-violet-600 text-[#ffffff]" },
+  { href: "/portfolio", title: "Check my portfolio", text: "Upload your statement", icon: Briefcase, tint: "bg-emerald-600 text-[#ffffff]" },
+  { href: "/learn", title: "What is a mutual fund?", text: "Start from the basics", icon: BookOpen, tint: "bg-amber-500 text-white" },
 ];
 
 const LINK_CLASS = "rounded-sm underline underline-offset-4 hover:text-slate-200";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-white">
+    <div className="min-h-screen bg-[var(--canvas)] bg-hero-wash bg-no-repeat text-white">
       {/* Logo only: the search box and cards below are the navigation here. */}
       <header className="flex items-center gap-2 px-6 py-4">
         <Image src="/icon/icon.png" alt="" width={32} height={32} className="h-8 w-8" priority />
@@ -40,7 +40,7 @@ export default function Home() {
               href={card.href}
               className="flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-indigo-900 text-indigo-500">
+              <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl ${card.tint}`}>
                 <card.icon aria-hidden="true" className="h-5 w-5" />
               </span>
               <span>

@@ -32,18 +32,18 @@ export function KeyFigures({
   if (figures.every(([, value]) => value === null)) return null;
 
   return (
-    <section aria-label="Key figures" className="rounded-[24px] bg-[#0b4f4c] p-5 text-[#ffffff] sm:p-6">
+    <section aria-label="Key figures" className="rounded-[24px] bg-panel-wash p-5 text-[#ffffff] sm:p-6">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
         {figures.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-sm text-[#bfe3df]">{label}</dt>
-            <dd className={value ? "text-2xl font-bold tabular-nums tracking-tight" : "pt-1 text-[#bfe3df]"}>
+            <dt className="text-sm text-panel-soft">{label}</dt>
+            <dd className={value ? "text-2xl font-bold tabular-nums tracking-tight" : "pt-1 text-panel-soft"}>
               {value ?? "Not available"}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-sm text-[#bfe3df]">
+      <p className="mt-4 text-sm text-panel-soft">
         Figures are for the Direct plan{navDate && <>, up to {formatDate(navDate)}</>}. Past returns do not tell you future returns.
       </p>
     </section>

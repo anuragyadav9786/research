@@ -7,7 +7,7 @@ import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { PERSONAS } from "@/lib/constants";
 import { MAX_FEES, MIN_GROWTHS, pickFigure } from "@/lib/fundFilters";
-import { categoryChip, plainCategory, plainGroup } from "@/lib/plainCategory";
+import { categoryChip, categoryTint, plainCategory, plainGroup } from "@/lib/plainCategory";
 
 export const metadata = {
   title: "Find a fund — ThinkFin",
@@ -302,7 +302,7 @@ export default async function ResearchPage({
                     >
                       <span className="block font-semibold">{fund.scheme_name}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
-                        <span className="rounded-full bg-indigo-900 px-2.5 py-0.5 text-xs font-semibold text-indigo-500">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${categoryTint(fund.category)}`}>
                           {plainLabel(fund.category)}
                         </span>
                         {fund.amc_name}

@@ -12,7 +12,7 @@ import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { ApiError, getFundPortfolio, getFundRisk } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
 import { monthsAhead } from "@/lib/monthsAhead";
-import { plainCategory } from "@/lib/plainCategory";
+import { categoryTint, plainCategory } from "@/lib/plainCategory";
 import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
 
@@ -43,7 +43,7 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
 
       <div>
         {category && (
-          <span className="inline-block rounded-full bg-amber-900 px-3 py-1 text-sm font-semibold">{category.label}</span>
+          <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${categoryTint(fund.category)}`}>{category.label}</span>
         )}
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{fund.scheme_name}</h1>
         {category && <p className="text-slate-400">{category.description}</p>}
