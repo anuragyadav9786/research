@@ -72,8 +72,8 @@ def test_rerunning_precompute_overwrites_rather_than_accumulates(db, seeded_vari
         _cleanup(db, run_ids)
 
 
-def test_precompute_deletes_stale_older_calc_date_rows(db, seeded_variant_id):
-    analytics_version = get_settings().analytics_version
+@pytest.mark.parametrize("analytics_version", [get_settings().analytics_version, "v0.0.1"])
+def test_precompute_deletes_stale_older_calc_date_rows(db, seeded_variant_id, analytics_version):
     stale = FundMetric(
         scheme_variant_id=seeded_variant_id,
         metric_name="volatility_pct",

@@ -73,11 +73,17 @@ date, trough date, recovery date (or explicit "not yet recovered"), and
 recovery duration in days. Identifies exactly the single worst episode, not
 every drawdown in the series.
 
-**Upside/Downside capture ratio**: geometrically compounded fund return
-divided by geometrically compounded benchmark return, restricted to
-benchmark-positive (upside) or benchmark-negative (downside) periods,
-expressed as a percentage. Returns `None` — never a fabricated 0 or 100 —
-when the sample contains no periods of the relevant sign.
+**Upside/Downside capture ratio**: the fund's geometric average monthly
+return divided by the benchmark's, over the calendar months when the
+benchmark rose (upside) or fell (downside), expressed as a percentage.
+- Averages, not totals: compounding every falling period into one figure
+  drives both sides towards -100% over a long history, so every older fund
+  would read about 100%. (That was the method before `v0.2.0`.)
+- Uses the whole history the fund and its benchmark share. Months still in
+  progress, and months next to a gap in prices, are left out.
+- Returns `None` — never a fabricated 0 or 100 — with fewer than 12
+  complete months, or none of the relevant sign.
+- Limitation: funds of different ages are measured over different markets.
 
 **Beta**: `Cov(fund, benchmark) / Var(benchmark)` over dates present in
 both series. Single-factor market beta only — no sector/size/style

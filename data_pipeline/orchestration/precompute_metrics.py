@@ -13,9 +13,10 @@ raw nav_history already IS that permanent record — and letting this table
 grow by a full day's worth of new rows every single day is exactly the
 unbounded-growth mistake that already emptied this project's Supabase
 free-tier quota once (see git history: the bulk historical backfill).
-After writing today's rows, every row from an earlier calc_date under the
-same analytics_version is deleted in one statement, so steady-state size
-stays flat regardless of how long this has been running.
+After writing today's rows, every row from an earlier calc_date is deleted
+in one statement, whatever its analytics_version (so raising the version
+leaves nothing behind), and steady-state size stays flat regardless of how
+long this has been running.
 
 Only /risk actually reads from this cache (see app/api/funds.py) — its
 response shape is flat and entirely numeric, so it reconstructs losslessly
@@ -144,11 +145,7 @@ def run_precompute(db: Session) -> PrecomputeResult:
         result.metrics_written = len(all_rows)
 
         # Overwrite, not accumulate (see module docstring).
-        db.execute(
-            delete(FundMetric).where(
-                FundMetric.analytics_version == analytics_version, FundMetric.calc_date < calc_date
-            )
-        )
+        db.execute(delete(FundMetric).where(FundMetric.calc_date < calc_date))
 
         run.status = "success"
         run.completed_at = datetime.now(timezone.utc)

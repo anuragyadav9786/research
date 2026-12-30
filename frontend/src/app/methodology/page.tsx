@@ -90,6 +90,17 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
+        <Section title="Upside and downside capture">
+          <p>
+            <span className="text-slate-100 font-medium">Downside capture</span> takes every calendar month in which
+            the benchmark fell and compares the fund&rsquo;s average return in those months with the
+            benchmark&rsquo;s. At 80%, the fund fell about 80 paise for every rupee the benchmark fell.{" "}
+            <span className="text-slate-100 font-medium">Upside capture</span> does the same for the months in which
+            the benchmark rose. Both use the full history the fund and its benchmark share, and are shown as
+            &ldquo;N/A&rdquo; when there are fewer than 12 complete months.
+          </p>
+        </Section>
+
         <Section title="Rolling-return methodology">
           <p>
             A rolling return answers: &ldquo;if I had invested for this exact holding period starting on any
