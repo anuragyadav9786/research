@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { key: "research", label: "Research", href: "/research" },
   { key: "compare", label: "Compare", href: "/research/compare" },
   { key: "portfolio", label: "Portfolio", href: "/portfolio" },
+  { key: "calculators", label: "Calculators", href: "/calculators" },
   { key: "market", label: "Market Pulse", href: "/market" },
 ] as const;
 
@@ -18,7 +19,7 @@ export type SiteHeaderActive = (typeof NAV_ITEMS)[number]["key"];
  * homepage still listed the never-built Reports/Admin). One component now,
  * used everywhere, plus the Cmd+K search this platform didn't have before.
  *
- * Nav is the Institutional Terminal brief's four named sections only — the
+ * Nav is the Institutional Terminal brief's four named sections plus the calculators — the
  * logo already routes home, so a separate "Dashboard" tab (the old fifth
  * item) was redundant with it. */
 const FOCUS_RING =

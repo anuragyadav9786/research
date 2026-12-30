@@ -44,6 +44,15 @@ export function formatLakh(value: number | null): string {
   return `₹${(value / 100000).toFixed(2)} lakh`;
 }
 
+/** An amount the way people say it: ₹50,000, ₹10 lakh, ₹1.5 crore. */
+export function formatSpokenRupees(value: number): string {
+  // Rounded first, so ₹99,99,999 reads "₹1 crore" and not "₹100 lakh".
+  const lakh = Number((value / 1e5).toFixed(2));
+  if (lakh < 1) return formatRupees(value);
+  const [amount, unit] = lakh < 100 ? [lakh, "lakh"] : [value / 1e7, "crore"];
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ${unit}`;
+}
+
 /** Positive-good/negative-bad color, never the sole signal (always paired
  * with a +/- sign in the text itself, per Section 23's UI principles). */
 export function signColorClass(value: number | null): string {
