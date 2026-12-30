@@ -96,9 +96,10 @@ export function buildResearchSummary(input: {
     );
     if (clause) relativeClauses.push(clause);
   }
-  if (categoryBenchmark && drawdown.available && drawdown.max_drawdown_pct !== null) {
+  if (categoryBenchmark && categoryBenchmark.fund_max_drawdown_pct != null) {
     const clause = drawdownContextSentence(
-      drawdown.max_drawdown_pct,
+      categoryBenchmark.covers_three_years,
+      categoryBenchmark.fund_max_drawdown_pct,
       categoryBenchmark.avg_max_drawdown_pct,
       category,
       categoryBenchmark.benchmark_max_drawdown_pct,

@@ -307,26 +307,28 @@ function neutralComparisonClause(
 }
 
 export function drawdownContextSentence(
+  coversThreeYears: boolean,
   fundValue: number,
   categoryAvg: number | null,
   categoryLabel: string,
   benchmarkValue: number | null,
   benchmarkName: string | null,
 ): string | null {
+  const noun = coversThreeYears ? "3-year maximum drawdown" : "maximum drawdown";
   const clauses: string[] = [];
   // Drawdown is a negative percentage — a numerically *lower* (more
   // negative) fund value is the *larger* drawdown, the opposite of CAGR/
   // volatility's plain "higher number reads as larger" convention.
   if (categoryAvg !== null) {
     clauses.push(
-      neutralComparisonClause(fundValue, categoryAvg, "historical maximum drawdown", `its ${categoryLabel} category average`, {
+      neutralComparisonClause(fundValue, categoryAvg, noun, `its ${categoryLabel} category average`, {
         higherIsLarger: false,
       }),
     );
   }
   if (benchmarkValue !== null && benchmarkName !== null) {
     clauses.push(
-      neutralComparisonClause(fundValue, benchmarkValue, "historical maximum drawdown", `its benchmark, ${benchmarkName}`, {
+      neutralComparisonClause(fundValue, benchmarkValue, noun, `its benchmark, ${benchmarkName}`, {
         higherIsLarger: false,
       }),
     );
@@ -352,18 +354,20 @@ export function cagrContextSentence(
 }
 
 export function volatilityContextSentence(
+  coversThreeYears: boolean,
   fundValue: number,
   categoryAvg: number | null,
   categoryLabel: string,
   benchmarkValue: number | null,
   benchmarkName: string | null,
 ): string | null {
+  const noun = coversThreeYears ? "3-year volatility" : "volatility";
   const clauses: string[] = [];
   if (categoryAvg !== null) {
-    clauses.push(neutralComparisonClause(fundValue, categoryAvg, "volatility", `its ${categoryLabel} category average`));
+    clauses.push(neutralComparisonClause(fundValue, categoryAvg, noun, `its ${categoryLabel} category average`));
   }
   if (benchmarkValue !== null && benchmarkName !== null) {
-    clauses.push(neutralComparisonClause(fundValue, benchmarkValue, "volatility", `its benchmark, ${benchmarkName}`));
+    clauses.push(neutralComparisonClause(fundValue, benchmarkValue, noun, `its benchmark, ${benchmarkName}`));
   }
   return clauses.length > 0 ? clauses.join(" ") : null;
 }

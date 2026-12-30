@@ -172,7 +172,12 @@ export interface CategoryBenchmarkResponse {
   available: boolean;
   reason: string | null;
   category: string;
-  funds_included: number;
+  growth_funds_included: number;
+  risk_funds_included: number;
+  /** False: the figures run from the fund's first price instead. */
+  covers_three_years: boolean;
+  fund_max_drawdown_pct: number | null;
+  fund_volatility_pct: number | null;
   avg_cagr_3y_pct: number | null;
   avg_max_drawdown_pct: number | null;
   avg_volatility_pct: number | null;

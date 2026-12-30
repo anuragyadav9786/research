@@ -32,6 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
+import pandas as pd
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, joinedload
@@ -58,6 +59,9 @@ RISK_OPTIONAL_FIELDS = (
 )
 
 
+MAX_DRAWDOWN_3Y, VOLATILITY_3Y = "max_drawdown_3y_pct", "volatility_3y_pct"
+
+
 @dataclass
 class PrecomputeResult:
     run_id: int = 0
@@ -66,8 +70,20 @@ class PrecomputeResult:
     metrics_written: int = 0
 
 
+def _three_year_figures(nav: pd.Series, risk_free_rate: float) -> dict[str, float]:
+    """The same period for every fund, so category averages compare like
+    with like (see category_analytics_service.py). Empty for a fund whose
+    saved prices do not reach back three years."""
+    recent = fund_analytics_service.last_three_years(nav)
+    if recent is None:
+        return {}
+    fall, volatility = fund_analytics_service.compute_fall_and_volatility(recent, risk_free_rate)
+    return {MAX_DRAWDOWN_3Y: fall, VOLATILITY_3Y: volatility}
+
+
 def _rows_for_variant(
-    variant_id: int, returns: dict, risk: dict, drawdown: dict, calc_date: date, analytics_version: str
+    variant_id: int, returns: dict, risk: dict, drawdown: dict, calc_date: date, analytics_version: str,
+    three_year: dict[str, float] | None = None,
 ) -> list[dict]:
     rows: list[dict] = []
 
@@ -98,6 +114,9 @@ def _rows_for_variant(
 
     if drawdown["available"]:
         rows.append(_row("max_drawdown_pct", drawdown["max_drawdown_pct"]))
+
+    for name, value in (three_year or {}).items():
+        rows.append(_row(name, value))
 
     return rows
 
@@ -136,7 +155,12 @@ def run_precompute(db: Session) -> PrecomputeResult:
             risk = fund_analytics_service.compute_risk(nav, benchmark, risk_free_rate)
             drawdown = fund_analytics_service.compute_drawdown(nav)
 
-            all_rows.extend(_rows_for_variant(variant.id, returns, risk, drawdown, calc_date, analytics_version))
+            all_rows.extend(
+                _rows_for_variant(
+                    variant.id, returns, risk, drawdown, calc_date, analytics_version,
+                    three_year=_three_year_figures(nav, risk_free_rate),
+                )
+            )
             result.variants_processed += 1
 
         for i in range(0, len(all_rows), _INSERT_BATCH_SIZE):

@@ -102,6 +102,16 @@ after a period of idleness will be slow (cold start) — acceptable for
 this project's zero-budget constraint, documented here rather than
 silently surprising.
 
+## Moving the database to another region
+
+A Supabase project cannot change region, so it is copied into a new one.
+Create the new project, save its Session pooler address as the
+`NEW_DATABASE_URL` repository secret, then run `copy-database.yml` by hand.
+It only reads the live database, refuses a new database that already has
+tables, and fails if any table differs afterwards. Pause the daily and weekly
+workflows first, so nothing is saved to the old database after the copy. The
+two timers above are not copied: recreate them in the new project.
+
 ## Frontend hosting
 
 Vercel, deployed —
