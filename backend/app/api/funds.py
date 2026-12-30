@@ -60,6 +60,7 @@ from app.schemas.funds import (
 )
 from app.core.categories import GROUP_ORDER, classify_category
 from app.schemas.ai_explanation import AISummaryResponse
+from app.schemas.fund_mix import MixFundResponse
 from app.schemas.market_regime import MarketRegimeBehaviorResponse
 from app.schemas.overlap import OverlapResponse
 from app.schemas.portfolio import PortfolioResponse
@@ -69,6 +70,7 @@ from app.services import (
     category_analytics_service,
     discovery_service,
     fund_analytics_service,
+    fund_mix_service,
     fund_screener_service,
     market_pulse_service,
     market_regime_service,
@@ -414,6 +416,18 @@ def get_fund_nav_history(
         "fund_points": fund_analytics_service.series_to_points(nav),
         "benchmark_points": fund_analytics_service.series_to_points(benchmark) if benchmark is not None else [],
     }
+
+
+@router.get("/{fund_id}/mix-data", response_model=MixFundResponse)
+def get_fund_mix_data(fund_id: int, db: Session = Depends(get_db)) -> dict:
+    """Month-start prices, fee and holdings, for testing a mix of funds. Only
+    reads what is stored: `history_pending` tells the page to load the past
+    prices first (see the website's /load-history)."""
+    scheme = _resolve_scheme(db, fund_id)
+    variant = fund_repository.get_variant(db, scheme.id, "direct", "growth")
+    if variant is None:
+        raise HTTPException(status_code=404, detail=f"Fund {fund_id} has no direct/growth variant")
+    return fund_mix_service.mix_fund(db, scheme, variant)
 
 
 @router.get("/{fund_id}/risk", response_model=RiskResponse)

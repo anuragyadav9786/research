@@ -198,6 +198,23 @@ Portfolio-level volatility/Sharpe/Sortino reuse `analytics/risk.py`
 directly on the combined return series — no separate portfolio-risk
 formulas exist, by design (Rule 5: don't duplicate).
 
+## Testing a mix of funds (`analytics/fund_mix.py`, `frontend/src/lib/fundMix.ts`)
+
+The server gives one price a month per fund; the visitor's browser does the sums.
+
+- **Prices**: the first of each month, from January 2013. A single wrong price
+  (over 17% off and back the next day) is dropped. A lasting one-day jump over
+  17% is treated as a data fault, and the series starts after it.
+- **Result**: every payment is split by share and left alone. Shares are not
+  reset later. Monthly investing shows the yearly rate at which the payments
+  grow to the final value (XIRR).
+- **Best, usual and worst time**: the same number of years from every possible
+  start month. "Usual" is the median. A length needs at least 12 start months.
+- **The four checks**: limits are in `LIMITS` in `fundMix.ts`. Overlap uses the
+  Compare page's line for "low" (20%). In December 2026 about three in four
+  active share funds were below the spread and cost limits. The fall limit is a
+  choice.
+
 ## Market-cycle behaviour (`analytics/market_regime.py`)
 
 **Regime metrics**: return, volatility and max drawdown for a NAV series

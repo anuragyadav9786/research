@@ -18,6 +18,7 @@ import type {
   RollingReturnsResponse,
   SipFrequency,
 } from "@/types/fund";
+import type { MixFund, MonthlyPrices } from "@/types/fundMix";
 import type { MarketPulse, MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { OverlapResponse } from "@/types/overlap";
 import type { PortfolioResponse } from "@/types/portfolio";
@@ -156,6 +157,15 @@ export function getFundFresh(fundId: number): Promise<FundDetail> {
   // setting, unless the request carries a signal.
   const { signal } = new AbortController();
   return apiGet<FundDetail>(`/api/funds/${fundId}`, undefined, { cache: "no-store", signal });
+}
+
+/** For "Test a mix of funds". Not kept here: /mix-data decides how long. */
+export function getMixFund(fundId: number): Promise<MixFund> {
+  return apiGet<MixFund>(`/api/funds/${fundId}/mix-data`, undefined, { cache: "no-store" });
+}
+
+export function getIndexMonths(): Promise<MonthlyPrices> {
+  return apiGet<MonthlyPrices>("/api/market/index-months", undefined, { cache: "no-store" });
 }
 
 /** Makes the backend load and keep this fund's past prices. */

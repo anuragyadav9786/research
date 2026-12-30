@@ -19,7 +19,7 @@ UNCLASSIFIED_LABEL = "unclassified"
 _CONTRACT_NAME = re.compile(r"\b(futures?|options?|swaps?)\b", re.IGNORECASE)
 
 
-def _is_investment(holding: HoldingRow) -> bool:
+def is_investment(holding: HoldingRow) -> bool:
     if holding.weight_pct <= 0 or holding.instrument_type == "cash_equivalent":
         return False
     return not (holding.instrument_type == "other" and _CONTRACT_NAME.search(holding.security_name))
@@ -32,7 +32,7 @@ def investment_weights(holdings: list[HoldingRow]) -> dict[int, float]:
     name (several bonds of one company)."""
     weights: dict[int, float] = {}
     for h in holdings:
-        if _is_investment(h):
+        if is_investment(h):
             weights[h.security_id] = weights.get(h.security_id, 0.0) + h.weight_pct
     return weights
 
