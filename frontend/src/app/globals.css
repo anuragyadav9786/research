@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
-/* Light theme: warm white page, dark ink, teal for actions, blue for gains
-   and burnt orange for falls (easier to tell apart than green and red).
+/* Light theme: cool white page, navy ink, bright blue for actions (from the
+   logo), sea green for gains and orange-red for falls. That green leans blue,
+   so it stays easy to tell from the orange for people who are colour-blind.
 
    The pages were first built dark, with Tailwind's colour names (text-white,
    text-slate-400, text-emerald-400 ...). Those names are remapped below so the
    whole site follows from this file: "white" is the ink colour, the slate
-   scale runs light-to-dark in reverse, emerald reads as blue, rose as orange,
-   and blue/indigo as teal. */
+   scale runs light-to-dark in reverse, emerald is the gain green, rose reads
+   as orange, and blue/indigo are the action blue. */
 :root {
-  --canvas: #faf8f4;
+  --canvas: #f3f7ff;
   --surface-1: #ffffff;
-  --surface-2: #f3f0e9;
-  --border-subtle: rgb(28 43 51 / 0.11);
-  --border-hover: rgb(28 43 51 / 0.28);
-  --chart-fund: #0f6e6a;
-  --chart-muted: #5f707a;
-  --chart-grid: #e5e0d4;
-  --gain: #1d6fb8;
-  --fall: #b45309;
+  --surface-2: #e8effd;
+  --border-subtle: rgb(16 32 75 / 0.12);
+  --border-hover: rgb(16 32 75 / 0.3);
+  --chart-fund: #1a56f0;
+  --chart-muted: #5b6785;
+  --chart-grid: #dde6f7;
+  --gain: #007f5c;
+  --fall: #cc3f08;
 
   --tf-radius-xs: 10px;
   --tf-radius-sm: 12px;
@@ -29,77 +30,83 @@
   --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --background: var(--canvas);
-  --foreground: #1c2b33;
+  --foreground: #10204b;
 }
 
 @theme {
-  --color-white: #1c2b33;
-  --color-slate-50: #0f1a20;
-  --color-slate-100: #1c2b33;
-  --color-slate-200: #2b3c46;
-  --color-slate-300: #3d505b;
-  --color-slate-400: #52636d;
-  --color-slate-500: #5a6a74;
-  --color-slate-600: #64747d;
-  --color-slate-700: #c9c2b4;
-  --color-slate-800: #e5e0d4;
-  --color-slate-900: #efebe2;
-  --color-slate-950: #f7f4ee;
-  --color-emerald-50: #0b3d68;
-  --color-emerald-100: #0f4a7c;
-  --color-emerald-200: #134f85;
-  --color-emerald-300: #155a96;
-  --color-emerald-400: #1d6fb8;
-  --color-emerald-500: #1d6fb8;
-  --color-emerald-600: #1d6fb8;
-  --color-emerald-700: #155a96;
-  --color-emerald-800: #9cc4e8;
-  --color-emerald-900: #cfe3f5;
-  --color-emerald-950: #e6f1fb;
-  --color-rose-50: #5f2c05;
-  --color-rose-100: #743606;
-  --color-rose-200: #8a3f07;
-  --color-rose-300: #9a4708;
-  --color-rose-400: #b45309;
-  --color-rose-500: #b45309;
-  --color-rose-600: #b45309;
-  --color-rose-700: #9a4708;
-  --color-rose-800: #f3c6a0;
-  --color-rose-900: #fbe3cf;
-  --color-rose-950: #fdf1e7;
-  --color-amber-50: #4d3305;
-  --color-amber-100: #5f3f06;
-  --color-amber-200: #6e4a08;
-  --color-amber-300: #7a520a;
-  --color-amber-400: #92600a;
-  --color-amber-500: #d99a2b;
-  --color-amber-600: #a86f10;
-  --color-amber-700: #92600a;
-  --color-amber-800: #f5d892;
-  --color-amber-900: #fbe7bc;
-  --color-amber-950: #fdf5e0;
-  --color-indigo-50: #063230;
-  --color-indigo-100: #08403e;
-  --color-indigo-200: #0a4f4c;
-  --color-indigo-300: #0c5c59;
-  --color-indigo-400: #0f6e6a;
-  --color-indigo-500: #0f6e6a;
-  --color-indigo-600: #0f6e6a;
-  --color-indigo-700: #0a4f4c;
-  --color-indigo-800: #a9d6d1;
-  --color-indigo-900: #d3eae7;
-  --color-indigo-950: #e9f5f3;
-  --color-blue-50: #063230;
-  --color-blue-100: #08403e;
-  --color-blue-200: #0a4f4c;
-  --color-blue-300: #0c5c59;
-  --color-blue-400: #0f6e6a;
-  --color-blue-500: #0f6e6a;
-  --color-blue-600: #0f6e6a;
-  --color-blue-700: #0a4f4c;
-  --color-blue-800: #a9d6d1;
-  --color-blue-900: #d3eae7;
-  --color-blue-950: #e9f5f3;
+  --color-white: #10204b;
+  --color-slate-50: #0a1535;
+  --color-slate-100: #10204b;
+  --color-slate-200: #22315d;
+  --color-slate-300: #33426d;
+  --color-slate-400: #47557c;
+  --color-slate-500: #515e83;
+  --color-slate-600: #5b6785;
+  --color-slate-700: #b7c6e6;
+  --color-slate-800: #dae4f6;
+  --color-slate-900: #e6eefc;
+  --color-slate-950: #f3f7ff;
+  --color-emerald-50: #003d2c;
+  --color-emerald-100: #00503a;
+  --color-emerald-200: #005c43;
+  --color-emerald-300: #006a4d;
+  --color-emerald-400: #007f5c;
+  --color-emerald-500: #007f5c;
+  --color-emerald-600: #007f5c;
+  --color-emerald-700: #00a878;
+  --color-emerald-800: #7fdcbd;
+  --color-emerald-900: #c9f5e4;
+  --color-emerald-950: #e6fbf3;
+  --color-rose-50: #5e1c02;
+  --color-rose-100: #742403;
+  --color-rose-200: #8c2c04;
+  --color-rose-300: #a83406;
+  --color-rose-400: #cc3f08;
+  --color-rose-500: #cc3f08;
+  --color-rose-600: #cc3f08;
+  --color-rose-700: #f0622a;
+  --color-rose-800: #ffbd9f;
+  --color-rose-900: #ffe0d2;
+  --color-rose-950: #fff2ec;
+  --color-amber-50: #4a2f00;
+  --color-amber-100: #5c3b00;
+  --color-amber-200: #6b4500;
+  --color-amber-300: #7a4f00;
+  --color-amber-400: #8f5c00;
+  --color-amber-500: #ffb800;
+  --color-amber-600: #b87700;
+  --color-amber-700: #ffb800;
+  --color-amber-800: #ffd766;
+  --color-amber-900: #ffeaad;
+  --color-amber-950: #fff8e0;
+  --color-indigo-50: #081f63;
+  --color-indigo-100: #0b2a82;
+  --color-indigo-200: #0e35a3;
+  --color-indigo-300: #1141c4;
+  --color-indigo-400: #1a56f0;
+  --color-indigo-500: #1a56f0;
+  --color-indigo-600: #1a56f0;
+  --color-indigo-700: #1141c4;
+  --color-indigo-800: #a9c3ff;
+  --color-indigo-900: #dbe6ff;
+  --color-indigo-950: #edf3ff;
+  --color-blue-50: #081f63;
+  --color-blue-100: #0b2a82;
+  --color-blue-200: #0e35a3;
+  --color-blue-300: #1141c4;
+  --color-blue-400: #1a56f0;
+  --color-blue-500: #1a56f0;
+  --color-blue-600: #1a56f0;
+  --color-blue-700: #1141c4;
+  --color-blue-800: #a9c3ff;
+  --color-blue-900: #dbe6ff;
+  --color-blue-950: #edf3ff;
+
+  /* Bright answer cards: text, the "put in" bar, and the growth and loss bars. */
+  --color-panel: #1141c4;
+  --color-panel-soft: #d9e5ff;
+  --color-panel-gain: #ffc933;
+  --color-panel-loss: #ff9a70;
 
   --radius: var(--tf-radius-xs);
   --radius-sm: var(--tf-radius-sm);
@@ -120,6 +127,18 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@utility bg-panel-wash {
+  background-image: linear-gradient(120deg, #1238b8, #1a56f0);
+}
+
+/* Soft colour behind the top of the home page. */
+@utility bg-hero-wash {
+  background-image:
+    radial-gradient(38rem 26rem at 12% 0%, rgb(26 86 240 / 0.2), transparent 70%),
+    radial-gradient(34rem 24rem at 90% 6%, rgb(255 184 0 / 0.24), transparent 70%),
+    radial-gradient(36rem 24rem at 62% 60%, rgb(0 168 120 / 0.13), transparent 70%);
 }
 
 @keyframes hero-sparkline-dash {

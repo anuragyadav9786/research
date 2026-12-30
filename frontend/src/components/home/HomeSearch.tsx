@@ -22,7 +22,7 @@ export function HomeSearch() {
       <form
         action="/research"
         role="search"
-        className="flex h-16 items-center gap-2 rounded-full border-2 border-indigo-500 bg-[var(--surface-1)] pl-6 pr-2 shadow-[0_12px_32px_rgba(15,110,106,0.16)] focus-within:ring-4 focus-within:ring-indigo-500/20"
+        className="flex h-16 items-center gap-2 rounded-full border-2 border-indigo-500 bg-[var(--surface-1)] pl-6 pr-2 shadow-[0_12px_32px_rgba(26,86,240,0.22)] focus-within:ring-4 focus-within:ring-indigo-500/20"
       >
         <input
           type="search"

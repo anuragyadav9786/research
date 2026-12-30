@@ -13,13 +13,13 @@ const PERIODS = [
 
 type Period = (typeof PERIODS)[number][0];
 
-// The card is dark teal in every theme, so its colours are written out
+// The card is bright blue in every theme, so its colours are written out
 // rather than taken from the remapped palette.
 const PILL_GROUP = "inline-flex flex-wrap gap-1 rounded-full bg-[#ffffff]/10 p-1";
 
 function pillClass(selected: boolean): string {
-  return `min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2b84b] disabled:opacity-40 ${
-    selected ? "bg-[#ffffff] text-[#0b4f4c]" : "text-[#ffffff]"
+  return `min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-panel-gain disabled:opacity-40 ${
+    selected ? "bg-[#ffffff] text-panel" : "text-[#ffffff]"
   }`;
 }
 
@@ -40,11 +40,11 @@ export function MoneyCard({
   const gain = value !== null && putIn !== null ? value - putIn : null;
 
   return (
-    <section className="rounded-[28px] bg-[#0b4f4c] p-6 sm:p-8 text-[#ffffff] space-y-4">
+    <section className="rounded-[28px] bg-panel-wash p-6 sm:p-8 text-[#ffffff] space-y-4">
       <h2 className="text-lg font-semibold">What would your money have become?</h2>
 
       {available.length === 0 ? (
-        <p className="text-[#bfe3df]">We do not have a full year of history for this fund yet.</p>
+        <p className="text-panel-soft">We do not have a full year of history for this fund yet.</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2.5">
@@ -73,14 +73,14 @@ export function MoneyCard({
           </div>
 
           {value === null || putIn === null || gain === null ? (
-            <p className="text-[#bfe3df]">We cannot work this out for this period.</p>
+            <p className="text-panel-soft">We cannot work this out for this period.</p>
           ) : (
             <div aria-live="polite" className="space-y-4">
               <div className="text-5xl sm:text-6xl font-bold tracking-tight">{formatRupees(value)}</div>
               {/* Gain: your money plus growth. Loss: what is left plus what was lost. */}
               <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-                <div className="bg-[#bfe3df]" style={{ width: `${(Math.min(value, putIn) / Math.max(value, putIn)) * 100}%` }} />
-                <div className={`flex-1 ${gain >= 0 ? "bg-[#f2b84b]" : "bg-[#b45309]"}`} />
+                <div className="bg-panel-soft" style={{ width: `${(Math.min(value, putIn) / Math.max(value, putIn)) * 100}%` }} />
+                <div className={`flex-1 ${gain >= 0 ? "bg-panel-gain" : "bg-panel-loss"}`} />
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
                 <span>
@@ -95,7 +95,7 @@ export function MoneyCard({
         </>
       )}
 
-      <p className="text-xs text-[#bfe3df]">
+      <p className="text-xs text-panel-soft">
         {once.as_of_date && <>Up to {formatDate(once.as_of_date)}. </>}
         Returns are for the Direct plan. Past returns do not tell you future returns.
       </p>

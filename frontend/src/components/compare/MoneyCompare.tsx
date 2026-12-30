@@ -22,13 +22,13 @@ export interface MoneySide {
 const PILL_GROUP = "inline-flex flex-wrap gap-1 rounded-full bg-[#ffffff]/10 p-1";
 
 function pillClass(selected: boolean): string {
-  return `min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2b84b] disabled:opacity-40 ${
-    selected ? "bg-[#ffffff] text-[#0b4f4c]" : "text-[#ffffff]"
+  return `min-h-11 rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-panel-gain disabled:opacity-40 ${
+    selected ? "bg-[#ffffff] text-panel" : "text-[#ffffff]"
   }`;
 }
 
 /** One per fund, up to MAX_COMPARED; each clear against the dark card. */
-const BAR_COLOURS = ["bg-[#f2b84b]", "bg-[#bfe3df]", "bg-[#f59e8b]", "bg-[#b9c4ff]"];
+const BAR_COLOURS = ["bg-panel-gain", "bg-panel-soft", "bg-panel-loss", "bg-[#7af0c8]"];
 
 /** The same investment in every fund over the same length of time. Only
  * periods that all of them have history for can be chosen. */
@@ -58,10 +58,10 @@ export function MoneyCompare({ sides }: { sides: MoneySide[] }) {
   const largest = Math.max(1, ...results.map((r) => r.value ?? 0));
 
   return (
-    <section className="space-y-4 rounded-[28px] bg-[#0b4f4c] p-6 text-[#ffffff] sm:p-8">
+    <section className="space-y-4 rounded-[28px] bg-panel-wash p-6 text-[#ffffff] sm:p-8">
       <h2 className="text-lg font-semibold">What would your money have become?</h2>
       {shared.length === 0 ? (
-        <p className="text-[#bfe3df]">{tooNewText}, so we cannot compare them.</p>
+        <p className="text-panel-soft">{tooNewText}, so we cannot compare them.</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2.5">
@@ -89,11 +89,11 @@ export function MoneyCompare({ sides }: { sides: MoneySide[] }) {
             </div>
           </div>
           {results[0].putIn !== null && (
-            <p className="text-sm text-[#bfe3df]">
+            <p className="text-sm text-panel-soft">
               In each fund you put in <b className="text-[#ffffff]">{formatRupees(results[0].putIn)}</b>.
             </p>
           )}
-          {tooNewText && <p className="text-sm text-[#bfe3df]">{tooNewText}.</p>}
+          {tooNewText && <p className="text-sm text-panel-soft">{tooNewText}.</p>}
           <div className="space-y-4" aria-live="polite">
             {results.map((r, i) => (
               <div key={i}>
@@ -109,7 +109,7 @@ export function MoneyCompare({ sides }: { sides: MoneySide[] }) {
           </div>
         </>
       )}
-      <p className="text-xs text-[#bfe3df]">
+      <p className="text-xs text-panel-soft">
         {results[0].asOf && <>Up to {formatDate(results[0].asOf)}. </>}
         Returns are for the Direct plan. Past returns do not tell you future returns.
       </p>
