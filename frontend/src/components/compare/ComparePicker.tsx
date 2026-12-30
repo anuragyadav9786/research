@@ -4,37 +4,88 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FundSearchBox, type PickedFund } from "@/components/fund/FundSearchBox";
+import { comparePath, MAX_COMPARED } from "@/lib/compareFunds";
 
-export type { PickedFund };
+const LABELS = ["First fund", "Second fund", "Third fund", "Fourth fund"];
 
-/** Two type-to-search boxes, in place of two drop-downs listing every fund. */
-export function ComparePicker({ initialA, initialB }: { initialA: PickedFund | null; initialB: PickedFund | null }) {
+interface Slot {
+  key: number;
+  fund: PickedFund | null;
+}
+
+/** Type-to-search boxes, two to start with and up to MAX_COMPARED. */
+export function ComparePicker({ initial }: { initial: PickedFund[] }) {
   const router = useRouter();
-  const [a, setA] = useState(initialA);
-  const [b, setB] = useState(initialB);
-  const problem = a && b && a.id === b.id ? "Choose two different funds." : null;
+  const [slots, setSlots] = useState<Slot[]>(() =>
+    Array.from({ length: Math.max(2, initial.length) }, (_, key) => ({ key, fund: initial[key] ?? null })),
+  );
+  const [nextKey, setNextKey] = useState(MAX_COMPARED);
+
+  const ids = slots.flatMap((slot) => (slot.fund ? [slot.fund.id] : []));
+  const complete = ids.length === slots.length;
+  const repeated = new Set(ids).size < ids.length;
+  const hint = repeated
+    ? "Choose a different fund in each box."
+    : complete
+      ? ""
+      : slots.length === 2
+        ? "Type a name and pick the fund from the list, for both boxes."
+        : "Pick a fund from the list for every box, or remove the empty one.";
+
+  function addBox() {
+    setSlots([...slots, { key: nextKey, fund: null }]);
+    setNextKey(nextKey + 1);
+  }
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (a && b && !problem) router.push(`/research/compare?a=${a.id}&b=${b.id}`);
+        if (complete && !repeated) router.push(comparePath(ids));
       }}
-      className="space-y-2"
+      className="space-y-3"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <FundSearchBox label="First fund" picked={a} onPick={setA} />
-        <FundSearchBox label="Second fund" picked={b} onPick={setB} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {slots.map((slot, i) => (
+          <div key={slot.key} className="flex min-w-0 items-end gap-2">
+            <FundSearchBox
+              label={LABELS[i]}
+              picked={slot.fund}
+              onPick={(fund) => setSlots((now) => now.map((s) => (s.key === slot.key ? { ...s, fund } : s)))}
+            />
+            {slots.length > 2 && (
+              <button
+                type="button"
+                aria-label={`Remove ${slot.fund?.name ?? LABELS[i].toLowerCase()}`}
+                onClick={() => setSlots(slots.filter((s) => s.key !== slot.key))}
+                className="h-12 w-11 shrink-0 rounded-full border border-slate-700 text-lg text-slate-400 hover:bg-slate-900"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          disabled={!a || !b || Boolean(problem)}
+          disabled={!complete || repeated}
           className="h-12 rounded-full bg-indigo-500 px-6 font-semibold text-[#ffffff] hover:bg-indigo-700 disabled:opacity-40"
         >
           Compare
         </button>
+        {slots.length < MAX_COMPARED && (
+          <button
+            type="button"
+            onClick={addBox}
+            className="h-12 rounded-full border border-slate-700 px-6 font-semibold hover:bg-slate-900"
+          >
+            + Add another fund
+          </button>
+        )}
       </div>
       <p className="text-sm text-slate-500" aria-live="polite">
-        {problem ?? (!a || !b ? "Type a name and pick the fund from the list, for both boxes." : "")}
+        {hint}
       </p>
     </form>
   );

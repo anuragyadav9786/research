@@ -1,11 +1,11 @@
 import { AlikeCard } from "./AlikeCard";
+import { AlikePairsCard, type FundPair } from "./AlikePairsCard";
 import { MoneyCompare } from "./MoneyCompare";
 import { SimpleCard } from "@/components/fund/simple/SimpleCard";
 import { lastCalendarYears } from "@/lib/calendarYears";
 import { formatMonthYear, formatRupees } from "@/lib/format";
 import { EXAMPLE_LUMPSUM, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
-import type { OverlapResponse } from "@/types/overlap";
 
 export interface CompareSide {
   fund: FundDetail;
@@ -39,18 +39,19 @@ function fallLine({ figures }: CompareSide) {
 
 export function SimpleCompare({
   sides,
-  overlap,
+  pairs,
 }: {
-  sides: [CompareSide, CompareSide];
-  overlap: OverlapResponse | null;
+  sides: CompareSide[];
+  pairs: FundPair[];
 }) {
   return (
     <>
       <MoneyCompare
-        sides={[
-          { name: sides[0].fund.scheme_name, once: sides[0].figures.once, monthly: sides[0].figures.monthly },
-          { name: sides[1].fund.scheme_name, once: sides[1].figures.once, monthly: sides[1].figures.monthly },
-        ]}
+        sides={sides.map(({ fund, figures }) => ({
+          name: fund.scheme_name,
+          once: figures.once,
+          monthly: figures.monthly,
+        }))}
       />
       <SimpleCard title="Better than the market?" subtitle="Each fund against its own market yardstick">
         <dl className="mt-4 space-y-3">
@@ -75,7 +76,11 @@ export function SimpleCompare({
           ))}
         </dl>
       </SimpleCard>
-      <AlikeCard overlap={overlap} funds={[sides[0].fund, sides[1].fund]} />
+      {pairs.length === 1 ? (
+        <AlikeCard overlap={pairs[0].overlap} funds={pairs[0].funds} />
+      ) : (
+        <AlikePairsCard pairs={pairs} />
+      )}
     </>
   );
 }

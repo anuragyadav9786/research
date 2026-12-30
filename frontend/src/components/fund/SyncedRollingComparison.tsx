@@ -10,23 +10,21 @@ interface FundBarInput {
   distribution: RollingReturnDistribution;
 }
 
-/** Two rolling-return distribution bars, one per fund, on one shared
- * scale (same axis-sharing idea DistributionBar already supports via its
- * own scaleMin/scaleMax props) — plus a hover crosshair synced between
- * them: move the mouse over either bar and the same value position lights
- * up on both, so "where did Fund A's outcomes diverge from Fund B's at
- * this point in the range" is a glance, not a mental subtraction. Kept
- * separate from DistributionBar (used elsewhere as a plain, non-
+/** Rolling-return distribution bars, one per fund, on one shared scale (same
+ * axis-sharing idea DistributionBar already supports via its own
+ * scaleMin/scaleMax props) — plus a hover crosshair synced between them: move
+ * the mouse over any bar and the same value position lights up on all of
+ * them. Kept separate from DistributionBar (used elsewhere as a plain, non-
  * interactive server-rendered bar) rather than bolting hover state onto
  * it, so this page's needs can't regress that component's other callers. */
-export function SyncedRollingComparison({ fundA, fundB }: { fundA: FundBarInput; fundB: FundBarInput }) {
+export function SyncedRollingComparison({ funds }: { funds: FundBarInput[] }) {
   const [hoverValue, setHoverValue] = useState<number | null>(null);
 
-  const mins = [fundA.distribution.min, fundB.distribution.min].filter((v): v is number => v !== null);
-  const maxs = [fundA.distribution.max, fundB.distribution.max].filter((v): v is number => v !== null);
+  const mins = funds.map((f) => f.distribution.min).filter((v): v is number => v !== null);
+  const maxs = funds.map((f) => f.distribution.max).filter((v): v is number => v !== null);
 
   if (mins.length === 0 || maxs.length === 0) {
-    return <p className="text-sm text-slate-500">Not enough rolling-return history for both funds to compare.</p>;
+    return <p className="text-sm text-slate-500">Not enough rolling-return history for these funds to compare.</p>;
   }
 
   const scaleMin = Math.min(...mins);
@@ -34,25 +32,21 @@ export function SyncedRollingComparison({ fundA, fundB }: { fundA: FundBarInput;
 
   return (
     <div className="space-y-3" onMouseLeave={() => setHoverValue(null)}>
-      <ComparisonBar
-        label={fundA.label}
-        distribution={fundA.distribution}
-        scaleMin={scaleMin}
-        scaleMax={scaleMax}
-        hoverValue={hoverValue}
-        onHover={setHoverValue}
-      />
-      <ComparisonBar
-        label={fundB.label}
-        distribution={fundB.distribution}
-        scaleMin={scaleMin}
-        scaleMax={scaleMax}
-        hoverValue={hoverValue}
-        onHover={setHoverValue}
-      />
+      {funds.map((fund, i) => (
+        <ComparisonBar
+          key={i}
+          label={fund.label}
+          distribution={fund.distribution}
+          scaleMin={scaleMin}
+          scaleMax={scaleMax}
+          hoverValue={hoverValue}
+          onHover={setHoverValue}
+        />
+      ))}
       <p className="text-[13px] text-slate-500">
-        Hover either bar to compare the same point on both, on a shared scale ({formatPct(scaleMin, 1)} to{" "}
-        {formatPct(scaleMax, 1)}).{hoverValue !== null && <> Hovering: {formatPct(hoverValue, 2)}.</>}
+        Hover any bar to compare the same point on {funds.length === 2 ? "both" : "all of them"}, on a shared scale (
+        {formatPct(scaleMin, 1)} to {formatPct(scaleMax, 1)}).
+        {hoverValue !== null && <> Hovering: {formatPct(hoverValue, 2)}.</>}
       </p>
     </div>
   );

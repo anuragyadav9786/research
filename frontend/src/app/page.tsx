@@ -6,7 +6,7 @@ import { HomeSearch } from "@/components/home/HomeSearch";
 
 const CARDS = [
   { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp },
-  { href: "/research/compare", title: "Compare two funds", text: "Put them side by side", icon: GitCompare },
+  { href: "/research/compare", title: "Compare funds", text: "Put them side by side", icon: GitCompare },
   { href: "/portfolio", title: "Check my portfolio", text: "Upload your statement", icon: Briefcase },
   { href: "/learn", title: "What is a mutual fund?", text: "Start from the basics", icon: BookOpen },
 ];

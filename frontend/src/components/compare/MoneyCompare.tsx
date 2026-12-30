@@ -27,12 +27,24 @@ function pillClass(selected: boolean): string {
   }`;
 }
 
-/** The same investment in both funds over the same length of time. Only
- * periods that both funds have history for can be chosen. */
-export function MoneyCompare({ sides }: { sides: [MoneySide, MoneySide] }) {
+/** One per fund, up to MAX_COMPARED; each clear against the dark card. */
+const BAR_COLOURS = ["bg-[#f2b84b]", "bg-[#bfe3df]", "bg-[#f59e8b]", "bg-[#b9c4ff]"];
+
+/** The same investment in every fund over the same length of time. Only
+ * periods that all of them have history for can be chosen. */
+export function MoneyCompare({ sides }: { sides: MoneySide[] }) {
   const shared = PERIODS.filter(([key]) => sides.every((s) => s.once.windows[key].available));
   const [isMonthly, setIsMonthly] = useState(false);
   const [period, setPeriod] = useState<Period>(shared.at(-1)?.[0] ?? "1y");
+
+  // Says who switched a longer period off, which is not obvious among several.
+  const nextPeriod = PERIODS[shared.length];
+  const tooNew = nextPeriod ? sides.filter((s) => !s.once.windows[nextPeriod[0]].available).map((s) => s.name) : [];
+
+  const tooNewText =
+    nextPeriod &&
+    tooNew.length > 0 &&
+    `We do not have ${nextPeriod[1]} of history for ${tooNew.length === sides.length ? "any of these funds" : tooNew.join(" or ")}`;
 
   const results = sides.map((side) => {
     const window = (isMonthly ? side.monthly : side.once).windows[period];
@@ -49,7 +61,7 @@ export function MoneyCompare({ sides }: { sides: [MoneySide, MoneySide] }) {
     <section className="space-y-4 rounded-[28px] bg-[#0b4f4c] p-6 text-[#ffffff] sm:p-8">
       <h2 className="text-lg font-semibold">What would your money have become?</h2>
       {shared.length === 0 ? (
-        <p className="text-[#bfe3df]">One of these funds does not have a full year of history yet, so we cannot compare them.</p>
+        <p className="text-[#bfe3df]">{tooNewText}, so we cannot compare them.</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2.5">
@@ -81,6 +93,7 @@ export function MoneyCompare({ sides }: { sides: [MoneySide, MoneySide] }) {
               In each fund you put in <b className="text-[#ffffff]">{formatRupees(results[0].putIn)}</b>.
             </p>
           )}
+          {tooNewText && <p className="text-sm text-[#bfe3df]">{tooNewText}.</p>}
           <div className="space-y-4" aria-live="polite">
             {results.map((r, i) => (
               <div key={i}>
@@ -88,7 +101,7 @@ export function MoneyCompare({ sides }: { sides: [MoneySide, MoneySide] }) {
                 <div className="text-4xl font-bold tracking-tight">{r.value === null ? "—" : formatRupees(r.value)}</div>
                 <div
                   aria-hidden
-                  className={`mt-1 h-3 rounded-full ${i === 0 ? "bg-[#f2b84b]" : "bg-[#bfe3df]"}`}
+                  className={`mt-1 h-3 rounded-full ${BAR_COLOURS[i]}`}
                   style={{ width: `${((r.value ?? 0) / largest) * 100}%` }}
                 />
               </div>
