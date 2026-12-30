@@ -4,6 +4,7 @@ const FOOTER_LINKS = [
   { href: "/research", label: "Research" },
   { href: "/research/compare", label: "Compare" },
   { href: "/portfolio", label: "Portfolio" },
+  { href: "/calculators", label: "Calculators" },
   { href: "/market", label: "Market Pulse" },
   { href: "/methodology", label: "Data & Methodology" },
   { href: "/why-thinkfin", label: "Why ThinkFin?" },
@@ -20,7 +21,7 @@ export function SiteFooter() {
     <footer className="border-t border-slate-800 bg-slate-950 px-8 py-8 text-slate-400">
       <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 text-xs sm:flex-row sm:items-center">
         <p className="max-w-md">
-          Every number shown here is either real, ingested market data or explicitly
+          Every fund and market number shown here is either real, ingested market data or explicitly
           labelled sample data — never presented as if it were one thing.
         </p>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">

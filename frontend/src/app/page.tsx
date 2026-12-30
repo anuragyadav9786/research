@@ -58,6 +58,9 @@ export default function Home() {
           <Link href="/research/top-performers" className={LINK_CLASS}>
             Top performers
           </Link>
+          <Link href="/calculators" className={LINK_CLASS}>
+            Saving and goal calculators
+          </Link>
         </p>
       </main>
     </div>
