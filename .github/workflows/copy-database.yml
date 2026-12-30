@@ -1,0 +1,29 @@
+name: Copy Database
+
+# Copies the live database (DATABASE_URL) into a new, empty one
+# (NEW_DATABASE_URL), for moving to another region. Started by hand only.
+# It reads the live database and never changes it.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: copy-database
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Same major version as the live database: pg_dump must not be older.
+    container: postgres:17
+    env:
+      OLD_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy and compare
+        shell: bash
+        run: database/tools/copy_database.sh
