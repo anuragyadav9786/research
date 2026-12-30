@@ -659,14 +659,16 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
               <p className="text-sm text-slate-600 mb-3">{marketRegimes!.methodology_note}</p>
               {marketRegimes!.regimes.length > 0 ? (
                 <>
-                  <p className="text-sm text-slate-400 mb-3">
-                    Beat its benchmark in {marketRegimes!.regimes_outperformed} of{" "}
-                    {marketRegimes!.regimes_with_comparison} comparable periods.
-                  </p>
+                  {marketRegimes!.regimes_with_comparison > 0 && (
+                    <p className="text-sm text-slate-400 mb-3">
+                      Beat its benchmark in {marketRegimes!.regimes_outperformed} of{" "}
+                      {marketRegimes!.regimes_with_comparison} comparable periods.
+                    </p>
+                  )}
                   <MarketRegimeTable regimes={marketRegimes!.regimes} />
                 </>
               ) : (
-                <p className="text-sm text-slate-500">No market regimes defined yet.</p>
+                <p className="text-sm text-slate-500">Past market rises and falls are not available yet.</p>
               )}
             </section>
 

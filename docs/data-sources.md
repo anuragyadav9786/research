@@ -26,15 +26,11 @@ or be left in a database that also holds real ingested data without a
 clear way to tell them apart (see the script's `--reset` flag, which only
 touches its own sample rows).
 
-**Market regimes are sample data too.** The 4 rows the seed script writes
-to `market_regimes` (`"Sample Regime — Recovery/Bull"`, `"— Correction"`,
-etc.) are illustrative date windows picked to match the shape of this
-*same synthetic* NAV/benchmark series — they do not assert anything about
-real historical market conditions in those calendar dates. Every API
-response built from them (`GET /api/funds/{id}/market-regimes`, `GET
-/api/market/regimes`) repeats this as an explicit `methodology_note` so
-it's never mistaken for verified market history. Real regime
-classification against real index data is unbuilt — see section 3 below.
+**Sample market regimes.** The 4 rows the seed script writes to
+`market_regimes` are illustrative windows matching this synthetic series.
+They are only used when no Nifty 500 history is stored (local development),
+and the API's `methodology_note` then says so. Real periods are worked out
+from the index; see `docs/analytics-methodology.md`.
 
 ## 2. AMFI NAVAll.txt (real source — architecture built, live fetch unverified)
 
@@ -211,6 +207,11 @@ database and the real live niftyindices.com endpoint this session, 12
 real daily TRI values stored and later read back correctly. Should still
 be set back to `false` if niftyindices.com's terms turn out not to permit
 this kind of automated fetch.
+
+**Terms**: niftyindices.com's terms of use (read 29 Dec 2026) allow personal,
+non-commercial use, and require NSE Indices' written permission to reproduce
+or store the data or to collect it automatically. Market Pulse shows only
+percentages worked out from the data, never index levels.
 
 **Fund → benchmark mapping**: `Scheme.benchmark_id` remains the current
 pointer (unchanged); `fund_benchmark_history` additionally supports a
