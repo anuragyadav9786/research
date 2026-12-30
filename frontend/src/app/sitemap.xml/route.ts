@@ -9,6 +9,7 @@ const PAGES = [
   "/research",
   "/research/amcs",
   "/research/compare",
+  "/research/highest-returns",
   "/research/screener",
   "/research/securities",
   "/market",
