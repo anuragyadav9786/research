@@ -256,6 +256,23 @@ def get_default_variant(db: Session, scheme_id: int) -> SchemeVariant | None:
     return db.query(SchemeVariant).filter(SchemeVariant.scheme_id == scheme_id).first()
 
 
+def get_default_variant_ids(db: Session, scheme_ids: list[int]) -> list[int]:
+    """get_default_variant's choice for many schemes, in one query."""
+    rows = (
+        db.query(SchemeVariant.scheme_id, SchemeVariant.id, SchemeVariant.plan, SchemeVariant.option)
+        .filter(SchemeVariant.scheme_id.in_(scheme_ids))
+        .order_by(SchemeVariant.id)
+        .all()
+    )
+    chosen: dict[int, int] = {}
+    for scheme_id, variant_id, plan, option in rows:
+        if (plan, option) == ("direct", "growth"):
+            chosen[scheme_id] = variant_id
+        else:
+            chosen.setdefault(scheme_id, variant_id)
+    return list(chosen.values())
+
+
 def get_latest_nav(db: Session, scheme_variant_id: int) -> NavHistory | None:
     return (
         db.query(NavHistory)
@@ -383,3 +400,23 @@ def get_cached_metrics(
         .all()
     )
     return {name: float(value) for name, value in rows}
+
+
+def get_latest_stored_metrics(
+    db: Session, scheme_variant_ids: list[int], metric_names: tuple[str, ...]
+) -> dict[int, dict[str, float]]:
+    """The newest stored figures for many variants at once, keyed by variant
+    id, then metric name. For averages across funds: unlike
+    get_cached_metrics, a figure from the last daily run is good enough,
+    whatever its date or analytics_version, so a page never slows down
+    between midnight, or a version change, and the next run."""
+    rows = (
+        db.query(FundMetric.scheme_variant_id, FundMetric.metric_name, FundMetric.value)
+        .filter(FundMetric.scheme_variant_id.in_(scheme_variant_ids), FundMetric.metric_name.in_(metric_names))
+        .order_by(FundMetric.calc_date, FundMetric.id)
+        .all()
+    )
+    stored: dict[int, dict[str, float]] = {}
+    for variant_id, name, value in rows:
+        stored.setdefault(variant_id, {})[name] = float(value)
+    return stored

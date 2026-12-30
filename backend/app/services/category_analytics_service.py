@@ -1,22 +1,20 @@
 """Fund -> Category -> Benchmark context — the product-upgrade brief's
 Section 5.
 
-Category averages have nowhere to be read from: fund_metrics (the
-precomputed-analytics cache table) has no populating job wired up and is
-always empty (see precompute_metrics.py's own docstring vs. reality), and
-no other table stores a cross-fund rollup. The only honest way to produce
-this today is to live-compute each same-category fund's own returns/
-drawdown/risk from its NAV history — the exact same per-fund analytics
-this platform already runs one fund at a time — and average across
-whichever funds have enough history for a given metric.
+Category averages come from fund_metrics, which the daily job fills with
+each fund's own 3-year growth, biggest fall and volatility (see
+precompute_metrics.py). They used to be worked out from every peer's full
+price history on each request, which took many seconds on the live
+server. Only a peer the job has not covered yet is still worked out live.
 
-Deliberately reuses fund_repository.get_nav_series (not
-lazy_nav_backfill.ensure_nav_history): a category can hold dozens of
-funds, and triggering a live mfapi.in backfill for each one inside a
-single request would turn "show me a category average" into a slow
-external-API fan-out. A fund with no NAV history yet is simply skipped
-from the average — same "not enough data" honesty this platform already
-applies everywhere else, never a fabricated stand-in value.
+The stored figures are at most a day behind. A fund whose older prices
+were fetched today joins the 3-year average after the next daily run.
+
+Never triggers lazy_nav_backfill.ensure_nav_history for a peer: a category
+can hold dozens of funds, and that would turn "show me a category average"
+into a slow external-API fan-out. A fund with no NAV history yet is simply
+skipped from the average — same "not enough data" honesty this platform
+already applies everywhere else, never a fabricated stand-in value.
 
 Benchmark figures are a separate, cheaper computation: the fund's own
 linked index (Scheme.benchmark, a raw price series in benchmark_history)
@@ -40,11 +38,32 @@ from app.repositories import fund_repository
 from app.services import fund_analytics_service
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 
-# Caps the live fan-out so one pathologically large category can't turn a
-# single request into hundreds of NAV-history reads + analytics runs. A
-# sample of up to this many funds is plenty to be a representative
-# average, not a research-grade census.
+# A sample of up to this many funds is plenty to be a representative
+# average, not a research-grade census. It also bounds the live work when
+# the daily job has not stored any figures yet.
 MAX_CATEGORY_SAMPLE = 100
+
+
+CAGR_3Y, MAX_DRAWDOWN, VOLATILITY = "cagr_3y", "max_drawdown_pct", "volatility_pct"
+
+
+def _live_figures(db: Session, variant_id: int, risk_free_rate_annual: float) -> dict[str, float]:
+    """What the daily job would store for this fund, for one it has not
+    covered yet. Empty if the fund has no prices."""
+    nav = fund_repository.get_nav_series(db, variant_id)
+    if nav.empty:
+        return {}
+    figures: dict[str, float] = {}
+    window_3y = fund_analytics_service.compute_returns(nav)["windows"]["3y"]
+    if window_3y["available"]:
+        figures[CAGR_3Y] = window_3y["cagr_pct"]
+    drawdown = fund_analytics_service.compute_drawdown(nav)
+    if drawdown["available"]:
+        figures[MAX_DRAWDOWN] = drawdown["max_drawdown_pct"]
+    risk = fund_analytics_service.compute_risk(nav, None, risk_free_rate_annual)
+    if risk["available"]:
+        figures[VOLATILITY] = risk["volatility_pct"]
+    return figures
 
 
 def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_free_rate_annual: float) -> dict:
@@ -56,43 +75,12 @@ def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_
     else:
         schemes = fund_repository.list_schemes(db, group=group, sub_category=sub_category, limit=MAX_CATEGORY_SAMPLE)
 
-    cagr_values: list[float] = []
-    drawdown_values: list[float] = []
-    volatility_values: list[float] = []
-    included_ids: set[int] = set()
+    variant_ids = fund_repository.get_default_variant_ids(db, [s.id for s in schemes if s.id != exclude_scheme_id])
+    stored = fund_repository.get_latest_stored_metrics(db, variant_ids, (CAGR_3Y, MAX_DRAWDOWN, VOLATILITY))
+    peers = [stored.get(v) or _live_figures(db, v, risk_free_rate_annual) for v in variant_ids]
+    peers = [figures for figures in peers if figures]
 
-    for scheme in schemes:
-        if scheme.id == exclude_scheme_id:
-            continue
-        variant = fund_repository.get_default_variant(db, scheme.id)
-        if variant is None:
-            continue
-        nav = fund_repository.get_nav_series(db, variant.id)
-        if nav.empty:
-            continue
-
-        counted = False
-
-        returns = fund_analytics_service.compute_returns(nav)
-        window_3y = returns["windows"].get("3y")
-        if window_3y and window_3y["available"]:
-            cagr_values.append(window_3y["cagr_pct"])
-            counted = True
-
-        drawdown = fund_analytics_service.compute_drawdown(nav)
-        if drawdown["available"]:
-            drawdown_values.append(drawdown["max_drawdown_pct"])
-            counted = True
-
-        risk = fund_analytics_service.compute_risk(nav, None, risk_free_rate_annual)
-        if risk["available"]:
-            volatility_values.append(risk["volatility_pct"])
-            counted = True
-
-        if counted:
-            included_ids.add(scheme.id)
-
-    if not included_ids:
+    if not peers:
         return {
             "available": False,
             "reason": "no_comparable_funds",
@@ -103,17 +91,18 @@ def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_
             "avg_volatility_pct": None,
         }
 
-    def _avg(values: list[float]) -> float | None:
+    def _avg(name: str) -> float | None:
+        values = [figures[name] for figures in peers if name in figures]
         return round(sum(values) / len(values), 4) if values else None
 
     return {
         "available": True,
         "reason": None,
         "category": category,
-        "funds_included": len(included_ids),
-        "avg_cagr_3y_pct": _avg(cagr_values),
-        "avg_max_drawdown_pct": _avg(drawdown_values),
-        "avg_volatility_pct": _avg(volatility_values),
+        "funds_included": len(peers),
+        "avg_cagr_3y_pct": _avg(CAGR_3Y),
+        "avg_max_drawdown_pct": _avg(MAX_DRAWDOWN),
+        "avg_volatility_pct": _avg(VOLATILITY),
     }
 
 
