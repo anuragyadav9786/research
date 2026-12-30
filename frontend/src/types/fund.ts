@@ -49,7 +49,6 @@ export interface PlanFees {
 export interface FundFees {
   as_of_date: string;
   direct: PlanFees;
-  regular: PlanFees | null;
 }
 
 export interface FundDetail extends FundSummary {

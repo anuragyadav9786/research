@@ -25,8 +25,7 @@ export function FeesTable({ fees }: { fees: FundFees | null }) {
               <thead>
                 <tr className="text-left text-sm text-slate-400">
                   <th className="py-1 font-normal">Part</th>
-                  <th className="py-1 pl-4 font-normal text-right">Direct</th>
-                  {fees.regular && <th className="py-1 pl-4 font-normal text-right">Regular</th>}
+                  <th className="py-1 pl-4 font-normal text-right">Fee</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
@@ -34,7 +33,6 @@ export function FeesTable({ fees }: { fees: FundFees | null }) {
                   <tr key={part} className={`border-t border-slate-900 ${part === "total" ? "font-semibold" : ""}`}>
                     <td className="py-1.5">{label}</td>
                     <td className="py-1.5 pl-4 text-right">{fees.direct[part].toFixed(2)}%</td>
-                    {fees.regular && <td className="py-1.5 pl-4 text-right">{fees.regular[part].toFixed(2)}%</td>}
                   </tr>
                 ))}
               </tbody>
@@ -42,7 +40,7 @@ export function FeesTable({ fees }: { fees: FundFees | null }) {
           </div>
           <p className="text-sm text-slate-500 mt-2">
             Brokerage and transaction costs are what the fund spends on trading, so they rise when it trades a lot.
-            Returns on this page already have fees taken off.
+            Fees and returns on this page are for the Direct plan, and the returns already have fees taken off.
           </p>
         </>
       )}

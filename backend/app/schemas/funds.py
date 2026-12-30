@@ -78,11 +78,10 @@ class PlanFees(BaseModel):
 
 
 class FundFees(BaseModel):
-    """The scheme's latest yearly fees, as AMFI publishes them."""
+    """The scheme's latest yearly fees for the Direct plan, as AMFI publishes them."""
 
     as_of_date: date
     direct: PlanFees
-    regular: PlanFees | None
 
 
 class FundDetail(FundSummary):

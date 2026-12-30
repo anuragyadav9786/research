@@ -72,12 +72,13 @@ def test_newest_row_reaches_the_fund_page(db, monkeypatch):
     shown = _shown(db)
     assert shown["as_of_date"] == TODAY.isoformat()
     assert shown["direct"] == {"base": 0.5, "brokerage": 0.1, "transaction": 0.0, "levies": 0.14, "total": 0.74}
-    assert shown["regular"]["total"] == 1.33
+    assert "regular" not in shown
+    assert db.query(SchemeExpenseRatio).one().regular_total == 1.33
 
 
 def test_zero_means_not_reported_and_removes_the_old_fee(db, monkeypatch):
     _sync(db, monkeypatch, _row(regular=NONE))
-    assert _shown(db)["regular"] is None
+    assert db.query(SchemeExpenseRatio).one().regular_total is None
     _sync(db, monkeypatch, _row(direct=NONE))
     assert _shown(db) is None
 
