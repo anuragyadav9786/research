@@ -19,12 +19,11 @@ import {
 } from "@/lib/api";
 import { formatDate, formatNav, formatNumber, formatPct, signColorClass } from "@/lib/format";
 import { AmfiReturnsTable } from "@/components/fund/AmfiReturnsTable";
-import { AllocationBar } from "@/components/fund/AllocationBar";
 import { CategoryBenchmarkRow } from "@/components/fund/CategoryBenchmarkRow";
 import { Disclosure } from "@/components/fund/Disclosure";
 import { DistributionBar } from "@/components/fund/DistributionBar";
 import { FeesTable } from "@/components/fund/FeesTable";
-import { HoldingsTable } from "@/components/fund/HoldingsTable";
+import { KeyFigures } from "@/components/fund/KeyFigures";
 import { InvestmentControls } from "@/components/fund/InvestmentControls";
 import { InvestmentProvider } from "@/components/fund/InvestmentContext";
 import { MarketRegimeTable } from "@/components/fund/MarketRegimeTable";
@@ -34,6 +33,7 @@ import { FundLoading } from "@/components/fund/FundLoading";
 import { FundTabs } from "@/components/fund/FundTabs";
 import { MonthlyReturnChart } from "@/components/fund/MonthlyReturnChart";
 import { MonthlySummary } from "@/components/fund/MonthlySummary";
+import { PortfolioSection } from "@/components/fund/PortfolioSection";
 import { ResearchSummaryPanel } from "@/components/fund/ResearchSummaryPanel";
 import { returnsByMonth } from "@/lib/monthlyReturns";
 import { ScalarScaleBar } from "@/components/fund/ScalarScaleBar";
@@ -64,12 +64,6 @@ import { buildResearchSummary } from "@/lib/researchSummary";
 import type { DrawdownResponse, FundDetail, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
 import type { MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { StressTestResponse } from "@/types/stressTest";
-
-const HHI_LABELS: Record<string, string> = {
-  diversified: "Diversified",
-  moderate_concentration: "Moderate Concentration",
-  high_concentration: "High Concentration",
-};
 
 const ROLLING_WINDOW_OPTIONS = [1, 3, 5];
 
@@ -199,132 +193,45 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
   }
 
   return (
-      <main className="px-8 py-10 max-w-5xl mx-auto space-y-8">
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-8">
         <InvestmentProvider>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/research" className={`text-sm text-slate-500 hover:text-slate-300 rounded-sm ${FOCUS_RING}`}>
+            ← All funds
+          </Link>
           <ViewSwitch path={`/research/${fundId}`} view="detailed" />
         </div>
-        <div id="overview" className="flex items-start justify-between scroll-mt-28">
+        <div id="overview" className="flex flex-col items-start gap-4 scroll-mt-28 sm:flex-row sm:justify-between">
           <div>
-            <Link
-              href="/research"
-              className={`text-sm text-slate-500 hover:text-slate-300 rounded-sm ${FOCUS_RING}`}
-            >
-              ← Back to Research
-            </Link>
-            <h1 className="text-2xl font-semibold mt-2">{fund.scheme_name}</h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <h1 className="text-3xl font-bold tracking-tight">{fund.scheme_name}</h1>
+            <p className="mt-1 text-slate-400">
               {fund.amc_name} · {fund.category}
               {fund.benchmark_name && <> · Benchmark: {fund.benchmark_name}</>}
             </p>
           </div>
           <Link
             href={`/research/compare?a=${fundId}`}
-            className={`text-sm rounded-md border border-slate-800 px-3 py-1.5 text-slate-400 hover:text-slate-100 hover:border-slate-700 whitespace-nowrap ${FOCUS_RING}`}
+            className={`inline-flex min-h-10 flex-none items-center rounded-full border border-slate-700 px-4 text-sm font-semibold hover:border-slate-500 ${FOCUS_RING}`}
           >
-            Compare with…
+            Compare with another fund
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          {currentVariant?.latest_nav != null && (
-            <div className="text-sm text-slate-400">
-              Latest NAV: <span className="text-slate-100 font-medium">{formatNav(currentVariant.latest_nav)}</span>{" "}
-              as of {formatDate(currentVariant.latest_nav_date)}
-            </div>
-          )}
-          <InvestmentControls />
-        </div>
-        <p className="text-xs text-slate-500">Returns are for the Direct plan.</p>
-        <FeesTable fees={fund.fees ?? null} />
+        <KeyFigures
+          returns={returns}
+          drawdown={drawdown}
+          fees={fund.fees ?? null}
+          nav={currentVariant?.latest_nav ?? null}
+          navDate={currentVariant?.latest_nav_date ?? null}
+        />
 
         {variantError ? (
           <>
             <div className="rounded-lg border border-amber-900 bg-amber-950/40 p-6 text-sm text-amber-200">
               {variantError}
             </div>
-        <section id="portfolio-impact" className="scroll-mt-28">
-          <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Portfolio DNA &amp; Concentration</h2>
-          {portfolio.available ? (
-            <div className="space-y-4">
-              <p className="text-xs text-slate-500">
-                Holdings as of {formatDate(portfolio.as_of_date)} · Source: {portfolio.source_name ?? "unknown"}
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <StatCard label="Holdings Disclosed" value={String(portfolio.total_holdings)} />
-                <StatCard
-                  label="Top 5 Weight"
-                  value={portfolio.top5_weight_pct !== null ? `${formatNumber(portfolio.top5_weight_pct, 1)}%` : "—"}
-                />
-                <StatCard
-                  label="Top 10 Weight"
-                  value={portfolio.top10_weight_pct !== null ? `${formatNumber(portfolio.top10_weight_pct, 1)}%` : "—"}
-                />
-                <StatCard
-                  label="HHI Concentration"
-                  value={portfolio.hhi !== null ? formatNumber(portfolio.hhi, 0) : "—"}
-                  hint={portfolio.hhi_label ? HHI_LABELS[portfolio.hhi_label] ?? portfolio.hhi_label : undefined}
-                  valueClassName={
-                    portfolio.hhi_label === "high_concentration"
-                      ? "text-rose-400"
-                      : portfolio.hhi_label === "moderate_concentration"
-                        ? "text-amber-400"
-                        : "text-emerald-400"
-                  }
-                />
-                {portfolio.average_ytm_pct !== null && (
-                  <StatCard
-                    label="Avg YTM"
-                    value={`${formatNumber(portfolio.average_ytm_pct, 2)}%`}
-                    hint={
-                      portfolio.credit_quality_coverage_pct !== null
-                        ? `Over ${formatNumber(portfolio.credit_quality_coverage_pct, 1)}% rated holdings`
-                        : undefined
-                    }
-                  />
-                )}
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Sector Allocation</h3>
-                  <AllocationBar slices={portfolio.sector_allocation} />
-                </div>
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Market-Cap Allocation</h3>
-                  <AllocationBar slices={portfolio.market_cap_allocation} />
-                </div>
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Instrument-Type Allocation</h3>
-                  <AllocationBar slices={portfolio.instrument_type_allocation} />
-                </div>
-                {portfolio.credit_quality_allocation.length > 0 && (
-                  <div className="rounded-lg border border-slate-800 p-4">
-                    <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Credit-Quality Allocation</h3>
-                    <AllocationBar slices={portfolio.credit_quality_allocation} />
-                    {portfolio.credit_quality_coverage_pct !== null && (
-                      <p className="text-xs text-slate-500 mt-2">
-                        Covers {formatNumber(portfolio.credit_quality_coverage_pct, 1)}% of the portfolio (rated debt/
-                        money-market holdings only — equity holdings have no credit rating).
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Top Holdings</h3>
-                <HoldingsTable holdings={portfolio.top_holdings} />
-              </div>
-              <p className="text-xs text-slate-500">
-                Weights shown are of disclosed holdings only ({formatNumber(portfolio.total_disclosed_weight_pct, 1)}%
-                of the portfolio) — remaining exposure (cash, undisclosed holdings) is not shown.
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500">No portfolio holdings data available for this fund yet.</p>
-          )}
-        </section>
+            <PortfolioSection portfolio={portfolio} />
+            <FeesTable fees={fund.fees ?? null} />
 
           </>
         ) : (
@@ -338,18 +245,19 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                   content: (
                     <>
             <section id="monthly" className="scroll-mt-28">
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Month by Month</h2>
-              <div className="rounded-lg border border-slate-800 p-4">
+              <h2 className="text-xl font-semibold mb-3">Month by month</h2>
+              <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4">
                 <MonthlyReturnChart monthly={monthly} rolling={rollingByMonth} benchmarkName={navHistory!.benchmark_name} />
               </div>
             </section>
 
             <section id="returns" className="scroll-mt-28">
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-1">Returns (Annualized)</h2>
-              <p className="text-xs text-slate-500 mb-3">
+              <h2 className="text-xl font-semibold mb-1">Returns a year</h2>
+              <p className="text-sm text-slate-500 mb-3">
                 Point-to-point figures — each depends on the exact day measured. See Month by Month and Rolling Returns for how
                 consistent this fund&rsquo;s outcomes actually were.
               </p>
+              <InvestmentControls />
               <UnifiedReturnCards fundId={fund.id} returns={returns!} />
 
               <div className="mt-3">
@@ -397,8 +305,8 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
             {fund.amfi_returns && <AmfiReturnsTable returns={fund.amfi_returns} />}
 
             <section>
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Performance vs Benchmark</h2>
-              <div className="rounded-lg border border-slate-800 p-4">
+              <h2 className="text-xl font-semibold mb-3">Performance against the benchmark</h2>
+              <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4">
                 <NavChart
                   fundPoints={navHistory!.fund_points}
                   benchmarkPoints={navHistory!.benchmark_points}
@@ -409,13 +317,13 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
             </section>
 
             <section id="consistency" className="scroll-mt-28">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm uppercase tracking-wide text-slate-500">Rolling Returns</h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-semibold">Rolling returns</h2>
                 {/* Sets the HOLDING PERIOD for the summary sentence + spread bar below — distinct
                     from the bar chart's own "Rolling window"/"Show last" controls further down,
                     which plot a separate time series. Labelled explicitly since both are
                     "pick a duration" controls and easy to mistake for the same thing. */}
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2 text-sm text-slate-500">
                   <span>Holding period</span>
                   <div className="flex rounded-md border border-slate-800 overflow-hidden">
                     {ROLLING_WINDOW_OPTIONS.map((w) => (
@@ -432,7 +340,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                   </div>
                 </div>
               </div>
-              <div className="rounded-lg border border-slate-800 p-4 space-y-4">
+              <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4 space-y-4">
                 {rolling!.available ? (
                   <>
                     <p className="text-sm text-slate-300">
@@ -455,7 +363,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                           ] as const
                         ).map(([label, v]) => (
                           <div key={label}>
-                            <dt className="text-[11px] uppercase tracking-wide text-slate-500">{label}</dt>
+                            <dt className="text-sm text-slate-400">{label}</dt>
                             <dd className="text-sm font-mono tabular-nums text-slate-200 mt-0.5">{formatPct(v)}</dd>
                           </div>
                         ))}
@@ -503,9 +411,9 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                   content: (
                     <>
             <section id="risk" className="scroll-mt-28">
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">
-                Risk &amp; Survival
-                <span className="text-slate-600 normal-case tracking-normal ml-2">
+              <h2 className="text-xl font-semibold mb-3">
+                Risk
+                <span className="text-slate-600 ml-2 text-sm font-normal">
                   (assumes {formatNumber(risk!.risk_free_rate_pct)}% annual risk-free rate)
                 </span>
               </h2>
@@ -666,7 +574,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
             </section>
 
             <section>
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Drawdown</h2>
+              <h2 className="text-xl font-semibold mb-3">Drawdown</h2>
               {drawdown!.available ? (
                 <div className="space-y-3">
                   {(() => {
@@ -747,8 +655,8 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
             </section>
 
             <section id="market-cycles" className="scroll-mt-28">
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-1">Market-Cycle Behaviour</h2>
-              <p className="text-xs text-slate-600 mb-3">{marketRegimes!.methodology_note}</p>
+              <h2 className="text-xl font-semibold mb-1">Market-cycle behaviour</h2>
+              <p className="text-sm text-slate-600 mb-3">{marketRegimes!.methodology_note}</p>
               {marketRegimes!.regimes.length > 0 ? (
                 <>
                   <p className="text-sm text-slate-400 mb-3">
@@ -763,8 +671,8 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
             </section>
 
             <section>
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-1">Stress Test</h2>
-              <p className="text-xs text-slate-600 mb-3">{stressTest!.hypothetical_notice}</p>
+              <h2 className="text-xl font-semibold mb-1">Stress test</h2>
+              <p className="text-sm text-slate-600 mb-3">{stressTest!.hypothetical_notice}</p>
               <StressTestPanel scenarios={stressTest!.scenarios} />
             </section>
 
@@ -776,92 +684,12 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                   label: "Holdings",
                   content: (
                     <>
-        <section id="portfolio-impact" className="scroll-mt-28">
-          <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Portfolio DNA &amp; Concentration</h2>
-          {portfolio.available ? (
-            <div className="space-y-4">
-              <p className="text-xs text-slate-500">
-                Holdings as of {formatDate(portfolio.as_of_date)} · Source: {portfolio.source_name ?? "unknown"}
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <StatCard label="Holdings Disclosed" value={String(portfolio.total_holdings)} />
-                <StatCard
-                  label="Top 5 Weight"
-                  value={portfolio.top5_weight_pct !== null ? `${formatNumber(portfolio.top5_weight_pct, 1)}%` : "—"}
-                />
-                <StatCard
-                  label="Top 10 Weight"
-                  value={portfolio.top10_weight_pct !== null ? `${formatNumber(portfolio.top10_weight_pct, 1)}%` : "—"}
-                />
-                <StatCard
-                  label="HHI Concentration"
-                  value={portfolio.hhi !== null ? formatNumber(portfolio.hhi, 0) : "—"}
-                  hint={portfolio.hhi_label ? HHI_LABELS[portfolio.hhi_label] ?? portfolio.hhi_label : undefined}
-                  valueClassName={
-                    portfolio.hhi_label === "high_concentration"
-                      ? "text-rose-400"
-                      : portfolio.hhi_label === "moderate_concentration"
-                        ? "text-amber-400"
-                        : "text-emerald-400"
-                  }
-                />
-                {portfolio.average_ytm_pct !== null && (
-                  <StatCard
-                    label="Avg YTM"
-                    value={`${formatNumber(portfolio.average_ytm_pct, 2)}%`}
-                    hint={
-                      portfolio.credit_quality_coverage_pct !== null
-                        ? `Over ${formatNumber(portfolio.credit_quality_coverage_pct, 1)}% rated holdings`
-                        : undefined
-                    }
-                  />
-                )}
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Sector Allocation</h3>
-                  <AllocationBar slices={portfolio.sector_allocation} />
-                </div>
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Market-Cap Allocation</h3>
-                  <AllocationBar slices={portfolio.market_cap_allocation} />
-                </div>
-                <div className="rounded-lg border border-slate-800 p-4">
-                  <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Instrument-Type Allocation</h3>
-                  <AllocationBar slices={portfolio.instrument_type_allocation} />
-                </div>
-                {portfolio.credit_quality_allocation.length > 0 && (
-                  <div className="rounded-lg border border-slate-800 p-4">
-                    <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Credit-Quality Allocation</h3>
-                    <AllocationBar slices={portfolio.credit_quality_allocation} />
-                    {portfolio.credit_quality_coverage_pct !== null && (
-                      <p className="text-xs text-slate-500 mt-2">
-                        Covers {formatNumber(portfolio.credit_quality_coverage_pct, 1)}% of the portfolio (rated debt/
-                        money-market holdings only — equity holdings have no credit rating).
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-3">Top Holdings</h3>
-                <HoldingsTable holdings={portfolio.top_holdings} />
-              </div>
-              <p className="text-xs text-slate-500">
-                Weights shown are of disclosed holdings only ({formatNumber(portfolio.total_disclosed_weight_pct, 1)}%
-                of the portfolio) — remaining exposure (cash, undisclosed holdings) is not shown.
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500">No portfolio holdings data available for this fund yet.</p>
-          )}
-        </section>
+            <PortfolioSection portfolio={portfolio} />
 
                     </>
                   ),
                 },
+                { id: "fees", label: "Fees", content: <FeesTable fees={fund.fees ?? null} /> },
                 {
                   id: "summary",
                   label: "Summary",
@@ -869,7 +697,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                     <>
         {!variantError && returns && drawdown && rolling && marketRegimes && (
           <section id="summary" className="scroll-mt-28">
-            <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">Research Summary</h2>
+            <h2 className="text-xl font-semibold mb-3">Research summary</h2>
             <ResearchSummaryPanel
               points={buildResearchSummary({
                 category: fund.category,
@@ -885,7 +713,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
         )}
 
             <section>
-              <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">ThinkFin AI Summary</h2>
+              <h2 className="text-xl font-semibold mb-3">ThinkFin AI summary</h2>
               <AiSummaryPanel fundId={fundId} />
             </section>
                     </>
@@ -896,7 +724,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
           </>
         )}
 
-        <p className="text-xs text-slate-600 border-t border-slate-900 pt-4">
+        <p className="text-sm text-slate-600 border-t border-slate-900 pt-4">
           {(returns ?? risk ?? rolling ?? drawdown ?? portfolio)?.disclaimer ??
             "Historical performance does not guarantee future results."}
         </p>

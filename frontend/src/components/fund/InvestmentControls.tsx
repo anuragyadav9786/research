@@ -9,8 +9,8 @@ const SIP_FREQUENCY_OPTIONS: { value: SipFrequency; label: string }[] = [
   { value: "monthly", label: "Monthly" },
 ];
 
-/** Compact lumpsum/SIP amount + frequency inputs for the page header —
- * feeds the unified return cards further down the page via
+/** Compact lumpsum/SIP amount + frequency inputs —
+ * feeds the unified return cards right below via
  * InvestmentContext. Both lumpsum and SIP can be filled at once (their
  * values combine in each return card), not an either/or toggle. */
 export function InvestmentControls() {
@@ -18,13 +18,13 @@ export function InvestmentControls() {
     useInvestmentInputs();
 
   const inputClass =
-    "w-24 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-600";
+    "min-h-10 w-28 rounded-md border border-slate-700 bg-[var(--surface-1)] px-3 text-base text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-600";
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 sm:border-l sm:border-slate-800 sm:pl-4">
-      <span className="text-xs uppercase tracking-wide text-slate-500">Invest</span>
+    <div className="flex flex-wrap mb-3 items-center gap-2 text-sm text-slate-400">
+      <span className="w-full">See what your own amount would have become</span>
       <label className="flex items-center gap-1">
-        Lump
+        Once
         <input
           type="number"
           min="0"
@@ -53,7 +53,7 @@ export function InvestmentControls() {
         value={sipFrequency}
         onChange={(e) => setSipFrequency(e.target.value as SipFrequency)}
         disabled={!hasSip}
-        className="rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-sm text-slate-300 focus:outline-none focus:border-slate-600 disabled:opacity-50"
+        className="min-h-10 rounded-md border border-slate-700 bg-[var(--surface-1)] px-3 text-base text-slate-300 focus:outline-none focus:border-slate-600 disabled:opacity-50"
         aria-label="SIP frequency"
       >
         {SIP_FREQUENCY_OPTIONS.map((o) => (

@@ -51,26 +51,26 @@ export function CategoryBenchmarkRow({
   if (categoryValue === null && benchmarkValue === null) return null;
 
   return (
-    <div className="rounded-lg border border-slate-800 p-4 space-y-3">
-      <h3 className="text-xs uppercase tracking-wide text-slate-500">{label}: Fund vs. Category vs. Benchmark</h3>
+    <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4 space-y-3">
+      <h3 className="text-sm text-slate-400">{label}: Fund vs. Category vs. Benchmark</h3>
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <div className="text-xs text-slate-500">Fund</div>
+          <div className="text-sm text-slate-500">Fund</div>
           <div className="font-mono tabular-nums font-semibold text-slate-100 mt-0.5">{formatValue(fundValue)}</div>
         </div>
         <div>
-          <div className="text-xs text-slate-500">Category Avg</div>
+          <div className="text-sm text-slate-500">Category Avg</div>
           <div className="font-mono tabular-nums font-semibold text-slate-300 mt-0.5">
             {categoryValue !== null ? formatValue(categoryValue) : "—"}
           </div>
-          <div className="text-[11px] text-slate-600 mt-0.5">{categoryLabel}</div>
+          <div className="text-[13px] text-slate-600 mt-0.5">{categoryLabel}</div>
         </div>
         <div>
-          <div className="text-xs text-slate-500">Benchmark</div>
+          <div className="text-sm text-slate-500">Benchmark</div>
           <div className="font-mono tabular-nums font-semibold text-slate-300 mt-0.5">
             {benchmarkValue !== null ? formatValue(benchmarkValue) : benchmarkUnavailableLabel(benchmarkReason)}
           </div>
-          {benchmarkName && <div className="text-[11px] text-slate-600 mt-0.5">{benchmarkName}</div>}
+          {benchmarkName && <div className="text-[13px] text-slate-600 mt-0.5">{benchmarkName}</div>}
         </div>
       </div>
       {interpretation && <p className="text-sm text-slate-400">{interpretation}</p>}

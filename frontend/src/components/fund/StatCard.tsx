@@ -15,15 +15,15 @@ export function StatCard({
   ariaLabel?: string;
 }) {
   return (
-    <div className="rounded-lg border border-slate-800 p-4" aria-label={ariaLabel} role={ariaLabel ? "group" : undefined}>
-      <div className="text-xs uppercase tracking-wide text-slate-500" aria-hidden={ariaLabel ? true : undefined}>
+    <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4" aria-label={ariaLabel} role={ariaLabel ? "group" : undefined}>
+      <div className="text-sm text-slate-400" aria-hidden={ariaLabel ? true : undefined}>
         {label}
       </div>
-      <div className={`text-lg font-semibold mt-1 ${valueClassName}`} aria-hidden={ariaLabel ? true : undefined}>
+      <div className={`text-xl font-semibold mt-1 ${valueClassName}`} aria-hidden={ariaLabel ? true : undefined}>
         {value}
       </div>
       {hint && (
-        <div className="text-xs text-slate-500 mt-1" aria-hidden={ariaLabel ? true : undefined}>
+        <div className="text-sm text-slate-500 mt-1" aria-hidden={ariaLabel ? true : undefined}>
           {hint}
         </div>
       )}

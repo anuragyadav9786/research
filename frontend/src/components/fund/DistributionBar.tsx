@@ -34,6 +34,17 @@ export function DistributionBar({
 
   return (
     <div className="space-y-2">
+      {median !== null && (
+        // Sits over the median line, held inside the card at either end.
+        <div className="relative h-5 text-sm text-slate-300">
+          <span
+            className="absolute whitespace-nowrap"
+            style={{ left: `${toPct(median)}%`, transform: `translateX(-${toPct(median)}%)` }}
+          >
+            median {formatPct(median)}
+          </span>
+        </div>
+      )}
       <div className="relative h-8 rounded bg-slate-900 border border-slate-800 overflow-hidden">
         {/* Faint gridlines at fixed axis fractions (not data-derived) — when
          * two bars share one scale (scaleMin/scaleMax passed in), these land
@@ -64,13 +75,12 @@ export function DistributionBar({
           <div className="absolute top-0 bottom-0 w-px bg-slate-400" style={{ left: `${toPct(0)}%` }} title="0%" />
         )}
       </div>
-      <div className="flex justify-between text-xs text-slate-400">
+      <div className="flex justify-between text-sm text-slate-400">
         <span>worst {formatPct(min)}</span>
-        <span className="text-slate-300">median {formatPct(median)}</span>
         <span>best {formatPct(max)}</span>
       </div>
       {scaleMin !== undefined && scaleMax !== undefined && (axisMin !== min || axisMax !== max) && (
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[13px] text-slate-400">
           Shown on a shared scale ({formatPct(axisMin, 1)} to {formatPct(axisMax, 1)}) for direct comparison.
         </p>
       )}

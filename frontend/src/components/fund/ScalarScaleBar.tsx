@@ -48,7 +48,7 @@ export function ScalarScaleBar({
           title={formatValue(value)}
         />
       </div>
-      <div className="flex justify-between text-[11px] text-slate-500">
+      <div className="flex justify-between text-[13px] text-slate-500">
         <span>{formatValue(scaleMin)}</span>
         <span>{formatValue(scaleMax)}</span>
       </div>

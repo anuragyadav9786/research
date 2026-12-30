@@ -12,9 +12,9 @@ from pydantic import BaseModel, Field
 
 DISCLAIMER = (
     "Historical performance does not guarantee future results. All figures "
-    "are computed from historical NAV/benchmark data using the documented "
-    "methodology in docs/analytics-methodology.md and depend on data "
-    "quality and availability."
+    "are computed from historical NAV/benchmark data using the methods "
+    "on the Data & Methodology page, and depend on data quality and "
+    "availability."
 )
 
 

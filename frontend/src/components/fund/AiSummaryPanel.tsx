@@ -44,16 +44,16 @@ export function AiSummaryPanel({ fundId }: { fundId: number }) {
 
   if (!result!.available) {
     return (
-      <div className="rounded-lg border border-slate-800 p-4">
+      <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4">
         <p className="text-sm text-slate-500">{result!.reason}</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-slate-800 p-4 space-y-3">
+    <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4 space-y-3">
       <p className="text-sm text-slate-200 leading-relaxed">{result!.summary}</p>
-      <p className="text-xs text-slate-600 border-t border-slate-900 pt-3">{result!.ai_disclaimer}</p>
+      <p className="text-sm text-slate-600 border-t border-slate-900 pt-3">{result!.ai_disclaimer}</p>
     </div>
   );
 }

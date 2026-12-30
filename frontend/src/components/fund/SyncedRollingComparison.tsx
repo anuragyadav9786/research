@@ -50,7 +50,7 @@ export function SyncedRollingComparison({ fundA, fundB }: { fundA: FundBarInput;
         hoverValue={hoverValue}
         onHover={setHoverValue}
       />
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[13px] text-slate-500">
         Hover either bar to compare the same point on both, on a shared scale ({formatPct(scaleMin, 1)} to{" "}
         {formatPct(scaleMax, 1)}).{hoverValue !== null && <> Hovering: {formatPct(hoverValue, 2)}.</>}
       </p>
@@ -78,7 +78,7 @@ function ComparisonBar({
   if (min === null || max === null) {
     return (
       <div>
-        <p className="text-xs text-slate-400 mb-1">{label}</p>
+        <p className="text-sm text-slate-400 mb-1">{label}</p>
         <p className="text-sm text-slate-500">Not enough history to show a distribution.</p>
       </div>
     );
@@ -95,7 +95,7 @@ function ComparisonBar({
 
   return (
     <div>
-      <p className="text-xs text-slate-400 mb-1">{label}</p>
+      <p className="text-sm text-slate-400 mb-1">{label}</p>
       <div
         className="relative h-8 rounded bg-slate-900 border border-slate-800 overflow-hidden cursor-crosshair"
         onMouseMove={handleMove}
@@ -122,7 +122,7 @@ function ComparisonBar({
           />
         )}
       </div>
-      <div className="flex justify-between text-xs text-slate-400 mt-1">
+      <div className="flex justify-between text-sm text-slate-400 mt-1">
         <span>worst {formatPct(min)}</span>
         <span className="text-slate-300">median {formatPct(median)}</span>
         <span>best {formatPct(max)}</span>
