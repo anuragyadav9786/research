@@ -7,7 +7,6 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from app.schemas.market_regime import METHODOLOGY_NOTE as MARKET_REGIME_METHODOLOGY_NOTE
 from app.schemas.portfolio_analysis import DrawdownEpisode, PortfolioAnalysisResponse
 
 CAS_DISCLAIMER = (
@@ -96,9 +95,8 @@ class CASRegimeInvestment(BaseModel):
 class CASInvestmentTiming(BaseModel):
     """Portfolio Analysis §14: how much money went in during each known
     market regime — purely descriptive, never a claim about whether the
-    timing was good or bad. See `methodology_note` for the same
-    illustrative-sample-data caveat the single-fund Market-Cycle
-    Behaviour Engine already carries; a purchase outside every known
+    timing was good or bad. `methodology_note` says where the periods
+    come from; a purchase outside every known
     regime window is counted as unclassified, never guessed."""
 
     regime_breakdown: list[CASRegimeInvestment]
@@ -107,7 +105,7 @@ class CASInvestmentTiming(BaseModel):
         ..., description="Purchases whose date falls outside every known regime window"
     )
     unclassified_purchase_count: int
-    methodology_note: str = MARKET_REGIME_METHODOLOGY_NOTE
+    methodology_note: str
 
 
 class CASSchemeOverview(BaseModel):

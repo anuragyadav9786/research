@@ -33,6 +33,7 @@ doesn't have returns `404`, not a fabricated/substituted result.
 | `POST /api/portfolio/analyse` | Multi-fund Portfolio Analysis (Phase 9): combine 2-10 funds by weight into look-through holdings, sector/market-cap allocation, concentration, pairwise overlap, and portfolio-level risk/drawdown. **Stateless** — see below. |
 | `GET /api/funds/{fund_id}/market-regimes` | Market-Cycle Behaviour (Phase 10): fund vs. benchmark return, volatility and max drawdown within each defined market regime, plus a deterministic outperform/underperform summary per regime. |
 | `GET /api/admin/holdings/fund-houses`, `POST /api/admin/holdings/check`, `POST /api/admin/holdings/save` | Private: the holdings upload page. Needs the `X-Admin-Password` header (percent-encoded); `503` until `ADMIN_PASSWORD` is set. `check` stores nothing; `save` takes the same files plus the `fingerprint` that `check` returned, and stores only the funds `check` listed as ready. |
+| `GET /api/market/pulse` | Market Pulse page: 1-month, 1-year and 5-year (per year) returns of the main indices already stored, and the past rises and falls of the Nifty 500 with the other indices over the same dates. Fetches nothing itself. |
 | `GET /api/market/regimes` | Plain reference list of all defined market regimes (name, type, date range) — no fund attached. |
 | `GET /api/funds/{fund_id}/stress-test` | Stress-Test Engine (Phase 11): hypothetical scenario impact estimates. 3 of 7 spec scenarios are computed (broad market via beta, midcap/sector via disclosed exposure); the other 4 (rates, recession, INR, inflation) are explicitly marked `available: false` — no fabricated sensitivities for data this platform doesn't have. |
 | `GET /api/funds/{fund_id}/ai-summary` | AI Explanation Layer (Phase 12): a human-readable summary generated from the same figures the other endpoints above already computed. The AI performs no calculation and every number it writes is verified against those figures before being returned — see below. |
@@ -147,12 +148,11 @@ has not been exercised end-to-end against the real API. Set
   `common_securities_count` are the same whichever fund is `{fund_id}`
   and whichever is `compare_to` — verified in
   `test_overlap_is_symmetric_in_weighted_pct`.
-- **`/market-regimes` never hides where its regime data comes from.**
-  Every response carries a `methodology_note` stating plainly that the
-  current sample dataset's regimes are illustrative windows over
-  synthetic data, not verified real-world market classifications — see
-  `docs/data-sources.md`. Regime summaries are deterministic string
-  templates built from the computed return numbers, never an LLM call.
+- **`/market-regimes` says where its periods come from.** Every response
+  carries a `methodology_note`. Periods are worked out from the Nifty 500
+  (`docs/analytics-methodology.md`); without that history, the labelled
+  sample rows are used. Summaries are string templates built from the
+  computed returns, never an LLM call.
 - **`/stress-test` is honest about what it can't model.** Four of the
   seven spec scenarios (interest rates, recession, INR depreciation,
   inflation) come back `available: false` with a specific `reason` —

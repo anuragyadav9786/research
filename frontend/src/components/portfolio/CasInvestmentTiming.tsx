@@ -3,14 +3,6 @@ import { Disclosure } from "@/components/fund/Disclosure";
 import { formatRupees } from "@/lib/format";
 import type { CASInvestmentTiming as CASInvestmentTimingData } from "@/types/cas";
 
-const REGIME_TYPE_LABELS: Record<string, string> = {
-  bull: "Bull",
-  correction: "Correction",
-  high_volatility: "High Volatility",
-  crash: "Crash",
-  recovery: "Recovery",
-};
-
 /** Portfolio Analysis §14: how much money went in during each known
  * market regime — purely descriptive, never a claim about whether the
  * timing was good or bad (no buy/sell framing, per the module's
@@ -24,7 +16,7 @@ export function CasInvestmentTiming({ timing }: { timing: CASInvestmentTimingDat
 
   const slices = [
     ...timing.regime_breakdown.map((r) => ({
-      label: REGIME_TYPE_LABELS[r.regime_type] ?? r.regime_name,
+      label: r.regime_name,
       value: r.invested_amount,
       weight_pct: (r.invested_amount / totalInvested) * 100,
     })),
@@ -46,11 +38,11 @@ export function CasInvestmentTiming({ timing }: { timing: CASInvestmentTimingDat
       {timing.unclassified_purchase_count > 0 && (
         <p className="text-xs text-slate-500">
           {timing.unclassified_purchase_count} purchase{timing.unclassified_purchase_count === 1 ? "" : "s"} (
-          {formatRupees(timing.unclassified_invested_amount)}) fell outside every date window this platform has a
-          market-regime classification for.
+          {formatRupees(timing.unclassified_invested_amount)}) were made before the first market rise or fall we
+          have on record.
         </p>
       )}
-      <Disclosure label="What are these market regimes?">
+      <Disclosure label="Where do these periods come from?">
         <p className="text-sm text-slate-400">{timing.methodology_note}</p>
       </Disclosure>
     </div>
