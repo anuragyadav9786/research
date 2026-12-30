@@ -5,9 +5,11 @@
 # they're secrets/environment-specific values (see docs/deployment.md).
 services:
   - type: web
-    name: thinkfin-backend
+    name: thinkfin-backend-singapore
     runtime: python
     plan: free
+    # Beside the database: each request asks it several questions in turn.
+    region: singapore
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # alembic.ini's script_location is `%(here)s/../database/migrations`,
@@ -29,6 +31,8 @@ services:
         value: ThinkFin Research Engine
       - key: ENVIRONMENT
         value: production
+      - key: PYTHON_VERSION
+        value: 3.14.3
 
   # Monthly worker: fetches AMC portfolio-disclosure Excel files and
   # stores them in Google Drive (see portfolio-fetcher/README.md).

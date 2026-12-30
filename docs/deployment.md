@@ -57,6 +57,14 @@ The monthly steps, from download to pull request, are in
 by these files. Yearly fees come from AMFI in the daily run
 (`data_pipeline/orchestration/expense_ratio_sync.py`).
 
+## Where everything runs
+
+The website's server (Vercel, `sin1` in `frontend/vercel.json`), the backend
+(Render) and the database (Supabase) are all in Singapore since 30 December
+2026. Keep them together: a page asks the database several questions one after
+another, so distance between them is what makes pages slow. Render has no
+region in India.
+
 ## Backend hosting (Render)
 
 The FastAPI backend needs a host reachable from the deployed frontend.
