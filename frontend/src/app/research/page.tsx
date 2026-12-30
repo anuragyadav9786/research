@@ -331,7 +331,7 @@ export default async function ResearchPage({
                 By a share or bond a fund holds
               </Link>
               <Link href="/research/screener" className="text-indigo-500 underline underline-offset-4">
-                Fund screener
+                Sort by growth, 1 month to 5 years
               </Link>
             </div>
             <ExploreResearchFilters filters={discoveryFilters} activeKey={discover} />
