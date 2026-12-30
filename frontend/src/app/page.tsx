@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpen, Briefcase, GitCompare, TrendingUp } from "lucide-react";
 
 import { HomeSearch } from "@/components/home/HomeSearch";
+import { HIGHEST_RETURNS } from "@/lib/constants";
 
 const CARDS = [
   { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp, tint: "bg-indigo-500 text-[#ffffff]" },
@@ -54,6 +55,9 @@ export default function Home() {
         <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
           <Link href="/research" className={LINK_CLASS}>
             Browse all funds
+          </Link>
+          <Link href={HIGHEST_RETURNS.href} className={LINK_CLASS}>
+            {HIGHEST_RETURNS.name}
           </Link>
           <Link href="/calculators" className={LINK_CLASS}>
             Saving and goal calculators

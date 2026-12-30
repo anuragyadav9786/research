@@ -9,3 +9,7 @@ export const FUND_CATEGORIES = ["Large Cap", "Flexi Cap", "Mid Cap", "Small Cap"
 
 /** Fees on the fund list are shown in rupees on this much money. */
 export const EXAMPLE_AMOUNT = 10000;
+
+/** The list of funds that grew most. Change the name here and it changes on
+ * the page, in its browser title and on the home page. */
+export const HIGHEST_RETURNS = { name: "Highest past returns", href: "/research/highest-returns" } as const;

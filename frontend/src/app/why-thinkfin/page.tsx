@@ -104,7 +104,7 @@ export default function WhyThinkFinPage() {
           <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-3">What ThinkFin does not do</h2>
           <ul className="text-sm text-slate-400 space-y-1.5 list-disc list-inside">
             <li>It does not tell you what to invest in, or recommend buying, holding, or selling anything.</li>
-            <li>It does not produce arbitrary scores, rankings, or labels like &ldquo;Best Fund&rdquo; or &ldquo;Winner.&rdquo;</li>
+            <li>It does not produce arbitrary scores or labels like &ldquo;Best Fund&rdquo; or &ldquo;Winner.&rdquo;</li>
             <li>It does not guarantee future results from historical behaviour.</li>
           </ul>
           <p className="text-sm text-slate-400 mt-3">
