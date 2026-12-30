@@ -98,8 +98,13 @@ class IndexableFundsResponse(BaseModel):
     fund_ids: list[int]
 
 
+class FundListItem(FundSummary):
+    growth_3y_pct: float | None = Field(..., description="Growth per cent a year over the last 3 years; null if unknown")
+    fee_pct: float | None = Field(..., description="Direct plan's total yearly fee in per cent; null if unknown")
+
+
 class FundListResponse(BaseModel):
-    items: list[FundSummary]
+    items: list[FundListItem]
     has_more: bool = Field(..., description="True if more funds exist past this page's offset+limit")
 
 

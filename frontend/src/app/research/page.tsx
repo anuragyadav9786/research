@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { FundFigures } from "@/components/fund/FundFigures";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { PERSONAS } from "@/lib/constants";
@@ -14,6 +15,11 @@ export const metadata = {
 
 const PAGE_SIZE = 50;
 
+const SORTS = [
+  ["growth", "Growth"],
+  ["fee", "Lowest fee"],
+] as const;
+
 export default async function ResearchPage({
   searchParams,
 }: {
@@ -26,10 +32,13 @@ export default async function ResearchPage({
     page?: string;
     persona?: string;
     discover?: string;
+    sort?: string;
   }>;
 }) {
-  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover } = await searchParams;
+  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover, sort: sortParam } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
+
+  const sort = SORTS.find(([key]) => key === sortParam)?.[0];
 
   const { filters: discoveryFilters } = await getDiscoveryFilters().catch(() => ({ filters: [] }));
 
@@ -42,6 +51,7 @@ export default async function ResearchPage({
     if (amc) qs.set("amc", amc);
     if (nextGroup) qs.set("group", nextGroup);
     if (nextSub) qs.set("sub", nextSub);
+    if (sort) qs.set("sort", sort);
     const query = qs.toString();
     return query ? `/research?${query}` : "/research";
   }
@@ -76,6 +86,7 @@ export default async function ResearchPage({
         group,
         sub_category: sub,
         amc,
+        sort,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
       });
@@ -92,7 +103,7 @@ export default async function ResearchPage({
   // filter shouldn't label results with the wrong persona's copy.
   const persona = PERSONAS.find((p) => p.id === personaId && p.categories?.join(",") === category);
 
-  function pageUrlFor(targetPage: number) {
+  function pageUrlFor(targetPage: number, targetSort: string | undefined = sort) {
     const qs = new URLSearchParams();
     if (search) qs.set("search", search);
     if (category) qs.set("category", category);
@@ -100,6 +111,7 @@ export default async function ResearchPage({
     if (sub) qs.set("sub", sub);
     if (amc) qs.set("amc", amc);
     if (persona) qs.set("persona", persona.id);
+    if (targetSort) qs.set("sort", targetSort);
     if (targetPage > 1) qs.set("page", String(targetPage));
     const query = qs.toString();
     return query ? `/research?${query}` : "/research";
@@ -192,6 +204,7 @@ export default async function ResearchPage({
               {amc && <input type="hidden" name="amc" value={amc} />}
               {group && <input type="hidden" name="group" value={group} />}
               {sub && <input type="hidden" name="sub" value={sub} />}
+              {sort && <input type="hidden" name="sort" value={sort} />}
             </form>
 
             {groups.length > 0 && (
@@ -235,6 +248,28 @@ export default async function ResearchPage({
               )}
             </div>
 
+            {funds.length > 0 && (
+              <div className="space-y-2">
+                <nav aria-label="Sort funds" className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-sm text-slate-400">Sort by</span>
+                  {/* "" rather than undefined, which would keep the current sort. */}
+                  {[["", search ? "Best match" : "Name"] as const, ...SORTS].map(([key, label]) => (
+                    <Link
+                      key={key}
+                      href={pageUrlFor(1, key)}
+                      aria-current={key === (sort ?? "") ? "true" : undefined}
+                      className={chipClass(key === (sort ?? ""))}
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+                <p className="text-sm text-slate-500">
+                  Figures are for the Direct plan. Past growth does not tell you future growth.
+                </p>
+              </div>
+            )}
+
             {funds.length === 0 ? (
               <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
                 No fund found. Try fewer words, such as the fund house name.
@@ -254,6 +289,7 @@ export default async function ResearchPage({
                         </span>
                         {fund.amc_name}
                       </span>
+                      <FundFigures growth={fund.growth_3y_pct} fee={fund.fee_pct} />
                     </Link>
                   </li>
                 ))}

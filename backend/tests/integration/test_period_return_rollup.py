@@ -14,7 +14,7 @@ import pytest
 
 import data_pipeline.orchestration.period_return_rollup as rollup_module
 from app.core.database import SessionLocal
-from app.models.reference import Scheme, SchemeVariant
+from app.models.reference import SchemeVariant
 from app.models.timeseries import FundPeriodReturn
 from data_pipeline.orchestration.period_return_rollup import (
     PERIODS,
@@ -52,53 +52,24 @@ def test_months_before_handles_month_length_and_leap_years():
     assert _months_before(date(2024, 3, 31), 1) == date(2024, 2, 29)
 
 
-def test_eligible_variants_excludes_regular_plan_and_schemes_with_no_benchmark(seeded_variants, db):
-    """Real production never sets Scheme.benchmark_id automatically except
-    via benchmark_catalogue_sync.py (AMFI's own confirmed Equity
-    classification) — so this test controls benchmark_id directly, rather
-    than relying on seed_sample_data.py's synthetic assignments (which
-    set a benchmark_id on its debt scheme too, for unrelated analytics
-    test purposes)."""
-    scheme_ids = {v.scheme_id for v in seeded_variants}
-    original_benchmark_ids = {
-        s.id: s.benchmark_id for s in db.query(Scheme).filter(Scheme.id.in_(scheme_ids))
-    }
-    debt_scheme_ids = {s.id for s in db.query(Scheme).filter(Scheme.category.ilike("Debt%"))}
-    equity_scheme_ids = scheme_ids - debt_scheme_ids
-    assert equity_scheme_ids, "expected at least one non-debt seeded scheme"
-
+def test_eligible_variants_are_every_direct_growth_fund(seeded_variants, db):
+    debt = next(v for v in seeded_variants if v.scheme.category.lower().startswith("debt"))
+    original = debt.scheme.benchmark_id
     try:
-        # Simulate the real post-sync state: equity schemes have a
-        # confirmed benchmark, the debt scheme never got one.
-        for scheme_id, original in original_benchmark_ids.items():
-            scheme = db.get(Scheme, scheme_id)
-            scheme.benchmark_id = original if scheme_id in equity_scheme_ids else None
+        debt.scheme.benchmark_id = None
         # A Regular Plan row left over from before Direct-only must not count.
-        db.add(SchemeVariant(scheme_id=min(equity_scheme_ids), plan="regular", option="growth", amfi_code="ROLLREG001"))
+        db.add(SchemeVariant(scheme_id=debt.scheme_id, plan="regular", option="growth", amfi_code="ROLLREG001"))
         db.commit()
 
         eligible = _eligible_variants(db)
 
-        direct_codes = {v.amfi_code for v in seeded_variants if v.scheme_id in equity_scheme_ids}
-        debt_codes = {v.amfi_code for v in seeded_variants if v.scheme_id in debt_scheme_ids}
-
-        # Every direct-plan, confirmed-benchmark seeded code is present...
-        assert direct_codes <= eligible.keys()
-        # ...and no regular-plan or no-benchmark (debt) seeded code leaked in.
+        # Neither being a debt fund nor having no benchmark leaves a fund out.
+        assert {v.amfi_code for v in seeded_variants if v.plan == "direct"} <= eligible.keys()
         assert "ROLLREG001" not in eligible
-        assert not (debt_codes & eligible.keys())
     finally:
-        for scheme_id, original in original_benchmark_ids.items():
-            db.get(Scheme, scheme_id).benchmark_id = original
+        debt.scheme.benchmark_id = original
         db.query(SchemeVariant).filter(SchemeVariant.amfi_code == "ROLLREG001").delete()
         db.commit()
-
-
-def test_eligible_variants_leaves_out_non_equity_funds_that_have_a_benchmark(seeded_variants, db):
-    debt = next(v for v in seeded_variants if v.plan == "direct" and v.scheme.category.lower().startswith("debt"))
-    assert debt.scheme.benchmark_id is not None
-
-    assert debt.amfi_code not in _eligible_variants(db)
 
 
 def test_rollup_computes_real_returns_and_overwrites_on_rerun(seeded_variants, db, monkeypatch):

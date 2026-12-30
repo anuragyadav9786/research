@@ -6,6 +6,7 @@ import { LoadHistory } from "./LoadHistory";
 import { MarketCard } from "./MarketCard";
 import { MoneyCard } from "./MoneyCard";
 import { OwnsCard } from "./OwnsCard";
+import { ShortAnswer } from "./ShortAnswer";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { ApiError, getFundPortfolio } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
@@ -23,6 +24,8 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
   }
   const portfolio = await ownsLoading;
   const category = plainCategory(fund.category);
+  const years = figures ? lastCalendarYears(figures.history.fund_points, figures.history.benchmark_points) : [];
+  const since = figures?.history.fund_points[0]?.date ?? null;
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
@@ -45,14 +48,21 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
         <LoadHistory fundId={fund.id} />
       ) : figures ? (
         <>
+          <ShortAnswer
+            once={figures.once}
+            years={years}
+            amfiReturns={fund.amfi_returns}
+            drawdown={figures.drawdown}
+            since={since}
+          />
           <MoneyCard once={figures.once} monthly={figures.monthly} />
           <div className="grid gap-5 md:grid-cols-2">
             <MarketCard
-              years={lastCalendarYears(figures.history.fund_points, figures.history.benchmark_points)}
+              years={years}
               benchmarkName={figures.history.benchmark_name}
               amfiReturns={fund.amfi_returns}
             />
-            <FallCard drawdown={figures.drawdown} since={figures.history.fund_points[0]?.date ?? null} />
+            <FallCard drawdown={figures.drawdown} since={since} />
           </div>
         </>
       ) : (

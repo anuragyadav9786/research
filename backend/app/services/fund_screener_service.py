@@ -38,7 +38,15 @@ def get_fund_screener(db: Session, sort_by: str, sort_dir: str, limit: int) -> d
         .join(Scheme, Scheme.id == SchemeVariant.scheme_id)
         .join(FundFamily, FundFamily.id == Scheme.fund_family_id)
         .join(AMC, AMC.id == FundFamily.amc_id)
-        .where(SchemeVariant.plan == "direct", SchemeVariant.option == "growth")
+        # Equity funds with an AMFI-disclosed benchmark. Every AMFI equity
+        # category starts with "Equity"; "not Debt" would be too loose, as real
+        # categories include "Income/Debt Oriented Schemes - *".
+        .where(
+            SchemeVariant.plan == "direct",
+            SchemeVariant.option == "growth",
+            Scheme.benchmark_id.is_not(None),
+            Scheme.category.ilike("Equity%"),
+        )
     ).all()
 
     as_of_date = None

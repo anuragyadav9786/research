@@ -24,6 +24,12 @@ export interface FundSummary {
   benchmark_name: string | null;
 }
 
+/** The figures are null when we do not have them. */
+export interface FundListItem extends FundSummary {
+  growth_3y_pct: number | null;
+  fee_pct: number | null;
+}
+
 export interface AmfiBenchmarkReturns {
   as_of_date: string;
   benchmark_name: string;
@@ -56,7 +62,7 @@ export interface FundDetail extends FundSummary {
 }
 
 export interface FundListResponse {
-  items: FundSummary[];
+  items: FundListItem[];
   has_more: boolean;
 }
 

@@ -1,4 +1,4 @@
-"""Daily fund-screener rollup: 1m/3m/6m/1y/3y/5y point-to-point returns
+"""Daily rollup for the fund list and screener: 1m/3m/6m/1y/3y/5y point-to-point returns
 for every eligible scheme_variant, into fund_period_returns.
 
 Design (see the plan this was agreed against): rather than storing a NAV
@@ -11,12 +11,9 @@ discards the snapshots once done. Nothing beyond the computed return
 itself is persisted, so storage is bounded at
 (eligible scheme count x 6 periods) regardless of how long this runs.
 
-Eligible scope: Direct Plan + Growth option, an Equity category, AND
-Scheme.benchmark_id set (see _eligible_variants). Every AMFI equity
-category starts with "Equity", including the legacy "Equity Schemes - *"
-spelling. The category test is needed because benchmark_catalogue_sync.py
-records benchmarks for every type of fund; "not Debt" would be too loose,
-as real categories include "Income/Debt Oriented Schemes - *".
+Eligible scope: every Direct Plan + Growth option fund, for the fund list.
+The snapshots already hold all of them. The screener shows only equity
+funds and picks those out itself (see fund_screener_service.py).
 
 Anchor dates are computed by calendar months (1/3/6/12/36/60 months back
 from today), clamped to the target month's real last day when today's
@@ -33,7 +30,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.reference import Scheme, SchemeVariant
+from app.models.reference import SchemeVariant
 from data_pipeline.sources.amfi.portal_history import (
     PortalHistoryFetchError,
     fetch_portal_history_for_date,
@@ -93,17 +90,12 @@ def _months_before(d: date, months: int) -> date:
 
 def _eligible_variants(db: Session) -> dict[str, int]:
     """{amfi_code: scheme_variant_id} for Direct Plan + Growth option
-    scheme_variants of Equity schemes that have an AMFI-disclosed
-    benchmark — the fund screener's scope."""
+    scheme_variants."""
     rows = db.execute(
-        select(SchemeVariant.amfi_code, SchemeVariant.id)
-        .join(Scheme, Scheme.id == SchemeVariant.scheme_id)
-        .where(
+        select(SchemeVariant.amfi_code, SchemeVariant.id).where(
             SchemeVariant.plan == "direct",
             SchemeVariant.option == "growth",
             SchemeVariant.amfi_code.is_not(None),
-            Scheme.benchmark_id.is_not(None),
-            Scheme.category.ilike("Equity%"),
         )
     ).all()
 
