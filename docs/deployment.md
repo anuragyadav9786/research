@@ -112,6 +112,12 @@ tables, and fails if any table differs afterwards. Pause the daily and weekly
 workflows first, so nothing is saved to the old database after the copy. The
 two timers above are not copied: recreate them in the new project.
 
+The database and the backend are both in Oregon (Supabase `us-west-2`,
+Render `oregon`), moved there from Seoul on 30 December 2026. Keep them side
+by side: one page makes several database trips. Singapore was tried and
+dropped, because niftyindices.com refuses requests from Render's servers
+there (HTTP 403), which would stop index prices.
+
 ## Frontend hosting
 
 Vercel, deployed —
