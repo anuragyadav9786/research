@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useOptimistic, useTransition } from "react";
 
+import { showPageLoad } from "@/components/layout/PageLoadSign";
 import { EXAMPLE_AMOUNT } from "@/lib/constants";
 import { formatRupees } from "@/lib/format";
 import { MAX_FEES, MIN_GROWTHS } from "@/lib/fundFilters";
@@ -17,7 +18,7 @@ export function FigureFilters({ minGrowth, maxFee }: { minGrowth?: number; maxFe
   // Shows a pick at once, while the list is still loading.
   const [picked, setPicked] = useOptimistic({ growth: String(minGrowth ?? ""), fee: String(maxFee ?? "") });
 
-  function pick(name: "growth" | "fee", value: string) {
+  function pick(name: "growth" | "fee", value: string, element: Element) {
     const next = { ...picked, [name]: value };
     const qs = new URLSearchParams(params);
     for (const [key, figure] of Object.entries(next)) {
@@ -25,9 +26,11 @@ export function FigureFilters({ minGrowth, maxFee }: { minGrowth?: number; maxFe
       else qs.delete(key);
     }
     qs.delete("page");
+    const href = qs.size ? `/research?${qs}` : "/research";
+    showPageLoad(href, element);
     startTransition(() => {
       setPicked(next);
-      router.push(qs.size ? `/research?${qs}` : "/research", { scroll: false });
+      router.push(href, { scroll: false });
     });
   }
 
@@ -37,13 +40,13 @@ export function FigureFilters({ minGrowth, maxFee }: { minGrowth?: number; maxFe
         <Picker
           label="Yearly growth, 3 years"
           value={picked.growth}
-          onPick={(value) => pick("growth", value)}
+          onPick={(value, element) => pick("growth", value, element)}
           options={MIN_GROWTHS.map((pct) => [String(pct), `${pct}% or more`])}
         />
         <Picker
           label={`Yearly fee on ${formatRupees(EXAMPLE_AMOUNT)}`}
           value={picked.fee}
-          onPick={(value) => pick("fee", value)}
+          onPick={(value, element) => pick("fee", value, element)}
           options={MAX_FEES.map((pct) => [String(pct), `${formatRupees((EXAMPLE_AMOUNT * pct) / 100)} or less`])}
         />
       </div>
@@ -66,7 +69,7 @@ function Picker({
 }: {
   label: string;
   value: string;
-  onPick: (value: string) => void;
+  onPick: (value: string, element: Element) => void;
   options: [string, string][];
 }) {
   const id = useId();
@@ -79,7 +82,7 @@ function Picker({
         <select
           id={id}
           value={value}
-          onChange={(e) => onPick(e.target.value)}
+          onChange={(e) => onPick(e.target.value, e.target)}
           className={`h-12 w-full cursor-pointer appearance-none truncate rounded-2xl border bg-[var(--surface-1)] pl-4 pr-9 text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
             value ? "border-indigo-500 font-semibold text-indigo-500" : "border-slate-800 text-slate-300 hover:border-slate-700"
           }`}

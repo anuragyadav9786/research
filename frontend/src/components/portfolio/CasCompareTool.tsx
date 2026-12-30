@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Busy } from "@/components/layout/Busy";
 import { ApiError, compareCasStatements } from "@/lib/api";
 import { formatDate, formatPct, formatRupees, signColorClass } from "@/lib/format";
 import { Disclosure } from "@/components/fund/Disclosure";
@@ -135,9 +136,10 @@ export function CasCompareTool() {
         <button
           type="submit"
           disabled={loading || !previousFile || !currentFile}
+          aria-busy={loading}
           className="rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 text-sm font-medium text-[#ffffff] hover:bg-indigo-700 disabled:opacity-50"
         >
-          {loading ? "Comparing…" : "Compare"}
+          {loading ? <Busy>Comparing…</Busy> : "Compare"}
         </button>
       </form>
 

@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useTransition } from "react";
+
+import { Busy } from "@/components/layout/Busy";
 
 /** Next.js's error boundary for this route segment and everything under it.
  * Without this, an unhandled fetch failure (backend down, a 500) fell
@@ -9,6 +12,9 @@ import { useEffect } from "react";
  * mode on this site (empty results, a missing fund) already gets a
  * branded, explained state; this was the one gap where it didn't. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -24,10 +30,18 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <div className="flex items-center justify-center gap-4 pt-1">
           <button
             type="button"
-            onClick={reset}
+            disabled={retrying}
+            aria-busy={retrying}
+            onClick={() =>
+              startRetry(() => {
+                // reset() alone redraws the same failed answer.
+                router.refresh();
+                reset();
+              })
+            }
             className="text-sm rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 font-medium text-[#ffffff] hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
           >
-            Try again
+            {retrying ? <Busy>Trying again…</Busy> : "Try again"}
           </button>
           <Link
             href="/"

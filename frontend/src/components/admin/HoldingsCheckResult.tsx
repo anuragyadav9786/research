@@ -1,3 +1,4 @@
+import { Busy } from "@/components/layout/Busy";
 import { formatDate } from "@/lib/format";
 import type { HoldingsCheck } from "@/types/adminHoldings";
 
@@ -98,9 +99,10 @@ export function HoldingsCheckResult({
             type="button"
             onClick={onSave}
             disabled={saving}
+            aria-busy={saving}
             className="h-12 w-full rounded-full bg-indigo-500 font-semibold text-[#ffffff] hover:bg-indigo-700 disabled:opacity-40"
           >
-            {saving ? "Saving…" : `Save ${plural(check.ready.length, "fund")}`}
+            {saving ? <Busy>Saving…</Busy> : `Save ${plural(check.ready.length, "fund")}`}
           </button>
           <p className="text-sm text-slate-500">
             {replacing > 0 && `${plural(replacing, "fund")} already saved for this month will be replaced. `}

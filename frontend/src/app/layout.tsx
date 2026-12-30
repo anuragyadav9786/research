@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 
+import { PageLoadSign } from "@/components/layout/PageLoadSign";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { VisitorCounts } from "@/components/layout/VisitorCounts";
 import { SITE_URL } from "@/lib/site";
@@ -37,6 +39,9 @@ export default function RootLayout({
         {children}
         <SiteFooter />
         <VisitorCounts />
+        <Suspense fallback={null}>
+          <PageLoadSign />
+        </Suspense>
       </body>
     </html>
   );

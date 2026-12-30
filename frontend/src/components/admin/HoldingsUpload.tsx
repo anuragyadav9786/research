@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { HoldingsCheckResult } from "@/components/admin/HoldingsCheckResult";
+import { Busy } from "@/components/layout/Busy";
 import { ApiError, checkHoldings, saveHoldings } from "@/lib/api";
 import type { FundHouse, HoldingsCheck, HoldingsSaved } from "@/types/adminHoldings";
 
@@ -137,9 +138,10 @@ export function HoldingsUpload({ password, fundHouses }: { password: string; fun
           <button
             type="submit"
             disabled={files.length === 0}
+            aria-busy={busy === "check"}
             className="h-12 w-full rounded-full bg-indigo-500 font-semibold text-[#ffffff] hover:bg-indigo-700 disabled:opacity-40"
           >
-            {busy === "check" ? "Reading the files…" : "Check these files"}
+            {busy === "check" ? <Busy>Reading the files…</Busy> : "Check these files"}
           </button>
           <p className="text-sm text-slate-500">Checking does not save anything.</p>
         </fieldset>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Busy } from "@/components/layout/Busy";
 import { ApiError, getFundAiSummary } from "@/lib/api";
 import type { AISummaryResponse } from "@/types/aiSummary";
 
@@ -31,9 +32,10 @@ export function AiSummaryPanel({ fundId }: { fundId: number }) {
       <button
         onClick={handleGenerate}
         disabled={loading}
+        aria-busy={loading}
         className="text-sm rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 font-medium text-[#ffffff] hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
       >
-        {loading ? "Generating…" : "Generate AI Summary"}
+        {loading ? <Busy>Generating…</Busy> : "Generate AI Summary"}
       </button>
     );
   }
