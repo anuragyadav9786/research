@@ -4,7 +4,10 @@ returns/risk/drawdown dicts (the same shapes fund_analytics_service.py's
 compute_returns/compute_risk/compute_drawdown produce)."""
 from datetime import date
 
-from data_pipeline.orchestration.precompute_metrics import _rows_for_variant
+import pandas as pd
+import pytest
+
+from data_pipeline.orchestration.precompute_metrics import _rows_for_variant, _three_year_figures
 
 CALC_DATE = date(2026, 9, 12)
 VERSION = "v-test"
@@ -94,3 +97,13 @@ def test_rows_carry_correct_identity_fields():
     assert rows[0]["scheme_variant_id"] == 42
     assert rows[0]["calc_date"] == CALC_DATE
     assert rows[0]["analytics_version"] == VERSION
+
+
+def test_three_year_figures_only_for_funds_with_three_years_of_prices():
+    dates = pd.bdate_range("2020-01-01", "2026-01-01")
+    nav = pd.Series(100.0, index=dates)
+    nav.loc["2021-01-01":"2021-06-01"] = 40.0  # a crash outside the last three years
+    nav.loc["2025-03-03"] = 90.0
+
+    assert _three_year_figures(nav, 0.06)["max_drawdown_3y_pct"] == pytest.approx(-10.0)
+    assert _three_year_figures(nav.loc["2024-01-01":], 0.06) == {}

@@ -459,6 +459,23 @@ def compute_rolling_return_series(nav: pd.Series, window: str, lookback: str, to
     }
 
 
+def last_three_years(nav: pd.Series) -> pd.Series | None:
+    """The part of `nav` covering its last three years, or None if it does
+    not reach back that far (or has a hole where the period starts)."""
+    if nav.empty:
+        return None
+    nav = nav.sort_index()
+    start, _, _ = _resolve_return_window(nav, nav.index[-1], nav.index[0], 3, nav_history_backfilled=False)
+    return None if start is None else nav.loc[start:]
+
+
+def compute_fall_and_volatility(nav: pd.Series, risk_free_rate_annual: float) -> tuple[float | None, float | None]:
+    """(biggest fall, volatility) of exactly the prices given, in per cent."""
+    drawdown = compute_drawdown(nav)
+    risk = compute_risk(nav, None, risk_free_rate_annual)
+    return drawdown["max_drawdown_pct"], risk["volatility_pct"]
+
+
 def compute_drawdown(nav: pd.Series) -> dict:
     if len(nav) < MIN_OBSERVATIONS_FOR_RISK:
         return {

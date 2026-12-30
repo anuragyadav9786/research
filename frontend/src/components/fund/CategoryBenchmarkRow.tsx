@@ -31,6 +31,7 @@ export function CategoryBenchmarkRow({
   fundValue,
   categoryValue,
   categoryLabel,
+  categoryFunds,
   benchmarkValue,
   benchmarkName,
   benchmarkReason,
@@ -41,6 +42,8 @@ export function CategoryBenchmarkRow({
   fundValue: number;
   categoryValue: number | null;
   categoryLabel: string;
+  /** How many funds the category average is made of. */
+  categoryFunds: number;
   benchmarkValue: number | null;
   benchmarkName: string | null;
   /** "no_benchmark_mapped" | "data_unavailable" | "insufficient_history" | null — see BENCHMARK_REASON_LABELS. */
@@ -61,9 +64,12 @@ export function CategoryBenchmarkRow({
         <div>
           <div className="text-sm text-slate-500">Category Avg</div>
           <div className="font-mono tabular-nums font-semibold text-slate-300 mt-0.5">
-            {categoryValue !== null ? formatValue(categoryValue) : "—"}
+            {categoryValue !== null ? formatValue(categoryValue) : "Too few funds to compare"}
           </div>
-          <div className="text-[13px] text-slate-600 mt-0.5">{categoryLabel}</div>
+          <div className="text-[13px] text-slate-600 mt-0.5">
+            {categoryLabel}
+            {categoryValue !== null && ` · ${categoryFunds} funds`}
+          </div>
         </div>
         <div>
           <div className="text-sm text-slate-500">Benchmark</div>

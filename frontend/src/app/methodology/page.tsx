@@ -90,6 +90,14 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
+        <Section title="Category averages">
+          <p>
+            Category averages compare every fund over the same last three years, and state how many funds are behind
+            them. For biggest fall and volatility, that means funds whose prices we hold for all three years. With
+            fewer than five funds, no average is shown.
+          </p>
+        </Section>
+
         <Section title="Upside and downside capture">
           <p>
             <span className="text-slate-100 font-medium">Downside capture</span> takes every calendar month in which
