@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 import pandas as pd
-from sqlalchemy import and_, exists, func, or_
+from sqlalchemy import Numeric, and_, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.categories import classify_category
@@ -143,24 +143,23 @@ def get_direct_fees(db: Session, scheme_ids: list[int]) -> dict[int, float]:
     return dict(_recent_fees(db).filter(SchemeExpenseRatio.scheme_id.in_(scheme_ids)).tuples())
 
 
-def list_schemes(
+def _filtered_schemes(
     db: Session,
     search: str | None = None,
     category: str | None = None,
     amc_name: str | None = None,
-    limit: int | None = None,
-    offset: int = 0,
     group: str | None = None,
     sub_category: str | None = None,
-    sort: FundSort | None = None,
-) -> list[Scheme]:
-    """`sort` None means best match for a search, else by name. Funds without
-    a figure always come last."""
+    min_growth: float | None = None,
+    max_fee: float | None = None,
+):
+    """A fund without a figure never passes a filter on that figure. Figures
+    are rounded as the fund cards show them, so a fund shown at 10.0% passes
+    "10% or more"."""
     query = (
         db.query(Scheme)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
         .join(AMC, FundFamily.amc_id == AMC.id)
-        .options(joinedload(Scheme.fund_family).joinedload(FundFamily.amc), joinedload(Scheme.benchmark))
         .filter(HAS_DIRECT_GROWTH)
     )
     if group:
@@ -171,6 +170,30 @@ def list_schemes(
         query = query.filter(_category_filter(category))
     if amc_name:
         query = query.filter(AMC.name.ilike(f"%{amc_name}%"))
+    if min_growth is not None:
+        growth = _recent_growth_3y(db).subquery()
+        years = (growth.c.as_of_date - growth.c.anchor_date) / 365.25
+        yearly = (func.power(1 + growth.c.return_pct / 100, 1 / years) - 1) * 100
+        query = query.filter(
+            Scheme.id.in_(select(growth.c.scheme_id).where(func.round(cast(yearly, Numeric), 1) >= min_growth))
+        )
+    if max_fee is not None:
+        fees = _recent_fees(db).subquery()
+        query = query.filter(
+            Scheme.id.in_(select(fees.c.scheme_id).where(func.round(cast(fees.c.direct_total, Numeric), 2) <= max_fee))
+        )
+    return query
+
+
+def list_schemes(
+    db: Session, limit: int | None = None, offset: int = 0, sort: FundSort | None = None, **filters
+) -> list[Scheme]:
+    """`filters` are those of _filtered_schemes. `sort` None means best match
+    for a search, else by name. Funds without a figure always come last."""
+    search = filters.get("search")
+    query = _filtered_schemes(db, **filters).options(
+        joinedload(Scheme.fund_family).joinedload(FundFamily.amc), joinedload(Scheme.benchmark)
+    )
     if sort == "growth":
         growth = _recent_growth_3y(db).subquery()
         query = query.outerjoin(growth, growth.c.scheme_id == Scheme.id).order_by(
@@ -194,29 +217,8 @@ def list_schemes(
     return query.all()
 
 
-def count_schemes(
-    db: Session,
-    search: str | None = None,
-    category: str | None = None,
-    amc_name: str | None = None,
-    group: str | None = None,
-    sub_category: str | None = None,
-) -> int:
-    query = (
-        db.query(Scheme)
-        .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
-        .join(AMC, FundFamily.amc_id == AMC.id)
-        .filter(HAS_DIRECT_GROWTH)
-    )
-    if group:
-        query = query.filter(Scheme.category.in_(_raw_categories(db, group, sub_category)))
-    if search:
-        query = query.filter(_name_search_filter(search))
-    if category:
-        query = query.filter(_category_filter(category))
-    if amc_name:
-        query = query.filter(AMC.name.ilike(f"%{amc_name}%"))
-    return query.count()
+def count_schemes(db: Session, **filters) -> int:
+    return _filtered_schemes(db, **filters).count()
 
 
 def get_scheme(db: Session, scheme_id: int) -> Scheme | None:

@@ -1,10 +1,12 @@
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { FigureFilters } from "@/components/fund/FigureFilters";
 import { FundFigures } from "@/components/fund/FundFigures";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { PERSONAS } from "@/lib/constants";
+import { MAX_FEES, MIN_GROWTHS, pickFigure } from "@/lib/fundFilters";
 import { categoryChip, plainCategory, plainGroup } from "@/lib/plainCategory";
 
 export const metadata = {
@@ -33,9 +35,13 @@ export default async function ResearchPage({
     persona?: string;
     discover?: string;
     sort?: string;
+    growth?: string;
+    fee?: string;
   }>;
 }) {
-  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover, sort: sortParam } = await searchParams;
+  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover, sort: sortParam, growth, fee } = await searchParams;
+  const minGrowth = pickFigure(MIN_GROWTHS, growth);
+  const maxFee = pickFigure(MAX_FEES, fee);
   const page = Math.max(1, Number(pageParam) || 1);
 
   const sort = SORTS.find(([key]) => key === sortParam)?.[0];
@@ -52,6 +58,8 @@ export default async function ResearchPage({
     if (nextGroup) qs.set("group", nextGroup);
     if (nextSub) qs.set("sub", nextSub);
     if (sort) qs.set("sort", sort);
+    if (minGrowth) qs.set("growth", String(minGrowth));
+    if (maxFee) qs.set("fee", String(maxFee));
     const query = qs.toString();
     return query ? `/research?${query}` : "/research";
   }
@@ -86,6 +94,8 @@ export default async function ResearchPage({
         group,
         sub_category: sub,
         amc,
+        min_growth: minGrowth,
+        max_fee: maxFee,
         sort,
         limit: PAGE_SIZE,
         offset: (page - 1) * PAGE_SIZE,
@@ -94,7 +104,7 @@ export default async function ResearchPage({
   // The total is a nicety: the list still shows if counting fails.
   const total = discover
     ? null
-    : await countFunds({ search, category, group, sub_category: sub, amc })
+    : await countFunds({ search, category, group, sub_category: sub, amc, min_growth: minGrowth, max_fee: maxFee })
         .then((r) => r.count)
         .catch(() => null);
 
@@ -111,6 +121,8 @@ export default async function ResearchPage({
     if (sub) qs.set("sub", sub);
     if (amc) qs.set("amc", amc);
     if (persona) qs.set("persona", persona.id);
+    if (minGrowth) qs.set("growth", String(minGrowth));
+    if (maxFee) qs.set("fee", String(maxFee));
     if (targetSort) qs.set("sort", targetSort);
     if (targetPage > 1) qs.set("page", String(targetPage));
     const query = qs.toString();
@@ -124,7 +136,7 @@ export default async function ResearchPage({
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
-          <p className="mt-1 text-slate-400">Search by name, or pick what kind of fund you want.</p>
+          <p className="mt-1 text-slate-400">Search by name, or narrow the list by kind, past growth and yearly fee.</p>
           {!discover && persona && (
             <p className="text-indigo-500 text-sm mt-1">
               {persona.label}: {persona.description}
@@ -204,8 +216,12 @@ export default async function ResearchPage({
               {amc && <input type="hidden" name="amc" value={amc} />}
               {group && <input type="hidden" name="group" value={group} />}
               {sub && <input type="hidden" name="sub" value={sub} />}
+              {minGrowth && <input type="hidden" name="growth" value={minGrowth} />}
+              {maxFee && <input type="hidden" name="fee" value={maxFee} />}
               {sort && <input type="hidden" name="sort" value={sort} />}
             </form>
+
+            <FigureFilters minGrowth={minGrowth} maxFee={maxFee} />
 
             {groups.length > 0 && (
               <nav aria-label="Kinds of fund" className="space-y-3">
@@ -241,7 +257,7 @@ export default async function ResearchPage({
                 {amc && ` from fund houses matching “${amc}”`}
                 {page > 1 && ` · page ${page}`}
               </p>
-              {(search || category || group || amc) && (
+              {(search || category || group || amc || minGrowth || maxFee) && (
                 <Link href="/research" className="underline underline-offset-4 hover:text-slate-200">
                   Clear all
                 </Link>
@@ -272,7 +288,9 @@ export default async function ResearchPage({
 
             {funds.length === 0 ? (
               <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
-                No fund found. Try fewer words, such as the fund house name.
+                {minGrowth || maxFee
+                  ? "No fund fits everything you picked. Try a lower growth, a higher fee or another kind of fund."
+                  : "No fund found. Try fewer words, such as the fund house name."}
               </p>
             ) : (
               <ul className="space-y-2">

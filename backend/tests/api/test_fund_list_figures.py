@@ -108,3 +108,35 @@ def test_sort_pages_and_searches(figures):
 
 def test_unknown_sort_is_rejected():
     assert client.get("/api/funds", params={"sort": "best"}).status_code == 422
+
+
+def _count(**params) -> int:
+    return client.get("/api/funds/count", params=params).json()["count"]
+
+
+def test_growth_and_fee_filters_work_together(figures):
+    figures(BLUECHIP, growth=33.1, fee=0.4)
+    figures(FLEXICAP, growth=60, fee=1.2)
+    figures(DEBT, growth=5, fee=0.3)
+    assert _names(min_growth=10) == [BLUECHIP, FLEXICAP]
+    assert _names(max_fee=0.5) == [DEBT, BLUECHIP]
+    assert _names(min_growth=10, max_fee=0.5, sort="fee") == [BLUECHIP]
+    assert _names(min_growth=10, group="Debt") == []
+    assert _count(min_growth=10, max_fee=0.5) == 1
+
+
+def test_filters_leave_out_missing_and_old_figures(figures):
+    figures(FLEXICAP, growth=60, age=GROWTH_MAX_AGE + timedelta(days=1))
+    figures(MIDCAP, fee=0.1, age=FEES_MAX_AGE + timedelta(days=1))
+    assert _names(min_growth=0) == []
+    assert _names(max_fee=5) == []
+
+
+def test_filters_agree_with_the_rounded_figures_shown(figures):
+    # 9.96% a year is shown as 10.0%, 9.94% as 9.9%.
+    figures(BLUECHIP, growth=(1.0996**3 - 1) * 100)
+    figures(FLEXICAP, growth=(1.0994**3 - 1) * 100)
+    # Parts of a fee added up in floating point.
+    figures(MIDCAP, fee=0.1 + 0.2)
+    assert _names(min_growth=10) == [BLUECHIP]
+    assert _names(max_fee=0.3) == [MIDCAP]

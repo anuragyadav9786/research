@@ -19,7 +19,7 @@ doesn't have returns `404`, not a fabricated/substituted result.
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/funds` | List/search funds. Query: `search` (name substring), `category` (exact), `amc` (name substring), `sort` (`name`, `growth` or `fee`). Each fund carries its yearly growth over 3 years and its yearly fee, or null. |
+| `GET /api/funds` | List/search funds. Query: `search` (name substring), `category` (exact), `amc` (name substring), `min_growth` (per cent a year over 3 years), `max_fee` (per cent), `sort` (`name`, `growth` or `fee`). A fund without a figure never passes a filter on it. Each fund carries its yearly growth over 3 years and its yearly fee, or null. |
 | `GET /api/funds/{fund_id}` | Fund detail: metadata + all variants with their latest NAV. |
 | `GET /api/funds/indexable` | Ids of funds with loaded past prices or saved holdings, for the website's sitemap. |
 | `GET /api/funds/{fund_id}/returns` | Absolute CAGR for 1y/3y/5y/7y/10y windows, each explicitly marked `available`/`reason` if the NAV history doesn't reach that far back. |

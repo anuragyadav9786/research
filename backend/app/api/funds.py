@@ -240,6 +240,8 @@ def list_funds(
     amc: str | None = Query(None, description="Case-insensitive substring match on AMC name"),
     group: str | None = Query(None, description="Category group from /api/funds/categories, e.g. \'Equity\'"),
     sub_category: str | None = Query(None, description="Category within the group, e.g. \'Large Cap\'"),
+    min_growth: float | None = Query(None, description="Lowest growth a year over 3 years, in per cent"),
+    max_fee: float | None = Query(None, description="Highest yearly fee, in per cent"),
     limit: int = Query(
         50, gt=0, le=2000,
         description="Max funds to return. The 2000 ceiling covers 'give me every fund' "
@@ -256,7 +258,7 @@ def list_funds(
     # what's now a 1,800+ row table.
     schemes = fund_repository.list_schemes(
         db, search=search, category=category, amc_name=amc, limit=limit + 1, offset=offset,
-        group=group, sub_category=sub_category, sort=sort,
+        group=group, sub_category=sub_category, min_growth=min_growth, max_fee=max_fee, sort=sort,
     )
     has_more = len(schemes) > limit
     return {"items": _fund_list_items(db, schemes[:limit]), "has_more": has_more}
@@ -271,13 +273,16 @@ def count_funds(
     amc: str | None = Query(None, description="Case-insensitive substring match on AMC name"),
     group: str | None = Query(None, description="Category group from /api/funds/categories, e.g. \'Equity\'"),
     sub_category: str | None = Query(None, description="Category within the group, e.g. \'Large Cap\'"),
+    min_growth: float | None = Query(None, description="Lowest growth a year over 3 years, in per cent"),
+    max_fee: float | None = Query(None, description="Highest yearly fee, in per cent"),
     db: Session = Depends(get_db),
 ) -> dict:
     """A lightweight total count — e.g. the dashboard's "Funds Covered"
     tile — without downloading every fund just to read len(list)."""
     return {
         "count": fund_repository.count_schemes(
-            db, search=search, category=category, amc_name=amc, group=group, sub_category=sub_category
+            db, search=search, category=category, amc_name=amc, group=group, sub_category=sub_category,
+            min_growth=min_growth, max_fee=max_fee,
         )
     }
 

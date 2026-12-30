@@ -63,3 +63,6 @@ export const PERSONAS: Persona[] = [
     href: "/portfolio",
   },
 ];
+
+/** Fees on the fund list are shown in rupees on this much money. */
+export const EXAMPLE_AMOUNT = 10000;
