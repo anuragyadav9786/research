@@ -479,10 +479,9 @@ def get_fund_category_benchmark(fund_id: int, db: Session = Depends(get_db)) -> 
     """Fund vs. category-average vs. own-benchmark CAGR/drawdown/volatility
     — the "Fund → Category → Benchmark" context layer (product-upgrade
     brief Section 5). Category figures are averages of what the daily job
-    stored for same-category funds that already have NAV history (see
-    category_analytics_service.py); never triggers a NAV backfill for
-    category peers, so a category full of not-yet-backfilled funds degrades
-    to `available: false` rather than a slow request. Benchmark figures come from this fund's own linked index."""
+    stored for same-category funds over the same three years, left out when
+    too few qualify (see category_analytics_service.py); never triggers a
+    NAV backfill for category peers. Benchmark figures come from this fund's own linked index."""
     scheme = _resolve_scheme(db, fund_id)
     # The fund page asks for this before anything else, so this fund's own
     # NAV history has to be loaded here too: it decides which index dates

@@ -1,20 +1,20 @@
 """Fund -> Category -> Benchmark context — the product-upgrade brief's
 Section 5.
 
-Category averages come from fund_metrics, which the daily job fills with
-each fund's own 3-year growth, biggest fall and volatility (see
-precompute_metrics.py). They used to be worked out from every peer's full
-price history on each request, which took many seconds on the live
-server. Only a peer the job has not covered yet is still worked out live.
+Everything here covers the same three years, because a longer history has
+seen more falls: set against peers with three months of prices, a fund
+with thirteen years behind it would look far riskier than it is. A fund
+younger than three years is compared with its benchmark since its own
+first price, and with no category average.
 
-The stored figures are at most a day behind. A fund whose older prices
-were fetched today joins the 3-year average after the next daily run.
-
-Never triggers lazy_nav_backfill.ensure_nav_history for a peer: a category
-can hold dozens of funds, and that would turn "show me a category average"
-into a slow external-API fan-out. A fund with no NAV history yet is simply
-skipped from the average — same "not enough data" honesty this platform
-already applies everywhere else, never a fabricated stand-in value.
+Category averages come from figures the daily jobs store, never from the
+peers' price histories (reading those took many seconds a page):
+- growth from fund_period_returns, which covers most equity funds;
+- biggest fall and volatility from fund_metrics, which has them only for
+  funds with three years of saved prices, i.e. those people have opened.
+  Loading every fund's prices would not fit the free database.
+An average of fewer than MIN_FUNDS_FOR_AVERAGE funds is left out, and the
+number of funds behind each one is returned so the page can state it.
 
 Benchmark figures are a separate, cheaper computation: the fund's own
 linked index (Scheme.benchmark, a raw price series in benchmark_history)
@@ -37,36 +37,24 @@ from app.models.reference import Benchmark, Scheme
 from app.repositories import fund_repository
 from app.services import fund_analytics_service
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
+from data_pipeline.orchestration.precompute_metrics import MAX_DRAWDOWN_3Y, VOLATILITY_3Y
 
 # A sample of up to this many funds is plenty to be a representative
-# average, not a research-grade census. It also bounds the live work when
-# the daily job has not stored any figures yet.
+# average, not a research-grade census.
 MAX_CATEGORY_SAMPLE = 100
+# Below this, one unusual fund decides the "average".
+MIN_FUNDS_FOR_AVERAGE = 5
+# How late a benchmark's history may start and still cover the period.
+_MAX_LATE_START = pd.Timedelta(days=20)
 
 
-CAGR_3Y, MAX_DRAWDOWN, VOLATILITY = "cagr_3y", "max_drawdown_pct", "volatility_pct"
+def _average(values: list[float]) -> float | None:
+    if len(values) < MIN_FUNDS_FOR_AVERAGE:
+        return None
+    return round(sum(values) / len(values), 4)
 
 
-def _live_figures(db: Session, variant_id: int, risk_free_rate_annual: float) -> dict[str, float]:
-    """What the daily job would store for this fund, for one it has not
-    covered yet. Empty if the fund has no prices."""
-    nav = fund_repository.get_nav_series(db, variant_id)
-    if nav.empty:
-        return {}
-    figures: dict[str, float] = {}
-    window_3y = fund_analytics_service.compute_returns(nav)["windows"]["3y"]
-    if window_3y["available"]:
-        figures[CAGR_3Y] = window_3y["cagr_pct"]
-    drawdown = fund_analytics_service.compute_drawdown(nav)
-    if drawdown["available"]:
-        figures[MAX_DRAWDOWN] = drawdown["max_drawdown_pct"]
-    risk = fund_analytics_service.compute_risk(nav, None, risk_free_rate_annual)
-    if risk["available"]:
-        figures[VOLATILITY] = risk["volatility_pct"]
-    return figures
-
-
-def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_free_rate_annual: float) -> dict:
+def _category_averages(db: Session, category: str, exclude_scheme_id: int) -> dict:
     # Peers across every spelling AMFI uses for this category. "Other" is a
     # catch-all, so it only compares identical raw strings.
     group, sub_category = classify_category(category)
@@ -74,35 +62,31 @@ def _category_averages(db: Session, category: str, exclude_scheme_id: int, risk_
         schemes = fund_repository.list_schemes(db, category=category, limit=MAX_CATEGORY_SAMPLE)
     else:
         schemes = fund_repository.list_schemes(db, group=group, sub_category=sub_category, limit=MAX_CATEGORY_SAMPLE)
+    peer_ids = [s.id for s in schemes if s.id != exclude_scheme_id]
 
-    variant_ids = fund_repository.get_default_variant_ids(db, [s.id for s in schemes if s.id != exclude_scheme_id])
-    stored = fund_repository.get_latest_stored_metrics(db, variant_ids, (CAGR_3Y, MAX_DRAWDOWN, VOLATILITY))
-    peers = [stored.get(v) or _live_figures(db, v, risk_free_rate_annual) for v in variant_ids]
-    peers = [figures for figures in peers if figures]
+    growth = [
+        ((1 + total_pct / 100) ** (365.25 / (end - start).days) - 1) * 100
+        for total_pct, start, end in fund_repository.get_growth_3y(db, peer_ids).values()
+    ]
+    stored = fund_repository.get_latest_stored_metrics(
+        db, fund_repository.get_default_variant_ids(db, peer_ids), (MAX_DRAWDOWN_3Y, VOLATILITY_3Y)
+    ).values()
+    falls = [figures[MAX_DRAWDOWN_3Y] for figures in stored if MAX_DRAWDOWN_3Y in figures]
+    volatilities = [figures[VOLATILITY_3Y] for figures in stored if VOLATILITY_3Y in figures]
 
-    if not peers:
-        return {
-            "available": False,
-            "reason": "no_comparable_funds",
-            "category": category,
-            "funds_included": 0,
-            "avg_cagr_3y_pct": None,
-            "avg_max_drawdown_pct": None,
-            "avg_volatility_pct": None,
-        }
-
-    def _avg(name: str) -> float | None:
-        values = [figures[name] for figures in peers if name in figures]
-        return round(sum(values) / len(values), 4) if values else None
-
+    averages = {
+        "avg_cagr_3y_pct": _average(growth),
+        "avg_max_drawdown_pct": _average(falls),
+        "avg_volatility_pct": _average(volatilities),
+    }
+    available = any(value is not None for value in averages.values())
     return {
-        "available": True,
-        "reason": None,
+        "available": available,
+        "reason": None if available else "too_few_funds" if growth or falls else "no_comparable_funds",
         "category": category,
-        "funds_included": len(peers),
-        "avg_cagr_3y_pct": _avg(CAGR_3Y),
-        "avg_max_drawdown_pct": _avg(MAX_DRAWDOWN),
-        "avg_volatility_pct": _avg(VOLATILITY),
+        "growth_funds_included": len(growth),
+        "risk_funds_included": len(falls),
+        **averages,
     }
 
 
@@ -114,7 +98,13 @@ _EMPTY_BENCHMARK_FIGURES = {
 }
 
 
-def _benchmark_figures(db: Session, scheme: Scheme, fund_nav: pd.Series, risk_free_rate_annual: float) -> dict:
+def _benchmark_figures(
+    db: Session,
+    scheme: Scheme,
+    fund_nav: pd.Series,
+    risk_free_rate_annual: float,
+    period_start: pd.Timestamp | None = None,
+) -> dict:
     """Fund's own benchmark, run through the exact same
     compute_returns/compute_drawdown/compute_risk functions used for the
     fund and category figures — see this module's docstring. Lazily
@@ -158,12 +148,14 @@ def _benchmark_figures(db: Session, scheme: Scheme, fund_nav: pd.Series, risk_fr
 
     returns = fund_analytics_service.compute_returns(benchmark_series)
     window_3y = returns["windows"].get("3y")
-    drawdown = fund_analytics_service.compute_drawdown(benchmark_series)
-    risk = fund_analytics_service.compute_risk(benchmark_series, None, risk_free_rate_annual)
-
     cagr_3y = window_3y["cagr_pct"] if window_3y and window_3y["available"] else None
-    max_drawdown = drawdown["max_drawdown_pct"] if drawdown["available"] else None
-    volatility = risk["volatility_pct"] if risk["available"] else None
+
+    # Biggest fall and volatility over the fund's own comparison period. An
+    # index whose history starts well into it would look calmer than it was.
+    in_period = benchmark_series if period_start is None else benchmark_series.loc[period_start:]
+    max_drawdown = volatility = None
+    if not in_period.empty and (period_start is None or in_period.index[0] - period_start <= _MAX_LATE_START):
+        max_drawdown, volatility = fund_analytics_service.compute_fall_and_volatility(in_period, risk_free_rate_annual)
 
     return {
         "benchmark_name": benchmark_name,
@@ -179,8 +171,21 @@ def _benchmark_figures(db: Session, scheme: Scheme, fund_nav: pd.Series, risk_fr
 
 
 def compute_fund_context(db: Session, scheme: Scheme, risk_free_rate_annual: float) -> dict:
-    category = _category_averages(db, scheme.category, exclude_scheme_id=scheme.id, risk_free_rate_annual=risk_free_rate_annual)
     variant = fund_repository.get_default_variant(db, scheme.id)
     fund_nav = fund_repository.get_nav_series(db, variant.id) if variant is not None else pd.Series(dtype=float)
-    benchmark = _benchmark_figures(db, scheme, fund_nav, risk_free_rate_annual)
-    return {**category, **benchmark}
+
+    recent = fund_analytics_service.last_three_years(fund_nav)
+    compared = fund_nav if recent is None else recent
+    fall, volatility = fund_analytics_service.compute_fall_and_volatility(compared, risk_free_rate_annual)
+
+    category = _category_averages(db, scheme.category, exclude_scheme_id=scheme.id)
+    if recent is None:
+        category |= {"avg_max_drawdown_pct": None, "avg_volatility_pct": None}
+    period_start = None if compared.empty else compared.index[0]
+    return {
+        **category,
+        "fund_max_drawdown_pct": fall,
+        "fund_volatility_pct": volatility,
+        "covers_three_years": recent is not None,
+        **_benchmark_figures(db, scheme, fund_nav, risk_free_rate_annual, period_start),
+    }

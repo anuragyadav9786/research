@@ -61,7 +61,7 @@ import {
 } from "@/lib/metricInterpretation";
 import { fundPageMetadata } from "@/lib/fundPageMetadata";
 import { buildResearchSummary } from "@/lib/researchSummary";
-import type { DrawdownResponse, FundDetail, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
+import type { CategoryBenchmarkResponse, DrawdownResponse, FundDetail, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
 import type { MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { StressTestResponse } from "@/types/stressTest";
 
@@ -127,6 +127,10 @@ export default async function FundDetailPage({
       </Suspense>
     </div>
   );
+}
+
+function comparisonPeriod(context: CategoryBenchmarkResponse): string {
+  return context.covers_three_years ? "Last 3 Years" : "Since the Fund's First Price";
 }
 
 async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windowYears: number }) {
@@ -286,6 +290,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                     fundValue={returns!.windows["3y"].cagr_pct}
                     categoryValue={categoryBenchmark.avg_cagr_3y_pct}
                     categoryLabel={fund.category}
+                    categoryFunds={categoryBenchmark.growth_funds_included}
                     benchmarkValue={categoryBenchmark.benchmark_cagr_3y_pct}
                     benchmarkName={categoryBenchmark.benchmark_name}
                     benchmarkReason={categoryBenchmark.benchmark_reason}
@@ -556,19 +561,21 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                 <p className="text-sm text-slate-500">Not enough NAV history to compute risk metrics yet.</p>
               )}
 
-              {risk!.available && categoryBenchmark && (
+              {categoryBenchmark && categoryBenchmark.fund_volatility_pct != null && (
                 <div className="mt-4">
                   <CategoryBenchmarkRow
-                    label="Volatility"
-                    fundValue={risk!.volatility_pct!}
+                    label={`Volatility, ${comparisonPeriod(categoryBenchmark)}`}
+                    fundValue={categoryBenchmark.fund_volatility_pct}
                     categoryValue={categoryBenchmark.avg_volatility_pct}
                     categoryLabel={fund.category}
+                    categoryFunds={categoryBenchmark.risk_funds_included}
                     benchmarkValue={categoryBenchmark.benchmark_volatility_pct}
                     benchmarkName={categoryBenchmark.benchmark_name}
                     benchmarkReason={categoryBenchmark.benchmark_reason}
                     formatValue={(v) => `${formatNumber(v, 1)}%`}
                     interpretation={volatilityContextSentence(
-                      risk!.volatility_pct!,
+                      categoryBenchmark.covers_three_years,
+                      categoryBenchmark.fund_volatility_pct,
                       categoryBenchmark.avg_volatility_pct,
                       fund.category,
                       categoryBenchmark.benchmark_volatility_pct,
@@ -635,18 +642,20 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                     </p>
                   </Disclosure>
 
-                  {categoryBenchmark && (
+                  {categoryBenchmark && categoryBenchmark.fund_max_drawdown_pct != null && (
                     <CategoryBenchmarkRow
-                      label="Maximum Drawdown"
-                      fundValue={drawdown!.max_drawdown_pct!}
+                      label={`Maximum Drawdown, ${comparisonPeriod(categoryBenchmark)}`}
+                      fundValue={categoryBenchmark.fund_max_drawdown_pct}
                       categoryValue={categoryBenchmark.avg_max_drawdown_pct}
                       categoryLabel={fund.category}
+                      categoryFunds={categoryBenchmark.risk_funds_included}
                       benchmarkValue={categoryBenchmark.benchmark_max_drawdown_pct}
                       benchmarkName={categoryBenchmark.benchmark_name}
                       benchmarkReason={categoryBenchmark.benchmark_reason}
                       formatValue={(v) => formatPct(v, 1)}
                       interpretation={drawdownContextSentence(
-                        drawdown!.max_drawdown_pct!,
+                        categoryBenchmark.covers_three_years,
+                        categoryBenchmark.fund_max_drawdown_pct,
                         categoryBenchmark.avg_max_drawdown_pct,
                         fund.category,
                         categoryBenchmark.benchmark_max_drawdown_pct,

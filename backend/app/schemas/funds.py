@@ -249,21 +249,23 @@ class DrawdownResponse(BaseModel):
 
 class CategoryBenchmarkResponse(BaseModel):
     """Fund -> Category -> Benchmark context for one fund (product-upgrade
-    brief Section 5) — e.g. "this fund's -31.2% max drawdown vs. its
-    category's -28.4% average vs. its own benchmark index's -30.1%."
-    Category figures are computed live across every same-category fund
-    with enough NAV history (see category_analytics_service.py for why
-    this can't be precomputed/cached server-side yet); benchmark figures
-    come from the fund's own linked index series (benchmark_history) via
-    the same drawdown/returns/risk analytics used everywhere else — not a
-    stand-in index fund, the fund's actual named benchmark. Never a
-    ranking or score: the same figure, three ways, for a neutral fund-vs-
-    context reading."""
+    brief Section 5). Every figure covers the last three years, or, when
+    `covers_three_years` is false, the time since the fund's first price
+    (then without category averages for biggest fall and volatility). See
+    category_analytics_service.py. Benchmark figures come from the fund's
+    own linked index, not a stand-in. Never a ranking or score: the same
+    figure, three ways, for a neutral fund-vs-context reading."""
 
     available: bool
     reason: str | None
     category: str
-    funds_included: int
+    # How many funds are behind the averages; an average is null when there
+    # are too few.
+    growth_funds_included: int
+    risk_funds_included: int
+    covers_three_years: bool
+    fund_max_drawdown_pct: float | None
+    fund_volatility_pct: float | None
     avg_cagr_3y_pct: float | None
     avg_max_drawdown_pct: float | None
     avg_volatility_pct: float | None
