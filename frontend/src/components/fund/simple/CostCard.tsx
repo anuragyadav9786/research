@@ -13,9 +13,6 @@ export function CostCard({ fees }: { fees: FundFees | null }) {
     );
   }
   const direct = (EXAMPLE_AMOUNT * fees.direct.total) / 100;
-  const regular = fees.regular && (EXAMPLE_AMOUNT * fees.regular.total) / 100;
-  // Rounded first, so the difference agrees with the two amounts on show.
-  const extra = regular === null ? 0 : Math.round(regular) - Math.round(direct);
 
   return (
     <SimpleCard title="What does it cost?" subtitle={`The yearly fee on ${formatDate(fees.as_of_date)}`}>
@@ -24,15 +21,9 @@ export function CostCard({ fees }: { fees: FundFees | null }) {
           <b className="text-4xl">{formatRupees(direct)}</b> a year for every {formatRupees(EXAMPLE_AMOUNT)} you have in it (
           {fees.direct.total.toFixed(2)}%)
         </p>
-        {extra > 0 && (
-          <p>
-            This is the Direct plan, which you buy yourself. The Regular plan, sold through a distributor, costs{" "}
-            <b>{formatRupees(regular)}</b>. That is {formatRupees(extra)} more every year.
-          </p>
-        )}
         <p className="text-sm text-slate-400">
           You never get a bill. The fund takes the fee out a little each day, so the returns on this page already have it
-          taken off.
+          taken off. This fee is for the Direct plan.
         </p>
       </div>
     </SimpleCard>

@@ -138,14 +138,8 @@ def _fees(db: Session, scheme: Scheme) -> FundFees | None:
     if stored is None or stored.as_of_date < _date.today() - fund_repository.FEES_MAX_AGE:
         return None
 
-    def plan(name: str) -> PlanFees:
-        return PlanFees(**{part: getattr(stored, f"{name}_{part}") for part in PlanFees.model_fields})
-
-    return FundFees(
-        as_of_date=stored.as_of_date,
-        direct=plan("direct"),
-        regular=plan("regular") if stored.regular_total is not None else None,
-    )
+    direct = PlanFees(**{part: getattr(stored, f"direct_{part}") for part in PlanFees.model_fields})
+    return FundFees(as_of_date=stored.as_of_date, direct=direct)
 
 
 def _amfi_returns(db: Session, scheme: Scheme) -> AmfiBenchmarkReturns | None:
