@@ -20,7 +20,7 @@ import pandas as pd
 from analytics.alpha_beta import annualize_return
 from analytics.alpha_beta import beta as compute_beta
 from analytics.alpha_beta import jensen_alpha
-from analytics.capture_ratio import downside_capture, upside_capture
+from analytics.capture_ratio import downside_capture, months_ahead, upside_capture
 from analytics.drawdown import max_drawdown
 from analytics.investment_value import lumpsum_value, sip_value
 from analytics.returns import cagr_for_window, returns_series
@@ -249,6 +249,9 @@ def compute_investment_value(
     return {"as_of_date": _to_date(end_date), "windows": windows}
 
 
+NO_MONTH_COUNTS = {"up_months": None, "up_months_ahead": None, "down_months": None, "down_months_ahead": None}
+
+
 def compute_risk(nav: pd.Series, benchmark: pd.Series | None, risk_free_rate_annual: float) -> dict:
     fund_returns = returns_series(nav)
     if len(fund_returns) < MIN_OBSERVATIONS_FOR_RISK:
@@ -259,6 +262,7 @@ def compute_risk(nav: pd.Series, benchmark: pd.Series | None, risk_free_rate_ann
             "sharpe_ratio": None, "sortino_ratio": None,
             "upside_capture_pct": None, "downside_capture_pct": None,
             "beta": None, "jensen_alpha_pct": None,
+            **NO_MONTH_COUNTS,
         }
 
     volatility = annualized_volatility(fund_returns)
@@ -273,11 +277,13 @@ def compute_risk(nav: pd.Series, benchmark: pd.Series | None, risk_free_rate_ann
     except ValueError:
         sortino = None
 
+    month_counts = NO_MONTH_COUNTS
     upside_cap = downside_cap = fund_beta = jensen_alpha_pct = None
     if benchmark is not None and not benchmark.empty:
         bench_returns = returns_series(benchmark)
         upside_cap = upside_capture(nav, benchmark)
         downside_cap = downside_capture(nav, benchmark)
+        month_counts = months_ahead(nav, benchmark) or NO_MONTH_COUNTS
         try:
             fund_beta = compute_beta(fund_returns, bench_returns)
             fund_ann = annualize_return(fund_returns)
@@ -302,6 +308,7 @@ def compute_risk(nav: pd.Series, benchmark: pd.Series | None, risk_free_rate_ann
         "downside_capture_pct": round(downside_cap, 4) if downside_cap is not None else None,
         "beta": round(fund_beta, 4) if fund_beta is not None else None,
         "jensen_alpha_pct": jensen_alpha_pct,
+        **month_counts,
     }
 
 

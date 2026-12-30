@@ -26,6 +26,7 @@ import { FeesTable } from "@/components/fund/FeesTable";
 import { KeyFigures } from "@/components/fund/KeyFigures";
 import { InvestmentControls } from "@/components/fund/InvestmentControls";
 import { InvestmentProvider } from "@/components/fund/InvestmentContext";
+import { MonthsAheadBars } from "@/components/fund/MonthsAheadBars";
 import { MarketRegimeTable } from "@/components/fund/MarketRegimeTable";
 import { MetricDisclosure } from "@/components/fund/MetricDisclosure";
 import { NavChart } from "@/components/fund/NavChart";
@@ -41,6 +42,7 @@ import { StatCard } from "@/components/fund/StatCard";
 import { AiSummaryPanel } from "@/components/fund/AiSummaryPanel";
 import { StressTestPanel } from "@/components/fund/StressTestPanel";
 import { SimpleFundView } from "@/components/fund/simple/SimpleFundView";
+import { SaveFundButton } from "@/components/fund/SaveFundButton";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
 import { UnifiedReturnCards } from "@/components/fund/UnifiedReturnCards";
@@ -62,6 +64,7 @@ import {
 import { fundPageMetadata } from "@/lib/fundPageMetadata";
 import { buildResearchSummary } from "@/lib/researchSummary";
 import type { DrawdownResponse, FundDetail, NavHistoryResponse, ReturnsResponse, RiskResponse, RollingReturnsResponse } from "@/types/fund";
+import { monthsAhead } from "@/lib/monthsAhead";
 import type { MarketRegimeBehaviorResponse } from "@/types/marketRegime";
 import type { StressTestResponse } from "@/types/stressTest";
 
@@ -209,12 +212,15 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
               {fund.benchmark_name && <> · Benchmark: {fund.benchmark_name}</>}
             </p>
           </div>
-          <Link
-            href={`/research/compare?a=${fundId}`}
-            className={`inline-flex min-h-10 flex-none items-center rounded-full border border-slate-700 px-4 text-sm font-semibold hover:border-slate-500 ${FOCUS_RING}`}
-          >
-            Compare with another fund
-          </Link>
+          <div className="flex flex-none flex-wrap gap-3">
+            <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
+            <Link
+              href={`/research/compare?a=${fundId}`}
+              className={`inline-flex min-h-10 flex-none items-center rounded-full border border-slate-700 px-4 text-sm font-semibold hover:border-slate-500 ${FOCUS_RING}`}
+            >
+              Compare with another fund
+            </Link>
+          </div>
         </div>
 
         <KeyFigures
@@ -554,6 +560,19 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                 </div>
               ) : (
                 <p className="text-sm text-slate-500">Not enough NAV history to compute risk metrics yet.</p>
+              )}
+
+              {monthsAhead(risk).length > 0 && (
+                <div className="mt-4 rounded-lg border border-slate-800 bg-[var(--surface-1)] p-4 shadow-sm">
+                  <h3 className="mb-3 font-semibold">
+                    Beating {navHistory!.benchmark_name ?? "the benchmark"} month by month
+                  </h3>
+                  <MonthsAheadBars rows={monthsAhead(risk)} />
+                  <p className="mt-3 text-sm text-slate-500">
+                    Complete calendar months only. Losing less in a falling month counts as ahead. This counts how often,
+                    not by how much; the capture figures above show how much.
+                  </p>
+                </div>
               )}
 
               {risk!.available && categoryBenchmark && (

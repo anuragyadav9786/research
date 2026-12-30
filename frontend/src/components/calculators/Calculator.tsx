@@ -1,23 +1,39 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { formatSpokenRupees } from "@/lib/format";
 import { growOnce, MAX_GROWTH, MIN_GROWTH, monthlyForGoal, START_GROWTH, yearByYear } from "@/lib/savings";
+import { useSharedInputs, type InputRule } from "@/lib/sharedInputs";
 import { AmountField, SliderField } from "./Fields";
 import { EmptyResult, ResultCard, resultRupees, YearTable, yearsText } from "./Result";
+import { ShareResult } from "./ShareResult";
 
 const percent = (value: number) => `${value}%`;
 
 /** A second, slower rate, so no answer stands alone as if it were certain. */
 const slowerGrowth = (growth: number) => Math.max(MIN_GROWTH, growth - 4);
 
-function Layout({ fields, result, table }: { fields: ReactNode; result: ReactNode; table?: ReactNode }) {
+const YEARS: InputRule = { name: "years", start: 10, min: 1, max: 40, step: 1 };
+const GROWTH: InputRule = { name: "growth", start: START_GROWTH, min: MIN_GROWTH, max: MAX_GROWTH, step: 0.5 };
+
+function Layout({
+  fields,
+  result,
+  share,
+  table,
+}: {
+  fields: ReactNode;
+  result: ReactNode;
+  share?: ReactNode;
+  table?: ReactNode;
+}) {
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       <div className="space-y-7 rounded-[28px] border border-slate-800 bg-[var(--surface-1)] p-5 sm:p-7">{fields}</div>
       <div className="space-y-5">
         {result}
+        {share}
         <p className="text-sm text-slate-300">
           You choose the growth rate. It is an assumption, not a forecast, and no fund promises it. Real growth goes up
           and down, and you can lose money. Tax and charges are not taken out. Past performance may or may not be
@@ -42,7 +58,7 @@ function MoreOptions({ title, children }: { title: string; children: ReactNode }
 }
 
 function YearsField({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  return <SliderField label="For how long?" value={value} onChange={onChange} min={1} max={40} format={yearsText} />;
+  return <SliderField label="For how long?" value={value} onChange={onChange} min={YEARS.min} max={YEARS.max} format={yearsText} />;
 }
 
 function GrowthField({ value, onChange }: { value: number; onChange: (value: number) => void }) {
@@ -60,11 +76,16 @@ function GrowthField({ value, onChange }: { value: number; onChange: (value: num
   );
 }
 
+const MONTHLY_INPUTS = {
+  monthly: { name: "monthly", start: 5000, min: 0, max: 1e6, step: 1 },
+  years: YEARS,
+  growth: GROWTH,
+  stepUp: { name: "raise", start: 0, min: 0, max: 20, step: 1 },
+};
+
 export function MonthlyCalculator() {
-  const [monthly, setMonthly] = useState(5000);
-  const [years, setYears] = useState(10);
-  const [growth, setGrowth] = useState(START_GROWTH);
-  const [stepUp, setStepUp] = useState(0);
+  const { values, set, query } = useSharedInputs(MONTHLY_INPUTS);
+  const { monthly, years, growth, stepUp } = values;
 
   const rows = yearByYear({ monthly, growthPct: growth, years, stepUpPct: stepUp });
   const { putIn, value } = rows[years - 1];
@@ -78,18 +99,18 @@ export function MonthlyCalculator() {
           <AmountField
             label="How much will you save each month?"
             value={monthly}
-            onChange={setMonthly}
+            onChange={set("monthly")}
             presets={[1000, 5000, 10000, 25000]}
             max={1e6}
           />
-          <YearsField value={years} onChange={setYears} />
-          <GrowthField value={growth} onChange={setGrowth} />
+          <YearsField value={years} onChange={set("years")} />
+          <GrowthField value={growth} onChange={set("growth")} />
           <MoreOptions title="Saving more each year?">
             <SliderField
               label="Raise the amount every year by"
               hint="Leave it at 0% to save the same amount throughout."
               value={stepUp}
-              onChange={setStepUp}
+              onChange={set("stepUp")}
               min={0}
               max={20}
               format={percent}
@@ -121,17 +142,30 @@ export function MonthlyCalculator() {
           </ResultCard>
         )
       }
+      share={
+        monthly > 0 && (
+          <ShareResult
+            query={query}
+            message={`Saving ${resultRupees(monthly)} a month for ${yearsText(years)}${stepUp > 0 ? `, raised by ${percent(stepUp)} every year,` : ""} could become ${resultRupees(value)} if it grows ${percent(growth)} a year.`}
+          />
+        )
+      }
       table={monthly > 0 && <YearTable rows={rows} />}
     />
   );
 }
 
+const GOAL_INPUTS = {
+  target: { name: "goal", start: 1000000, min: 0, max: 1e9, step: 1 },
+  years: YEARS,
+  growth: GROWTH,
+  saved: { name: "saved", start: 0, min: 0, max: 1e9, step: 1 },
+  priceRise: { name: "prices", start: 0, min: 0, max: 12, step: 1 },
+};
+
 export function GoalCalculator() {
-  const [target, setTarget] = useState(1000000);
-  const [years, setYears] = useState(10);
-  const [growth, setGrowth] = useState(START_GROWTH);
-  const [saved, setSaved] = useState(0);
-  const [priceRise, setPriceRise] = useState(0);
+  const { values, set, query } = useSharedInputs(GOAL_INPUTS);
+  const { target, years, growth, saved, priceRise } = values;
 
   const futureTarget = growOnce(target, priceRise, years);
   const monthly = monthlyForGoal(futureTarget, saved, growth, years);
@@ -147,23 +181,23 @@ export function GoalCalculator() {
           <AmountField
             label="How much money do you need?"
             value={target}
-            onChange={setTarget}
+            onChange={set("target")}
             presets={[500000, 1000000, 2500000, 10000000]}
             max={1e9}
           />
-          <YearsField value={years} onChange={setYears} />
-          <GrowthField value={growth} onChange={setGrowth} />
+          <YearsField value={years} onChange={set("years")} />
+          <GrowthField value={growth} onChange={set("growth")} />
           <MoreOptions title="Rising prices, or money already saved?">
             <SliderField
               label="Its price goes up each year by"
               hint="For a goal like college or a home, which may cost more by then. Leave it at 0% if you need exactly this amount."
               value={priceRise}
-              onChange={setPriceRise}
+              onChange={set("priceRise")}
               min={0}
               max={12}
               format={percent}
             />
-            <AmountField label="Already saved for this (if any)" value={saved} onChange={setSaved} max={1e9} />
+            <AmountField label="Already saved for this (if any)" value={saved} onChange={set("saved")} max={1e9} />
           </MoreOptions>
         </>
       }
@@ -195,15 +229,32 @@ export function GoalCalculator() {
           </ResultCard>
         )
       }
+      share={
+        target > 0 && (
+          <ShareResult
+            query={query}
+            message={
+              monthly === 0
+                ? `${resultRupees(saved)} already saved could become ${resultRupees(value)} in ${yearsText(years)} if it grows ${percent(growth)} a year. The goal is ${resultRupees(futureTarget)}.`
+                : `To reach ${resultRupees(futureTarget)} in ${yearsText(years)}, save ${resultRupees(monthly)} a month${saved > 0 ? ` on top of ${resultRupees(saved)} already saved` : ""}, if it grows ${percent(growth)} a year.`
+            }
+          />
+        )
+      }
       table={target > 0 && <YearTable rows={rows} />}
     />
   );
 }
 
+const ONE_TIME_INPUTS = {
+  amount: { name: "amount", start: 100000, min: 0, max: 1e9, step: 1 },
+  years: YEARS,
+  growth: GROWTH,
+};
+
 export function OneTimeCalculator() {
-  const [amount, setAmount] = useState(100000);
-  const [years, setYears] = useState(10);
-  const [growth, setGrowth] = useState(START_GROWTH);
+  const { values, set, query } = useSharedInputs(ONE_TIME_INPUTS);
+  const { amount, years, growth } = values;
 
   const rows = yearByYear({ start: amount, growthPct: growth, years });
   const { value } = rows[years - 1];
@@ -216,12 +267,12 @@ export function OneTimeCalculator() {
           <AmountField
             label="How much will you invest once?"
             value={amount}
-            onChange={setAmount}
+            onChange={set("amount")}
             presets={[10000, 50000, 100000, 500000]}
             max={1e9}
           />
-          <YearsField value={years} onChange={setYears} />
-          <GrowthField value={growth} onChange={setGrowth} />
+          <YearsField value={years} onChange={set("years")} />
+          <GrowthField value={growth} onChange={set("growth")} />
         </>
       }
       result={
@@ -240,6 +291,14 @@ export function OneTimeCalculator() {
               </p>
             )}
           </ResultCard>
+        )
+      }
+      share={
+        amount > 0 && (
+          <ShareResult
+            query={query}
+            message={`${resultRupees(amount)} invested once could become ${resultRupees(value)} after ${yearsText(years)} if it grows ${percent(growth)} a year.`}
+          />
         )
       }
       table={amount > 0 && <YearTable rows={rows} />}

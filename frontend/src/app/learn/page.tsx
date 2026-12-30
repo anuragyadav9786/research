@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { GuideLinks } from "@/components/learn/GuideLinks";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata = {
@@ -48,6 +49,7 @@ export default function LearnPage() {
             Search for a fund
           </Link>
         </div>
+        <GuideLinks title="Read next" />
         <p className="text-center text-xs text-slate-500">General information, not investment advice.</p>
       </main>
     </div>

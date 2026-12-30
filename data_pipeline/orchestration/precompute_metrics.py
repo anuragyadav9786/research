@@ -51,8 +51,10 @@ RISK_REQUIRED_FIELDS = ("volatility_pct", "downside_deviation_pct", "observation
 # Present only when computable even given available=True (e.g. no benchmark
 # means beta/jensen_alpha/capture ratios stay None) — a missing metric row
 # for one of these means "genuinely None", not "not yet precomputed".
+RISK_COUNT_FIELDS = ("up_months", "up_months_ahead", "down_months", "down_months_ahead")
 RISK_OPTIONAL_FIELDS = (
     "sharpe_ratio", "sortino_ratio", "upside_capture_pct", "downside_capture_pct", "beta", "jensen_alpha_pct",
+    *RISK_COUNT_FIELDS,
 )
 
 

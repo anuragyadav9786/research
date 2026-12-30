@@ -1,4 +1,5 @@
 import { getIndexableFunds, listAmcs } from "@/lib/api";
+import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ const PAGES = [
   "/calculators/monthly-saving",
   "/calculators/one-time",
   "/learn",
+  ...GUIDES.map((guide) => `/learn/${guide.slug}`),
   "/methodology",
   "/why-thinkfin",
 ];

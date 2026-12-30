@@ -1,6 +1,8 @@
 import { SimpleCard } from "./SimpleCard";
+import { MonthsAheadBars } from "@/components/fund/MonthsAheadBars";
 import type { YearComparison } from "@/lib/calendarYears";
 import { formatDate } from "@/lib/format";
+import type { MonthsAhead } from "@/lib/monthsAhead";
 import type { AmfiBenchmarkReturns } from "@/types/fund";
 
 const BAR_AREA_PX = 120;
@@ -115,11 +117,13 @@ export function MarketCard({
   years,
   benchmarkName,
   amfiReturns,
+  months,
 }: {
   years: YearComparison[];
   benchmarkName: string | null;
   /** Used only when there are no index figures to compare year by year. */
   amfiReturns?: AmfiBenchmarkReturns | null;
+  months: MonthsAhead[];
 }) {
   if (years.length === 0 && amfiReturns) {
     // Three pairs fit the card; the 10-year figure stays in the detailed view.
@@ -147,6 +151,14 @@ export function MarketCard({
     <SimpleCard title="Better than the market?" subtitle={verdict(years)}>
       <Pairs pairs={years.map((y) => ({ name: String(y.year), fundPct: y.fundPct, marketPct: y.marketPct }))} />
       <Legend benchmarkName={benchmarkName} />
+      {months.length > 0 && (
+        <div className="mt-5 border-t border-slate-800 pt-4">
+          <MonthsAheadBars rows={months} />
+          <p className="mt-3 text-xs text-slate-500">
+            Losing less in a falling month counts as ahead. This says how often, not by how much.
+          </p>
+        </div>
+      )}
     </SimpleCard>
   );
 }
