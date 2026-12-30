@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { HoldingsUpload } from "@/components/admin/HoldingsUpload";
+import { Busy } from "@/components/layout/Busy";
 import { ApiError, listFundHouses } from "@/lib/api";
 import type { FundHouse } from "@/types/adminHoldings";
 
@@ -46,9 +47,10 @@ export function HoldingsAdmin() {
       <button
         type="submit"
         disabled={loading || !password}
+        aria-busy={loading}
         className="h-12 w-full rounded-full bg-indigo-500 font-semibold text-[#ffffff] hover:bg-indigo-700 disabled:opacity-40"
       >
-        {loading ? "Checking…" : "Continue"}
+        {loading ? <Busy>Checking…</Busy> : "Continue"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-rose-400">

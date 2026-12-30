@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Busy } from "@/components/layout/Busy";
 import { analysePortfolio, ApiError } from "@/lib/api";
 import { FundSearchBox, type PickedFund } from "@/components/fund/FundSearchBox";
 import { PortfolioAnalysisResult } from "@/components/portfolio/PortfolioAnalysisResult";
@@ -122,9 +123,10 @@ export function PortfolioAnalysisForm({ initialRows }: { initialRows: MixRow[] }
           <button
             type="submit"
             disabled={loading}
+            aria-busy={loading}
             className="ml-auto rounded-md border border-indigo-500 bg-indigo-500 px-4 py-2 text-sm font-medium text-[#ffffff] hover:bg-indigo-700 disabled:opacity-50"
           >
-            {loading ? "Analysing…" : "Analyse Portfolio"}
+            {loading ? <Busy>Analysing…</Busy> : "Analyse Portfolio"}
           </button>
         </div>
       </form>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FundSearchBox, type PickedFund } from "@/components/fund/FundSearchBox";
+import { showPageLoad } from "@/components/layout/PageLoadSign";
 import { comparePath, MAX_COMPARED } from "@/lib/compareFunds";
 
 const LABELS = ["First fund", "Second fund", "Third fund", "Fourth fund"];
@@ -41,7 +42,9 @@ export function ComparePicker({ initial }: { initial: PickedFund[] }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (complete && !repeated) router.push(comparePath(ids));
+        if (!complete || repeated) return;
+        showPageLoad(comparePath(ids), (e.nativeEvent as SubmitEvent).submitter);
+        router.push(comparePath(ids));
       }}
       className="space-y-3"
     >

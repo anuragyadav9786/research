@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Busy } from "@/components/layout/Busy";
 import { ApiError, parseCasStatement } from "@/lib/api";
 import type { CASParseResponse } from "@/types/cas";
 
@@ -74,9 +75,10 @@ export function StatementUpload({ onResult }: { onResult: (result: CASParseRespo
         <button
           type="submit"
           disabled={loading || !file}
+          aria-busy={loading}
           className="h-12 w-full rounded-full bg-indigo-500 font-semibold text-[#ffffff] hover:bg-indigo-700 disabled:opacity-40"
         >
-          {loading ? "Reading your statement…" : "Show my investments"}
+          {loading ? <Busy>Reading your statement…</Busy> : "Show my investments"}
         </button>
 
         <p className="text-sm text-slate-500" aria-live="polite">

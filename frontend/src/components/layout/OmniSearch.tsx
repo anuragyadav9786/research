@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
+import { showPageLoad } from "@/components/layout/PageLoadSign";
 import { FUND_CATEGORIES } from "@/lib/constants";
 import type { FundSuggestion } from "@/lib/fundNames";
 import { MIN_LETTERS, useFundNames, useFundSuggestions } from "@/lib/useFundSuggestions";
@@ -38,7 +39,7 @@ function resolveCategoryShortcut(query: string): CategoryShortcut | null {
  * Finds funds the way every other search box on this site does. Also resolves two
  * shortcuts above the plain fund results: "X vs Y" jumps straight to a
  * head-to-head compare, and an exact category name jumps to that filtered
- * list — both are just router.push()es to routes/params that already
+ * list — both just open routes/params that already
  * exist (research/compare's ?a=&b=, /research's ?category=). */
 export function OmniSearch() {
   const router = useRouter();
@@ -81,17 +82,21 @@ export function OmniSearch() {
   const loading = matches.loading || sideA.loading || sideB.loading;
   const results = matches.funds ?? [];
 
-  function goToFund(fund: FundSuggestion) {
+  function go(href: string) {
     setOpen(false);
-    router.push(`/research/${fund.id}`);
+    showPageLoad(href);
+    router.push(href);
+  }
+
+  function goToFund(fund: FundSuggestion) {
+    go(`/research/${fund.id}`);
   }
 
   function goToShortcut(s: Shortcut) {
-    setOpen(false);
     if (s.kind === "compare") {
-      router.push(`/research/compare?a=${s.fundA.id}&b=${s.fundB.id}`);
+      go(`/research/compare?a=${s.fundA.id}&b=${s.fundB.id}`);
     } else {
-      router.push(`/research?category=${encodeURIComponent(s.category)}`);
+      go(`/research?category=${encodeURIComponent(s.category)}`);
     }
   }
 

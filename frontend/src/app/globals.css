@@ -130,3 +130,64 @@ body {
     stroke-dashoffset: 0;
   }
 }
+
+/* A press changes colour at once. The colour stays while the button's own work
+   runs (aria-busy) or the next page is on its way (data-page-loading, set by
+   PageLoadSign). Outside any layer, so it wins over the utility classes. */
+button:active:not(:disabled),
+a:active,
+button[aria-busy="true"],
+[data-page-loading] {
+  filter: brightness(0.82);
+}
+a:active,
+[data-page-loading] {
+  opacity: 0.65;
+}
+button[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+
+/* Waits a moment, so that pages that open at once do not flicker. */
+.page-load-sign {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  animation: page-load-appear 120ms 100ms both;
+}
+.page-load-bar {
+  height: 4px;
+  background: var(--chart-fund);
+  transform-origin: left;
+  animation: page-load-grow 12s var(--tf-ease) both;
+}
+.page-load-ring {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--surface-1);
+  box-shadow: 0 2px 10px rgb(28 43 51 / 0.25);
+}
+@keyframes page-load-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-load-grow {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-load-bar {
+    animation: none;
+  }
+}
