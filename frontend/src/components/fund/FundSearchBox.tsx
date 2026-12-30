@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { plainCategory } from "@/lib/plainCategory";
-import type { FundSummary } from "@/types/fund";
+import { useFundNames, useFundSuggestions } from "@/lib/useFundSuggestions";
+
+const SUGGESTIONS = 6;
 
 export interface PickedFund {
   id: number;
@@ -21,30 +23,8 @@ export function FundSearchBox({
   onPick: (fund: PickedFund | null) => void;
 }) {
   const [text, setText] = useState(picked?.name ?? "");
-  const [results, setResults] = useState<{ term: string; funds: FundSummary[] } | null>(null);
-  const term = picked ? "" : text.trim();
-
-  useEffect(() => {
-    if (term.length < 2) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      fetch(`/search-suggestions?q=${encodeURIComponent(term)}`)
-        .then(async (response) => {
-          if (!response.ok) throw new Error("Suggestions unavailable");
-          const body: { items: FundSummary[] } = await response.json();
-          if (!cancelled) setResults({ term, funds: body.items });
-        })
-        .catch(() => {
-          if (!cancelled) setResults(null);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [term]);
-
-  const funds = results && results.term === term ? results.funds : null;
+  const [used, setUsed] = useState(false);
+  const { funds } = useFundSuggestions(useFundNames(used), picked ? "" : text, SUGGESTIONS);
 
   return (
     <div className="relative min-w-0 flex-1">
@@ -54,6 +34,7 @@ export function FundSearchBox({
           type="search"
           autoComplete="off"
           value={text}
+          onFocus={() => setUsed(true)}
           onChange={(e) => {
             setText(e.target.value);
             onPick(null);

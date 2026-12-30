@@ -1,6 +1,6 @@
 import { listFunds } from "@/lib/api";
 
-/** Suggestions for the landing page's search box, fetched by this site's
+/** Server search for the fund search boxes, fetched by this site's
  * own server. The browser then never calls the backend directly, so they
  * work on preview addresses the backend does not list as allowed. */
 export async function GET(request: Request) {
