@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { Disclosure } from "@/components/fund/Disclosure";
+import { formatLakh, formatRupees, formatSpokenRupees } from "@/lib/format";
+import {
+  everyStart,
+  fourChecks,
+  LIMITS,
+  lookInside,
+  monthName,
+  putIn,
+  ride,
+  run,
+  spreadOfRuns,
+  YEARLY_RISE,
+  type HeldPart,
+  type Month,
+  type Part,
+  type Plan,
+  type Series,
+  type Verdict,
+} from "@/lib/fundMix";
+
+export interface ReadyMix {
+  mix: (Part & HeldPart)[];
+  index: Series | null;
+  from: Month;
+  end: Month;
+  newest: string;
+  plan: Plan;
+  years: number;
+  /** The years asked for, when the mix is too new for them. */
+  shortFor: number | null;
+}
+
+export const CARD = "rounded-[28px] border border-slate-800 bg-[var(--surface-1)] p-5 sm:p-6";
+
+const amountText = (value: number) => (value < 1e5 ? formatRupees(value) : formatSpokenRupees(value));
+/** Results keep both decimals, so the figure does not change width while a slider moves. */
+export function money(value: number): string {
+  if (value < 1e5) return formatRupees(value);
+  return value < 9.995e6 ? formatLakh(value) : `₹${(value / 1e7).toFixed(2)} crore`;
+}
+export const percent = (value: number) => `${value < -0.05 ? "−" : ""}${Math.abs(value).toFixed(1)}%`;
+export const yearsText = (years: number) => (years === 1 ? "1 year" : `${years} years`);
+
+const TAGS: Record<Verdict, [string, string]> = {
+  good: ["✓ Good", "bg-emerald-900 text-emerald-200"],
+  closer: ["! Look closer", "bg-amber-900 text-amber-100"],
+  partly: ["Not fully checked", "bg-slate-900 text-slate-300"],
+  unchecked: ["Not checked", "bg-slate-900 text-slate-300"],
+};
+
+function Tag({ verdict }: { verdict: Verdict }) {
+  const [text, colours] = TAGS[verdict];
+  return <span className={`whitespace-nowrap rounded-xl px-2.5 py-1 text-sm font-semibold ${colours}`}>{text}</span>;
+}
+
+/** The bright card, when there is no result yet. */
+export function ResultNote({ children, busy }: { children: ReactNode; busy?: boolean }) {
+  return (
+    <section
+      aria-live="polite"
+      aria-busy={busy || undefined}
+      className={`rounded-[28px] bg-panel-wash p-6 text-lg font-semibold text-[#ffffff] sm:p-8 ${busy ? "animate-pulse" : ""}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+/** Keeps the result in sight on a phone while the funds are being changed. */
+function ResultBar({ value, yearly, card }: { value: string; yearly: string; card: React.RefObject<HTMLElement | null> }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!card.current) return;
+    const watcher = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), { threshold: 0.3 });
+    watcher.observe(card.current);
+    return () => watcher.disconnect();
+  }, [card]);
+  if (!away) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => card.current?.scrollIntoView({ behavior: "smooth", block: "center" })}
+      className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between bg-panel px-5 py-3 text-left text-[#ffffff] lg:hidden"
+    >
+      <span className="text-sm">
+        Would now be
+        <b className="block text-xl">{value}</b>
+      </span>
+      <span className="text-sm">{yearly} a year</span>
+    </button>
+  );
+}
+
+export function MixResult({ mix: ready }: { mix: ReadyMix }) {
+  const { mix, index, from, end, plan, years, shortFor, newest } = ready;
+  const card = useRef<HTMLElement>(null);
+  const months = years * 12;
+  const span = yearsText(years);
+
+  const now = run(mix, plan, end - months, months);
+  const market = index && run([{ series: index, share: 100 }], plan, end - months, months);
+  const { best, usual, worst, starts } = useMemo(() => {
+    const runs = everyStart(mix, plan, from, end, months);
+    return { ...spreadOfRuns(runs), starts: runs.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- plan is rebuilt on every render
+  }, [mix, plan.way, plan.amount, from, end, months]);
+  const checks = useMemo(
+    () => fourChecks(mix, lookInside(mix), ride(mix, from, end), index && ride([{ series: index, share: 100 }], from, end), from),
+    [mix, index, from, end],
+  );
+
+  const invested =
+    plan.way === "once"
+      ? `${amountText(plan.amount)} invested ${span} ago`
+      : `${formatRupees(plan.amount)} a month${plan.way === "rising" ? `, rising ${YEARLY_RISE * 100}% a year,` : ""} for the last ${span}`;
+
+  return (
+    <>
+      <section ref={card} aria-live="polite" className="rounded-[28px] bg-panel-wash p-6 text-[#ffffff] sm:p-8">
+        <h2 className="text-lg font-medium">{invested} would now be</h2>
+        <p className="mt-1 text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">{money(now.value)}</p>
+        <p className="mt-2">
+          {percent(now.yearly)} a year{plan.way !== "once" && `. You put in ${amountText(putIn(plan, months))}`}
+        </p>
+        {shortFor && (
+          <p className="mt-4 rounded-xl bg-[#ffffff]/15 px-4 py-2.5 text-sm">
+            {newest} is too new for {yearsText(shortFor)}, so this shows {span}.
+          </p>
+        )}
+        {market && (
+          <p className="mt-4 border-t border-[#ffffff]/25 pt-4">In the Nifty 500, it would be {money(market.value)}.</p>
+        )}
+      </section>
+      <ResultBar value={money(now.value)} yearly={percent(now.yearly)} card={card} />
+
+      <section className={CARD}>
+        <h2 className="text-lg font-bold">What if you had started at another time?</h2>
+        <p className="text-sm text-slate-400">Returns over {span}, depending on when you started</p>
+        <dl className="mb-3 mt-1">
+          {(
+            [
+              ["Best time", best],
+              ["Usual", usual],
+              ["Worst time", worst],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-3 border-b border-slate-800 py-3">
+              <dt>{label}</dt>
+              <dd className="text-lg font-bold tabular-nums">{percent(value)} a year</dd>
+            </div>
+          ))}
+        </dl>
+        <Disclosure label="How we work this out" expandedLabel="How we work this out">
+          <p className="text-sm text-slate-400">
+            We tried {starts} start months, from {monthName(from)} to {monthName(end - months)}. “Usual” is the middle
+            one: half did better and half did worse. This is called the rolling return.
+            {from > 0 && ` We cannot start earlier because ${newest} has no prices we can use before ${monthName(from)}.`}
+          </p>
+        </Disclosure>
+      </section>
+
+      <section className={CARD}>
+        <h2 className="text-lg font-bold">How strong is this mix?</h2>
+        {checks.map((check) => (
+          <div key={check.question} className="border-b border-slate-800 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-semibold">{check.question}</h3>
+              <Tag verdict={check.verdict} />
+            </div>
+            <p className="mt-0.5 text-xl font-bold">{check.answer}</p>
+            <p className="text-sm text-slate-400">{check.detail}</p>
+          </div>
+        ))}
+        <div className="mt-4">
+          <Disclosure label="What the colours mean" expandedLabel="What the colours mean">
+            <div className="space-y-2 text-sm text-slate-300">
+              <p>
+                <Tag verdict="good" /> Within the limit for that check.
+              </p>
+              <p>
+                <Tag verdict="closer" /> Past the limit. That is a reason to understand it, not to buy or sell.
+              </p>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  <b>Overlap:</b> two funds share {LIMITS.overlapPct}% or more of what they hold.
+                </li>
+                <li>
+                  <b>Spread:</b> over {LIMITS.topFivePct}% is in five companies, or over {LIMITS.industryPct}% is in one
+                  industry. About three in four share funds stay below each of these.
+                </li>
+                <li>
+                  <b>Fall:</b> it fell over {LIMITS.extraFallPct} points further than the Nifty 500.
+                </li>
+                <li>
+                  <b>Cost:</b> over {LIMITS.feePct}% a year. About three in four share funds cost less.
+                </li>
+              </ul>
+              <p>Grey means we do not have enough information to say.</p>
+            </div>
+          </Disclosure>
+        </div>
+      </section>
+    </>
+  );
+}

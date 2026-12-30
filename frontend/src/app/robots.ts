@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: ["/", "/_next/", "/icon"],
-      disallow: ["/*?", "/admin/", "/load-history/", "/search-suggestions", "/fund-names"],
+      disallow: ["/*?", "/admin/", "/load-history/", "/search-suggestions", "/fund-names", "/mix-data/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
