@@ -1,6 +1,5 @@
+import { EXAMPLE_AMOUNT } from "@/lib/constants";
 import { formatRupees } from "@/lib/format";
-
-const EXAMPLE_AMOUNT = 10000;
 
 function yearly(pct: number): string {
   // Rounded first, so a tiny fall does not read "-0.0%".

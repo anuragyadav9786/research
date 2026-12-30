@@ -131,6 +131,8 @@ export interface FundListFilters {
   group?: string;
   sub_category?: string;
   amc?: string;
+  min_growth?: number;
+  max_fee?: number;
   limit?: number;
   offset?: number;
   [key: string]: string | number | undefined;
