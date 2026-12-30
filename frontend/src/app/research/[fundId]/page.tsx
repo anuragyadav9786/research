@@ -535,7 +535,6 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                           key={card.key}
                           label={card.label}
                           value={card.displayValue}
-                          valueClassName={card.interp.verdictColorClass}
                           sentence={card.interp.sentence}
                           tier3={
                             <p className="text-sm font-mono tabular-nums text-slate-200">
@@ -615,7 +614,6 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                       <MetricDisclosure
                         label="Max Drawdown"
                         value={formatPct(drawdown!.max_drawdown_pct)}
-                        valueClassName={interp.verdictColorClass}
                         sentence={interp.sentence}
                         tier2={
                           <ScalarScaleBar

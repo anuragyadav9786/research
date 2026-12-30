@@ -169,7 +169,7 @@ export default function MethodologyPage() {
         </Section>
 
         <p className="text-xs text-slate-600 border-t border-slate-900 pt-4">
-          ThinkFin is a research tool, not investment advice. Historical performance does not guarantee future
+          ThinkFin shows information, not investment advice. Historical performance does not guarantee future
           results.{" "}
           <Link href="/why-thinkfin" className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">
             Why ThinkFin? →

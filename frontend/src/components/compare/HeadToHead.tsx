@@ -14,12 +14,6 @@ interface Row {
   label: string;
   value: (figures: IntelligenceResponse) => number | null;
   format: (value: number) => string;
-  lowerIsBetter?: boolean;
-  /** Marks the row's best fund with a "Defends better" tag. Used only on the
-   * two rows where that has an unambiguous meaning (smaller fall, lower
-   * downside capture). Other rows just bold and colour the higher number;
-   * "better" there is closer to opinion than a tag should claim. */
-  defense?: boolean;
 }
 
 const cagrRow = (window: "1y" | "3y" | "5y", label: string): Row => ({
@@ -34,17 +28,13 @@ const ROWS: Row[] = [
   cagrRow("5y", "5Y CAGR"),
   {
     label: "Max Drawdown",
-    // Negative, so the highest value is the smallest fall.
     value: ({ drawdown }) => (drawdown.available ? drawdown.max_drawdown_pct : null),
     format: (v) => formatPct(v, 1),
-    defense: true,
   },
   {
     label: "Downside Capture",
     value: ({ risk }) => (risk.available ? risk.downside_capture_pct : null),
     format: (v) => `${formatNumber(v, 1)}%`,
-    lowerIsBetter: true,
-    defense: true,
   },
   {
     label: "Sharpe Ratio",
@@ -53,19 +43,10 @@ const ROWS: Row[] = [
   },
 ];
 
-/** Position of the single best value, or null when it is shared or when any
- * fund has no figure, since the missing one might have been best. */
-function leaderOf(values: (number | null)[], lowerIsBetter = false): number | null {
-  if (values.length < 2 || values.some((v) => v === null)) return null;
-  const known = values as number[];
-  const best = lowerIsBetter ? Math.min(...known) : Math.max(...known);
-  const first = known.indexOf(best);
-  return known.lastIndexOf(best) === first ? first : null;
-}
-
-/** Real per-fund figures side by side. With two funds the header row sticks
- * under the site header; with more, the table scrolls sideways on a phone and
- * the row names stay in view instead. */
+/** Real per-fund figures side by side, with no fund marked as the better
+ * one. With two funds the header row sticks under the
+ * site header; with more, the table scrolls sideways on a phone and the row
+ * names stay in view instead. */
 export function HeadToHead({ sides }: { sides: HeadToHeadSide[] }) {
   const many = sides.length > 2;
   const rolling = sides.flatMap(({ fund, figures }) =>
@@ -96,7 +77,6 @@ export function HeadToHead({ sides }: { sides: HeadToHeadSide[] }) {
           <tbody>
             {ROWS.map((row) => {
               const values = sides.map(({ figures }) => (figures ? row.value(figures) : null));
-              const leader = leaderOf(values, row.lowerIsBetter);
               return (
                 <tr key={row.label} className="border-b border-slate-900">
                   <th scope="row" className={`px-2 sm:px-4 py-3 text-left text-sm font-normal text-slate-400 break-words ${labelCell}`}>
@@ -105,18 +85,9 @@ export function HeadToHead({ sides }: { sides: HeadToHeadSide[] }) {
                   {values.map((value, i) => (
                     <td
                       key={sides[i].fund.id}
-                      className={`px-2 sm:px-4 py-3 text-sm text-right font-mono tabular-nums ${
-                        leader === i ? "text-emerald-400 font-semibold" : "text-slate-200"
-                      }`}
+                      className="px-2 sm:px-4 py-3 text-sm text-right font-mono tabular-nums text-slate-200"
                     >
-                      <div className="flex flex-col items-end gap-1">
-                        <span>{value !== null ? row.format(value) : "N/A"}</span>
-                        {row.defense && leader === i && (
-                          <span className="inline-flex items-center rounded-full bg-emerald-900/60 text-emerald-300 text-[10px] px-2 py-0.5">
-                            {many ? "Defends best" : "Defends better"}
-                          </span>
-                        )}
-                      </div>
+                      {value !== null ? row.format(value) : "N/A"}
                     </td>
                   ))}
                 </tr>

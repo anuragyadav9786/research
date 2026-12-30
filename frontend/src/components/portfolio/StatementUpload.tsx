@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Busy } from "@/components/layout/Busy";
@@ -85,6 +86,12 @@ export function StatementUpload({ onResult }: { onResult: (result: CASParseRespo
           {loading
             ? "This can take a minute or two."
             : "Your file and password are used to show this result and are not saved."}
+        </p>
+        <p className="text-sm text-slate-500">
+          Upload only your own statement, or one you have permission to use.{" "}
+          <Link href="/privacy" className="text-indigo-500 underline">
+            How we handle it
+          </Link>
         </p>
         {error && (
           <p role="alert" className="text-sm text-rose-400">

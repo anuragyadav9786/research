@@ -21,7 +21,7 @@ export function CasHealthCheck({ healthCheck }: { healthCheck: CASHealthCheckDat
 
   return (
     <div className="rounded-lg border border-slate-800 p-4">
-      <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-2">Portfolio Health Check</h3>
+      <h3 className="text-xs uppercase tracking-wide text-slate-500 mb-2">What your statement shows</h3>
       <p className="text-sm text-slate-300">{healthCheck.summary}</p>
       {badges.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-3">

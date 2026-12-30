@@ -34,7 +34,7 @@ export default async function PortfolioPage({
 
         <PortfolioHome view={view} />
 
-        <p className="text-center text-xs text-slate-500">Research information, not investment advice.</p>
+        <p className="text-center text-xs text-slate-500">Information, not investment advice.</p>
       </main>
     </div>
   );

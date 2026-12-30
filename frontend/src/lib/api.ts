@@ -223,9 +223,8 @@ export function getDiscoveredFunds(filterKey: string): Promise<DiscoverFundsResp
 export function getFundScreener(
   sortBy: string,
   sortDir: "asc" | "desc",
-  limit?: number
 ): Promise<FundScreenerResponse> {
-  return apiGet<FundScreenerResponse>("/api/funds/screener", { sort_by: sortBy, sort_dir: sortDir, limit });
+  return apiGet<FundScreenerResponse>("/api/funds/screener", { sort_by: sortBy, sort_dir: sortDir });
 }
 
 export function getFundPortfolio(fundId: number): Promise<PortfolioResponse> {

@@ -5,7 +5,6 @@ import { FigureFilters } from "@/components/fund/FigureFilters";
 import { FundFigures } from "@/components/fund/FundFigures";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
-import { PERSONAS } from "@/lib/constants";
 import { MAX_FEES, MIN_GROWTHS, pickFigure } from "@/lib/fundFilters";
 import { categoryChip, categoryTint, plainCategory, plainGroup } from "@/lib/plainCategory";
 
@@ -32,14 +31,13 @@ export default async function ResearchPage({
     sub?: string;
     amc?: string;
     page?: string;
-    persona?: string;
     discover?: string;
     sort?: string;
     growth?: string;
     fee?: string;
   }>;
 }) {
-  const { search, category, group, sub, amc, page: pageParam, persona: personaId, discover, sort: sortParam, growth, fee } = await searchParams;
+  const { search, category, group, sub, amc, page: pageParam, discover, sort: sortParam, growth, fee } = await searchParams;
   const minGrowth = pickFigure(MIN_GROWTHS, growth);
   const maxFee = pickFigure(MAX_FEES, fee);
   const page = Math.max(1, Number(pageParam) || 1);
@@ -108,11 +106,6 @@ export default async function ResearchPage({
         .then((r) => r.count)
         .catch(() => null);
 
-  // Only trusted when it actually matches the category this persona
-  // defines — a stray/stale ?persona= param on an otherwise different
-  // filter shouldn't label results with the wrong persona's copy.
-  const persona = PERSONAS.find((p) => p.id === personaId && p.categories?.join(",") === category);
-
   function pageUrlFor(targetPage: number, targetSort: string | undefined = sort) {
     const qs = new URLSearchParams();
     if (search) qs.set("search", search);
@@ -120,7 +113,6 @@ export default async function ResearchPage({
     if (group) qs.set("group", group);
     if (sub) qs.set("sub", sub);
     if (amc) qs.set("amc", amc);
-    if (persona) qs.set("persona", persona.id);
     if (minGrowth) qs.set("growth", String(minGrowth));
     if (maxFee) qs.set("fee", String(maxFee));
     if (targetSort) qs.set("sort", targetSort);
@@ -137,11 +129,6 @@ export default async function ResearchPage({
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
           <p className="mt-1 text-slate-400">Search by name, or narrow the list by kind, past growth and yearly fee.</p>
-          {!discover && persona && (
-            <p className="text-indigo-500 text-sm mt-1">
-              {persona.label}: {persona.description}
-            </p>
-          )}
         </div>
 
         {discover ? (

@@ -56,7 +56,7 @@ export default function WhyThinkFinPage() {
         <div>
           <h1 className="text-2xl font-semibold">Why ThinkFin?</h1>
           <p className="text-slate-400 text-sm mt-2">
-            Not a claim that ThinkFin is better than any other research tool — an explanation of the question this
+            Not a claim that ThinkFin is better than any other website — an explanation of the question this
             platform is actually built to answer, and why that question is different from the one most fund
             research starts with.
           </p>
@@ -135,7 +135,7 @@ export default function WhyThinkFinPage() {
         </section>
 
         <p className="text-xs text-slate-600 border-t border-slate-900 pt-4">
-          ThinkFin is a research tool, not investment advice.
+          ThinkFin shows information, not investment advice.
         </p>
       </main>
     </div>

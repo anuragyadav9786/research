@@ -11,7 +11,6 @@ const PAGES = [
   "/research/compare",
   "/research/screener",
   "/research/securities",
-  "/research/top-performers",
   "/market",
   "/portfolio",
   "/calculators",
@@ -22,6 +21,8 @@ const PAGES = [
   ...GUIDES.map((guide) => `/learn/${guide.slug}`),
   "/methodology",
   "/why-thinkfin",
+  "/privacy",
+  "/disclaimer",
 ];
 
 /** A route of our own rather than Next's sitemap.ts, so that a sleeping

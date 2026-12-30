@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   // "./" is each page's own address without its "?" part.
   alternates: { canonical: "./" },
   openGraph: { siteName: "ThinkFin", type: "website", locale: "en_IN" },
-  title: "ThinkFin — Free mutual fund research",
+  title: "ThinkFin — Free mutual fund information",
   description: "Search any mutual fund and see how it has done, in plain words.",
 };
 

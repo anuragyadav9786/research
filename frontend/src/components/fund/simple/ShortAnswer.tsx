@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, Equal, type LucideIcon, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Equal, type LucideIcon, Scale, TriangleAlert } from "lucide-react";
 
 import type { YearComparison } from "@/lib/calendarYears";
 import { formatMonthYear, formatRupees } from "@/lib/format";
@@ -11,7 +11,7 @@ const PERIODS = [
   ["1y", "1 year"],
 ] as const;
 
-type Tone = "good" | "mixed" | "bad";
+type Tone = "good" | "mixed" | "bad" | "plain";
 
 interface Line {
   tone: Tone;
@@ -24,6 +24,7 @@ const TONE_CLASS: Record<Tone, string> = {
   good: "bg-emerald-600 text-[#ffffff]",
   mixed: "bg-amber-500 text-white",
   bad: "bg-rose-600 text-[#ffffff]",
+  plain: "bg-indigo-500 text-[#ffffff]",
 };
 
 function moneyLine(once: InvestmentValueResponse): Line | null {
@@ -64,9 +65,11 @@ function marketLine(years: YearComparison[], amfi: AmfiBenchmarkReturns | null |
     const shown = wins === 0 ? periods : ahead;
     detail = `Over the last ${joinWords(shown.map((p) => (p.years === 1 ? "1 year" : `${p.years} years`)))}`;
   }
-  if (wins === total) return { tone: "good", icon: Check, title: "Better than the market", detail };
-  if (wins === 0) return { tone: "bad", icon: X, title: "Not better than the market", detail };
-  return { tone: "mixed", icon: Equal, title: "Sometimes better than the market", detail };
+  // The same look whatever the result: a comparison, not a grade.
+  const line = { tone: "plain", icon: Scale, detail } as const;
+  if (wins === total) return { ...line, title: "Ahead of its market index" };
+  if (wins === 0) return { ...line, title: "Not ahead of its market index" };
+  return { ...line, title: "Sometimes ahead of its market index" };
 }
 
 function fallLine(drawdown: DrawdownResponse, since: string | null): Line | null {

@@ -47,8 +47,8 @@ export const percent = (value: number) => `${value < -0.05 ? "−" : ""}${Math.a
 export const yearsText = (years: number) => (years === 1 ? "1 year" : `${years} years`);
 
 const TAGS: Record<Verdict, [string, string]> = {
-  good: ["✓ Good", "bg-emerald-900 text-emerald-200"],
-  closer: ["! Look closer", "bg-amber-900 text-amber-100"],
+  good: ["✓ Within the limit", "bg-emerald-900 text-emerald-200"],
+  closer: ["! Past the limit", "bg-amber-900 text-amber-100"],
   partly: ["Not fully checked", "bg-slate-900 text-slate-300"],
   unchecked: ["Not checked", "bg-slate-900 text-slate-300"],
 };
@@ -165,7 +165,7 @@ export function MixResult({ mix: ready }: { mix: ReadyMix }) {
       </section>
 
       <section className={CARD}>
-        <h2 className="text-lg font-bold">How strong is this mix?</h2>
+        <h2 className="text-lg font-bold">Four things to check</h2>
         {checks.map((check) => (
           <div key={check.question} className="border-b border-slate-800 py-4">
             <div className="flex items-start justify-between gap-3">
@@ -180,10 +180,10 @@ export function MixResult({ mix: ready }: { mix: ReadyMix }) {
           <Disclosure label="What the colours mean" expandedLabel="What the colours mean">
             <div className="space-y-2 text-sm text-slate-300">
               <p>
-                <Tag verdict="good" /> Within the limit for that check.
+                <Tag verdict="good" /> The figure is inside the limit we set for that check.
               </p>
               <p>
-                <Tag verdict="closer" /> Past the limit. That is a reason to understand it, not to buy or sell.
+                <Tag verdict="closer" /> The figure is past it. That is a reason to understand it, not to buy or sell.
               </p>
               <ul className="list-disc space-y-1 pl-5">
                 <li>
