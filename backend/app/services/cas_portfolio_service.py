@@ -76,6 +76,7 @@ from app.services.cas_regular_lookup import ResolvedHolding, resolve_isins
 from app.models.reference import Benchmark, Scheme
 from app.repositories import fund_repository, portfolio_repository
 from app.services import cas_insights_service, market_pulse_service, overlap_service, portfolio_analysis_service
+from app.services.past_falls_service import Holding, build_past_falls
 from app.services.portfolio_intelligence_service import company_size_label
 from data_pipeline.normalization.cas_parser import CASTransaction
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
@@ -170,6 +171,8 @@ def build_cas_overview(
     # name/amc/category tuple) since the look-through analysis below
     # needs the scheme's own id and its already-fetched NAV series.
     valued_scheme_objects: dict[int, tuple[Scheme, pd.Series]] = {}
+    # One entry per ISIN, so a fund held in both plans keeps both amounts.
+    valued_holdings: list[Holding] = []
     total_invested = 0.0
     total_current_value = 0.0
     total_realized_gain = 0.0
@@ -210,6 +213,7 @@ def build_cas_overview(
             if current_value > 0:
                 valued_schemes.append((scheme.name, scheme.fund_family.amc.name, scheme.category, current_value))
                 valued_scheme_objects[scheme.id] = (scheme, nav_series)
+                valued_holdings.append(Holding(scheme.id, scheme.name, isin, current_value, nav_series))
             if latest_nav_date is not None:
                 open_lot_days_values.extend(
                     ((latest_nav_date - lot.purchase_date).days, lot.units * latest_nav) for lot in cost_basis.open_lots
@@ -282,6 +286,7 @@ def build_cas_overview(
 
     portfolio_xirr = xirr(portfolio_cash_flows)
     twr_summary = _time_weighted_return_summary(priced_scheme_value_series, priced_scheme_contributions)
+    market_periods, periods_note = market_pulse_service.market_periods(db)
 
     overview = {
         "total_invested": round(total_invested, 2),
@@ -299,7 +304,8 @@ def build_cas_overview(
         "time_weighted_return": twr_summary,
         "benchmark_comparison": _portfolio_benchmark_summary(db, valued_scheme_objects, per_scheme, twr_summary),
         "transaction_activity": _transaction_activity_summary(matched_transactions),
-        "investment_timing": _investment_timing_summary(matched_transactions, *market_pulse_service.market_periods(db)),
+        "investment_timing": _investment_timing_summary(matched_transactions, market_periods, periods_note),
+        "past_falls": build_past_falls(valued_holdings, market_periods),
         "investor_behavior": _investor_behavior_summary(matched_transactions, total_invested),
         "complexity": _portfolio_complexity_summary(valued_schemes, matched_transactions),
         "look_through_analysis": _look_through_analysis_summary(db, per_scheme, valued_scheme_objects),

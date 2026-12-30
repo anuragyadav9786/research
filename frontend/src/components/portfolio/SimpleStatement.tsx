@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { SimpleCard } from "@/components/fund/simple/SimpleCard";
+import { PastFallCard } from "@/components/portfolio/PastFallCard";
 import { formatDate, formatRupees } from "@/lib/format";
 import type { CASParseResponse } from "@/types/cas";
 
@@ -92,6 +93,8 @@ export function SimpleStatement({ result }: { result: CASParseResponse }) {
           </p>
         </SimpleCard>
       )}
+
+      {overview?.past_falls && overview.past_falls.length > 0 && <PastFallCard falls={overview.past_falls} />}
 
       {holdings.length > 0 && (
         <SimpleCard title="Where your money is" subtitle={`${holdings.length} fund${holdings.length === 1 ? "" : "s"}`}>

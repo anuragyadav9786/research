@@ -188,6 +188,18 @@ export interface CASInvestmentTiming {
   methodology_note: string;
 }
 
+export interface CASPastFall {
+  market_start_date: string;
+  market_end_date: string;
+  value_before: number;
+  value_low: number;
+  low_date: string;
+  recovered_on: string | null;
+  points: { date: string; value: number }[];
+  funds: { fund_id: number; scheme_name: string; isin: string; value_before: number; value_low: number }[];
+  not_counted: { fund_id: number; scheme_name: string; isin: string; value: number }[];
+}
+
 export interface CASInvestorBehavior {
   investing_since: string | null;
   last_activity_date: string | null;
@@ -243,6 +255,8 @@ export interface CASOverviewResponse {
   benchmark_comparison: CASBenchmarkComparison;
   transaction_activity: CASTransactionActivity[];
   investment_timing: CASInvestmentTiming;
+  /** Missing until the backend that works it out is live. */
+  past_falls?: CASPastFall[];
   investor_behavior: CASInvestorBehavior;
   complexity: CASPortfolioComplexity;
   look_through_analysis: PortfolioAnalysisResponse | null;
