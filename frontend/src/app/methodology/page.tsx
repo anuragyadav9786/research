@@ -152,6 +152,7 @@ export default function MethodologyPage() {
           <ul className="list-disc list-inside space-y-1.5">
             <li>Real AMFI data ingestion for this platform is recent — many funds don&rsquo;t yet have enough history for long-horizon metrics (5Y/7Y/10Y returns, rolling windows). This is shown honestly rather than hidden.</li>
             <li>Market-cycle behaviour and Market Pulse use past rises and falls worked out from the Nifty 500 with dividends included. A fall is a drop of 15% or more from the last high; it ends at its lowest point, once the index is up 25% from there or back above the old high. The cut-offs are our choice, and different ones would give different periods. A fund is only shown for periods it had prices for from start to end.</li>
+            <li>&ldquo;What if the market falls?&rdquo; on an uploaded statement takes what each fund is worth today and moves it with that fund&rsquo;s own past prices, from the day the market began to fall. Funds without prices for the whole fall are left out and listed. It shows what happened before, not what will happen.</li>
             <li>Stress-test scenarios only model shocks this platform has real exposure data for (broad market, sector, market-cap concentration). Interest-rate, recession, currency, and inflation scenarios are explicitly marked as not modeled rather than estimated with invented sensitivity figures.</li>
             <li>Sharpe and Sortino ratios currently assume a fixed 7% annual risk-free rate — a documented placeholder, not a live rate feed.</li>
           </ul>

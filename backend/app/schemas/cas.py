@@ -389,6 +389,41 @@ class CASHealthCheck(BaseModel):
     summary: str = Field(..., description="A short, deterministic, templated summary sentence")
 
 
+class CASPastFallPoint(BaseModel):
+    date: date
+    value: float
+
+
+class CASPastFallFund(BaseModel):
+    fund_id: int
+    scheme_name: str
+    isin: str
+    value_before: float = Field(..., description="What the holding is worth today, taken as its value before the fall")
+    value_low: float = Field(..., description="Its value on the day the whole mix was at its lowest")
+
+
+class CASPastFallNotCounted(BaseModel):
+    fund_id: int
+    scheme_name: str
+    isin: str
+    value: float
+
+
+class CASPastFall(BaseModel):
+    """Today's holdings put through one past fall of the market, using each
+    fund's own prices. A record of what happened, never a forecast."""
+
+    market_start_date: date
+    market_end_date: date
+    value_before: float = Field(..., description="Today's value of the funds that are counted")
+    value_low: float
+    low_date: date
+    recovered_on: date | None = Field(None, description="First day back at value_before; null if not back yet")
+    points: list[CASPastFallPoint]
+    funds: list[CASPastFallFund] = Field(..., description="Biggest loss first")
+    not_counted: list[CASPastFallNotCounted] = Field(..., description="Funds without prices for the whole fall")
+
+
 class CASOverviewResponse(BaseModel):
     """Portfolio Analysis §4/§5/§7/§8/§12/§15: invested capital vs.
     current value, realized vs. unrealized gain, money-weighted (XIRR)
@@ -420,6 +455,9 @@ class CASOverviewResponse(BaseModel):
         ..., description="Breakdown of transaction count and total amount by type, across every matched scheme"
     )
     investment_timing: CASInvestmentTiming
+    past_falls: list[CASPastFall] = Field(
+        ..., description="Up to three recent market falls, oldest first; empty if no fund has prices for one"
+    )
     investor_behavior: CASInvestorBehavior
     complexity: CASPortfolioComplexity
     look_through_analysis: PortfolioAnalysisResponse | None = Field(
