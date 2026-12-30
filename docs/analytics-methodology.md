@@ -85,6 +85,11 @@ benchmark rose (upside) or fell (downside), expressed as a percentage.
   complete months, or none of the relevant sign.
 - Limitation: funds of different ages are measured over different markets.
 
+**Months ahead**: over the same complete months, how many of the months the
+benchmark rose, and how many of the months it fell, the fund did better than
+it. Losing less in a falling month counts as better. It says how often, not by
+how much. `None` with fewer than 12 complete months. Added in `v0.3.0`.
+
 **Beta**: `Cov(fund, benchmark) / Var(benchmark)` over dates present in
 both series. Single-factor market beta only — no sector/size/style
 decomposition (see the later Fund Manager Skill Engine phase for that).

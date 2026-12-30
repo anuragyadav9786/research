@@ -32,7 +32,7 @@ from app.repositories import fund_repository, portfolio_repository
 from data_pipeline.orchestration.lazy_benchmark_backfill import ensure_benchmark_history
 from data_pipeline.orchestration.lazy_nav_backfill import ensure_nav_history
 from data_pipeline.orchestration.lazy_risk_free_rate import get_current_risk_free_rate
-from data_pipeline.orchestration.precompute_metrics import RISK_OPTIONAL_FIELDS, RISK_REQUIRED_FIELDS
+from data_pipeline.orchestration.precompute_metrics import RISK_COUNT_FIELDS, RISK_OPTIONAL_FIELDS, RISK_REQUIRED_FIELDS
 from app.schemas.funds import (
     AmfiBenchmarkReturns,
     BenchmarkReturnPeriod,
@@ -228,6 +228,7 @@ def _risk_from_cache(db: Session, variant: SchemeVariant) -> dict | None:
         "downside_capture_pct": cached.get("downside_capture_pct"),
         "beta": cached.get("beta"),
         "jensen_alpha_pct": cached.get("jensen_alpha_pct"),
+        **{field: int(cached[field]) if field in cached else None for field in RISK_COUNT_FIELDS},
     }
 
 

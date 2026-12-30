@@ -96,6 +96,11 @@ export interface RiskResponse {
   downside_capture_pct: number | null;
   beta: number | null;
   jensen_alpha_pct: number | null;
+  /** Missing in answers kept from before these figures existed. */
+  up_months?: number | null;
+  up_months_ahead?: number | null;
+  down_months?: number | null;
+  down_months_ahead?: number | null;
   disclaimer: string;
 }
 

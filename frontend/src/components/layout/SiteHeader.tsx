@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Bookmark } from "lucide-react";
 
 import { MobileNav } from "./MobileNav";
 import { OmniSearch } from "./OmniSearch";
@@ -47,6 +48,14 @@ export function SiteHeader({ active }: { active?: SiteHeaderActive }) {
       </nav>
       <div className="flex items-center gap-3">
         <OmniSearch />
+        <Link
+          href="/saved"
+          aria-label="Saved funds"
+          title="Saved funds"
+          className={`flex h-8 w-8 flex-none items-center justify-center rounded-md border border-[var(--border-subtle)] text-white/80 hover:text-white ${FOCUS_RING}`}
+        >
+          <Bookmark aria-hidden="true" className="h-4 w-4" />
+        </Link>
         <MobileNav items={NAV_ITEMS} active={active} />
       </div>
     </header>

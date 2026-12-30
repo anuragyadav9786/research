@@ -7,9 +7,11 @@ import { MarketCard } from "./MarketCard";
 import { MoneyCard } from "./MoneyCard";
 import { OwnsCard } from "./OwnsCard";
 import { ShortAnswer } from "./ShortAnswer";
+import { SaveFundButton } from "@/components/fund/SaveFundButton";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
-import { ApiError, getFundPortfolio } from "@/lib/api";
+import { ApiError, getFundPortfolio, getFundRisk } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
+import { monthsAhead } from "@/lib/monthsAhead";
 import { plainCategory } from "@/lib/plainCategory";
 import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
 import type { FundDetail } from "@/types/fund";
@@ -22,7 +24,10 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
-  const portfolio = await ownsLoading;
+  const [portfolio, risk] = await Promise.all([
+    ownsLoading,
+    figures ? getFundRisk(fund.id).catch(() => null) : null,
+  ]);
   const category = plainCategory(fund.category);
   const years = figures ? lastCalendarYears(figures.history.fund_points, figures.history.benchmark_points) : [];
   const since = figures?.history.fund_points[0]?.date ?? null;
@@ -42,6 +47,9 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
         )}
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{fund.scheme_name}</h1>
         {category && <p className="text-slate-400">{category.description}</p>}
+        <div className="mt-3">
+          <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
+        </div>
       </div>
 
       {pending ? (
@@ -61,6 +69,7 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
               years={years}
               benchmarkName={figures.history.benchmark_name}
               amfiReturns={fund.amfi_returns}
+              months={monthsAhead(risk)}
             />
             <FallCard drawdown={figures.drawdown} since={since} />
           </div>

@@ -23,7 +23,8 @@ class Settings(BaseSettings):
     # Raise this whenever a stored metric's formula changes: figures saved
     # under an older version are then ignored straight away.
     # v0.2.0: capture ratios use average monthly returns.
-    analytics_version: str = "v0.2.0"
+    # v0.3.0: adds how many rising and falling months a fund beat its benchmark.
+    analytics_version: str = "v0.3.0"
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from analytics.capture_ratio import downside_capture, upside_capture
+from analytics.capture_ratio import downside_capture, months_ahead, upside_capture
 
 # Fourteen months, so the first (which has no month before it) leaves 13.
 MONTHS = pd.period_range("2023-01", periods=14, freq="M")
@@ -87,3 +87,19 @@ def test_capture_ratio_none_with_less_than_a_year():
 def test_capture_ratio_none_without_overlap():
     empty = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
     assert upside_capture(_levels(FUND_MONTHLY), empty) is None
+
+
+def test_months_ahead_hand_counted():
+    fund = [*FUND_MONTHLY]
+    fund[5] = 0.009  # was equal to the benchmark's month
+    # Up months: ahead at 0, 4 and 8. Down months: ahead at 1, 6 and 9.
+    assert months_ahead(_levels(fund), _levels(BENCH_MONTHLY)) == {
+        "up_months": 8, "up_months_ahead": 3, "down_months": 5, "down_months_ahead": 3,
+    }
+
+
+def test_months_ahead_leaves_out_flat_months_and_short_histories():
+    flat = _levels([0.0, *BENCH_MONTHLY[1:]])
+    assert months_ahead(_levels(FUND_MONTHLY), flat)["up_months"] == 7
+    short = MONTHS[:12]
+    assert months_ahead(_levels(FUND_MONTHLY[:11], short), _levels(BENCH_MONTHLY[:11], short)) is None

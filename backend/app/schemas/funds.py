@@ -146,6 +146,10 @@ class RiskResponse(BaseModel):
     downside_capture_pct: float | None
     beta: float | None
     jensen_alpha_pct: float | None
+    up_months: int | None = Field(..., description="Complete months in which the benchmark rose")
+    up_months_ahead: int | None = Field(..., description="Of those, months the fund did better than it")
+    down_months: int | None = Field(..., description="Complete months in which the benchmark fell")
+    down_months_ahead: int | None = Field(..., description="Of those, months the fund did better, or lost less")
     disclaimer: str = DISCLAIMER
 
 

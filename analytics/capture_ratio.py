@@ -99,3 +99,31 @@ def downside_capture(fund: pd.Series, benchmark: pd.Series) -> float | None:
     Limitations: same as `upside_capture`.
     """
     return _capture_ratio(fund, benchmark, upside=False)
+
+
+def months_ahead(fund: pd.Series, benchmark: pd.Series) -> dict | None:
+    """How often the fund beat its benchmark, month by month, split by
+    whether the benchmark rose or fell.
+
+    Input: date-indexed price levels (NAV and index value), not returns.
+
+    Definition: over the same complete calendar months the capture ratios
+    use, count the months the benchmark rose and the months it fell, and in
+    how many of each the fund's return was higher than the benchmark's. In a
+    falling month that includes simply losing less.
+
+    Limitations: None with fewer than MIN_MONTHS shared complete months. A
+    month in which the benchmark did not move is in neither count. Counts
+    how often, not by how much.
+    """
+    monthly = _monthly_returns(fund, benchmark)
+    if len(monthly) < MIN_MONTHS:
+        return None
+    rose, fell = monthly["benchmark"] > 0, monthly["benchmark"] < 0
+    ahead = monthly["fund"] > monthly["benchmark"]
+    return {
+        "up_months": int(rose.sum()),
+        "up_months_ahead": int((rose & ahead).sum()),
+        "down_months": int(fell.sum()),
+        "down_months_ahead": int((fell & ahead).sum()),
+    }
