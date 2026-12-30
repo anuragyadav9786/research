@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { VisitorCounts } from "@/components/layout/VisitorCounts";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({
       <body className={`${jakarta.variable} ${geistMono.variable} antialiased`}>
         {children}
         <SiteFooter />
+        <VisitorCounts />
       </body>
     </html>
   );
