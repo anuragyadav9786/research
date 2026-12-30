@@ -4,14 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
-import { listFunds } from "@/lib/api";
 import { FUND_CATEGORIES } from "@/lib/constants";
-import type { FundSummary } from "@/types/fund";
+import type { FundSuggestion } from "@/lib/fundNames";
+import { MIN_LETTERS, useFundNames, useFundSuggestions } from "@/lib/useFundSuggestions";
+
+const SUGGESTIONS = 8;
 
 interface CompareShortcut {
   kind: "compare";
-  fundA: FundSummary;
-  fundB: FundSummary;
+  fundA: FundSuggestion;
+  fundB: FundSuggestion;
 }
 
 interface CategoryShortcut {
@@ -21,26 +23,10 @@ interface CategoryShortcut {
 
 type Shortcut = CompareShortcut | CategoryShortcut;
 
-/** "PPFAS vs Quant" -> resolves each side to its best-matching fund via the
- * same fuzzy search every result row uses, so this never needs its own
- * matching logic or a second endpoint. Requires both sides to resolve —
- * a partial match (e.g. only "PPFAS" exists) falls through to the plain
- * fund-search results instead of showing a broken comparison link. */
-async function resolveCompareShortcut(query: string): Promise<CompareShortcut | null> {
-  const vsIndex = query.toLowerCase().indexOf(" vs ");
-  if (vsIndex === -1) return null;
-  const termA = query.slice(0, vsIndex).trim();
-  const termB = query.slice(vsIndex + 4).trim();
-  if (!termA || !termB) return null;
-
-  const [resultsA, resultsB] = await Promise.all([
-    listFunds({ search: termA, limit: 1 }).catch(() => null),
-    listFunds({ search: termB, limit: 1 }).catch(() => null),
-  ]);
-  const fundA = resultsA?.items[0];
-  const fundB = resultsB?.items[0];
-  if (!fundA || !fundB) return null;
-  return { kind: "compare", fundA, fundB };
+/** The two sides of "PPFAS vs Quant", or null for any other search. */
+function splitCompare(query: string): [string, string] | null {
+  const [a, b] = query.split(/ vs /i, 2).map((side) => side.trim());
+  return a && b ? [a, b] : null;
 }
 
 function resolveCategoryShortcut(query: string): CategoryShortcut | null {
@@ -49,8 +35,7 @@ function resolveCategoryShortcut(query: string): CategoryShortcut | null {
 }
 
 /** Global fund search, opened with Cmd/Ctrl+K from anywhere in the app.
- * Reuses the same fuzzy /api/funds search every other search box on this
- * site already calls — no separate search backend. Also resolves two
+ * Finds funds the way every other search box on this site does. Also resolves two
  * shortcuts above the plain fund results: "X vs Y" jumps straight to a
  * head-to-head compare, and an exact category name jumps to that filtered
  * list — both are just router.push()es to routes/params that already
@@ -59,9 +44,6 @@ export function OmniSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<FundSummary[]>([]);
-  const [shortcut, setShortcut] = useState<Shortcut | null>(null);
-  const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -81,59 +63,25 @@ export function OmniSearch() {
   useEffect(() => {
     if (open) {
       setQuery("");
-      setResults([]);
-      setShortcut(null);
       setActiveIndex(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open || query.trim().length === 0) {
-      setResults([]);
-      setShortcut(null);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
+  const names = useFundNames(open);
+  const category = resolveCategoryShortcut(query);
+  const sides = category ? null : splitCompare(query);
+  const matches = useFundSuggestions(names, category || sides ? "" : query, SUGGESTIONS);
+  const sideA = useFundSuggestions(names, sides?.[0] ?? "", 1);
+  const sideB = useFundSuggestions(names, sides?.[1] ?? "", 1);
 
-    const categoryMatch = resolveCategoryShortcut(query);
-    if (categoryMatch) {
-      setShortcut(categoryMatch);
-      setResults([]);
-      setLoading(false);
-      return;
-    }
+  const fundA = sideA.funds?.[0];
+  const fundB = sideB.funds?.[0];
+  const shortcut: Shortcut | null = category ?? (fundA && fundB ? { kind: "compare", fundA, fundB } : null);
+  const loading = matches.loading || sideA.loading || sideB.loading;
+  const results = matches.funds ?? [];
 
-    const handle = setTimeout(() => {
-      resolveCompareShortcut(query).then((compareMatch) => {
-        if (cancelled) return;
-        if (compareMatch) {
-          setShortcut(compareMatch);
-          setResults([]);
-          setLoading(false);
-          return;
-        }
-        setShortcut(null);
-        listFunds({ search: query, limit: 8 })
-          .then((r) => {
-            if (!cancelled) setResults(r.items);
-          })
-          .catch(() => {
-            if (!cancelled) setResults([]);
-          })
-          .finally(() => {
-            if (!cancelled) setLoading(false);
-          });
-      });
-    }, 200);
-    return () => {
-      cancelled = true;
-      clearTimeout(handle);
-    };
-  }, [query, open]);
-
-  function goToFund(fund: FundSummary) {
+  function goToFund(fund: FundSuggestion) {
     setOpen(false);
     router.push(`/research/${fund.id}`);
   }
@@ -242,7 +190,7 @@ export function OmniSearch() {
                 </button>
               )}
 
-              {!loading && !shortcut && query.trim().length > 0 && results.length === 0 && (
+              {!loading && !shortcut && query.trim().length >= MIN_LETTERS && results.length === 0 && (
                 <p className="px-4 py-3 text-sm text-white/70">No funds found for &ldquo;{query}&rdquo;.</p>
               )}
               {!loading &&
@@ -263,7 +211,7 @@ export function OmniSearch() {
                     </span>
                   </button>
                 ))}
-              {!loading && !shortcut && query.trim().length === 0 && (
+              {!loading && !shortcut && query.trim().length < MIN_LETTERS && (
                 <p className="px-4 py-3 text-sm text-white/70">Start typing to search funds…</p>
               )}
             </div>

@@ -1,45 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { plainCategory } from "@/lib/plainCategory";
-import type { FundSummary } from "@/types/fund";
+import { useFundNames, useFundSuggestions } from "@/lib/useFundSuggestions";
 
-const DEBOUNCE_MS = 250;
-const MIN_LETTERS = 2;
+const SUGGESTIONS = 6;
 
 /** The landing page's search box. It is a plain form that lands on the
  * fund list, so Enter works even before scripts load or if suggestions
  * cannot be fetched; matching funds appear underneath while typing. */
 export function HomeSearch() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ query: string; funds: FundSummary[] } | null>(null);
-  const term = query.trim();
-
-  useEffect(() => {
-    if (term.length < MIN_LETTERS) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      fetch(`/search-suggestions?q=${encodeURIComponent(term)}`)
-        .then(async (response) => {
-          if (!response.ok) throw new Error("Suggestions unavailable");
-          const r: { items: FundSummary[] } = await response.json();
-          if (!cancelled) setResults({ query: term, funds: r.items });
-        })
-        .catch(() => {
-          if (!cancelled) setResults(null);
-        });
-    }, DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [term]);
-
-  // Never show the matches for something the visitor has since changed.
-  const funds = results && results.query === term ? results.funds : null;
+  const [used, setUsed] = useState(false);
+  const { funds } = useFundSuggestions(useFundNames(used), query, SUGGESTIONS);
 
   return (
     <div className="w-full max-w-2xl space-y-2">
@@ -54,6 +30,7 @@ export function HomeSearch() {
           required
           autoComplete="off"
           value={query}
+          onFocus={() => setUsed(true)}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search for a fund by name"
           placeholder="Type a fund name…"
