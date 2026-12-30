@@ -429,6 +429,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                       displayValue: string;
                       preciseValue: string;
                       usesRiskFreeRate: boolean;
+                      usesMonthlyReturns?: boolean;
                     }[] = [
                       {
                         key: "sharpe",
@@ -478,6 +479,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                         formatValue: (v) => `${formatNumber(v, 0)}%`,
                         displayValue: risk!.upside_capture_pct !== null ? `${formatNumber(risk!.upside_capture_pct, 1)}%` : "N/A",
                         preciseValue: `${formatNumber(risk!.upside_capture_pct, 4)}%`,
+                        usesMonthlyReturns: true,
                         usesRiskFreeRate: false,
                       },
                       {
@@ -488,6 +490,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                         formatValue: (v) => `${formatNumber(v, 0)}%`,
                         displayValue: risk!.downside_capture_pct !== null ? `${formatNumber(risk!.downside_capture_pct, 1)}%` : "N/A",
                         preciseValue: `${formatNumber(risk!.downside_capture_pct, 4)}%`,
+                        usesMonthlyReturns: true,
                         usesRiskFreeRate: false,
                       },
                       {
@@ -527,7 +530,10 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
                             <p className="text-sm font-mono tabular-nums text-slate-200">
                               {card.preciseValue}
                               <span className="text-slate-500 font-sans ml-2">
-                                · computed from {risk!.observations_used} monthly return observations
+                                · computed from{" "}
+                                {card.usesMonthlyReturns
+                                  ? "average monthly returns"
+                                  : `${risk!.observations_used} daily returns`}
                                 {card.usesRiskFreeRate ? ` at a ${formatNumber(risk!.risk_free_rate_pct)}% annual risk-free rate` : ""}
                               </span>
                             </p>

@@ -20,7 +20,10 @@ class Settings(BaseSettings):
     # dashboard (missing bracket/quote) takes the whole app down. The
     # validator below also accepts a plain comma-separated string.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
-    analytics_version: str = "v0.1.0"
+    # Raise this whenever a stored metric's formula changes: figures saved
+    # under an older version are then ignored straight away.
+    # v0.2.0: capture ratios use average monthly returns.
+    analytics_version: str = "v0.2.0"
 
     @field_validator("cors_origins", mode="before")
     @classmethod

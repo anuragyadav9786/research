@@ -276,8 +276,8 @@ def compute_risk(nav: pd.Series, benchmark: pd.Series | None, risk_free_rate_ann
     upside_cap = downside_cap = fund_beta = jensen_alpha_pct = None
     if benchmark is not None and not benchmark.empty:
         bench_returns = returns_series(benchmark)
-        upside_cap = upside_capture(fund_returns, bench_returns)
-        downside_cap = downside_capture(fund_returns, bench_returns)
+        upside_cap = upside_capture(nav, benchmark)
+        downside_cap = downside_capture(nav, benchmark)
         try:
             fund_beta = compute_beta(fund_returns, bench_returns)
             fund_ann = annualize_return(fund_returns)
