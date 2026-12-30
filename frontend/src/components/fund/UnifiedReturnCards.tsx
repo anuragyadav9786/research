@@ -84,17 +84,17 @@ export function UnifiedReturnCards({
             return (
               <div
                 key={key}
-                className="rounded-lg border border-slate-800 p-4"
+                className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4"
                 aria-label={unavailableAriaLabel(key, w)}
                 role="group"
               >
-                <div className="text-xs uppercase tracking-wide text-slate-500" aria-hidden>
+                <div className="text-sm text-slate-400" aria-hidden>
                   {WINDOW_LABELS[key]}
                 </div>
                 <div className="text-lg font-semibold mt-1 text-slate-600" aria-hidden>
                   Not available
                 </div>
-                <div className="text-xs text-slate-500 mt-1" aria-hidden>
+                <div className="text-sm text-slate-500 mt-1" aria-hidden>
                   {unavailableHint(w)}
                 </div>
               </div>
@@ -104,13 +104,13 @@ export function UnifiedReturnCards({
           const showValue = showAmounts && inv?.available && inv.total_value !== null;
 
           return (
-            <div key={key} className="rounded-lg border border-slate-800 p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{WINDOW_LABELS[key]}</div>
+            <div key={key} className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4">
+              <div className="text-sm text-slate-400">{WINDOW_LABELS[key]}</div>
 
               {showValue ? (
                 <>
                   <div className="text-lg font-semibold mt-1 text-slate-100">{formatRupees(inv!.total_value)}</div>
-                  <div className="text-xs text-slate-500 mt-1">Inv: {formatLakh(investedAmount)}</div>
+                  <div className="text-sm text-slate-500 mt-1">Inv: {formatLakh(investedAmount)}</div>
                   <div className="border-t border-slate-800 my-2" />
                   <div className={`text-sm ${signColorClass(w.cagr_pct)}`}>Ret: {formatPct(w.cagr_pct)}</div>
                 </>
@@ -123,7 +123,7 @@ export function UnifiedReturnCards({
       </div>
       {error && <p className="text-sm text-rose-400 mt-2">{error}</p>}
       {!showAmounts && (
-        <p className="text-xs text-slate-600 mt-2">
+        <p className="text-sm text-slate-600 mt-2">
           Enter a lumpsum and/or SIP amount above to see what that investment would be worth today over each period.
         </p>
       )}

@@ -9,7 +9,7 @@ import { monthLabel, summarise, type MonthlyRow } from "@/lib/monthlyReturns";
 const PERIODS = [12, 24, 36, 60] as const;
 
 function buttonClass(selected: boolean): string {
-  return `rounded-full px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 ${
+  return `rounded-full px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 ${
     selected ? "bg-[var(--surface-1)] font-semibold text-indigo-500 shadow-sm" : "text-slate-400"
   }`;
 }
@@ -20,7 +20,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="rounded-md border border-slate-700 bg-[var(--surface-1)] px-3 py-2 text-xs">
+    <div className="rounded-md border border-slate-700 bg-[var(--surface-1)] px-3 py-2 text-sm">
       <div className="font-semibold">{monthLabel(row.month)}</div>
       <div>Fund: {formatPct(row.fund)}</div>
       {row.market !== null && (
@@ -91,8 +91,8 @@ export function MonthlyReturnChart({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={0}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-                <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fill: "var(--chart-muted)", fontSize: 11 }} minTickGap={24} />
-                <YAxis tick={{ fill: "var(--chart-muted)", fontSize: 11 }} width={44} unit="%" />
+                <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fill: "var(--chart-muted)", fontSize: 12 }} minTickGap={24} />
+                <YAxis tick={{ fill: "var(--chart-muted)", fontSize: 12 }} width={44} unit="%" />
                 <ReferenceLine y={0} stroke="var(--border-hover)" />
                 <Tooltip cursor={{ fill: "rgba(28, 43, 51, 0.05)" }} content={<ChartTooltip />} />
                 {showGap ? (
@@ -108,7 +108,7 @@ export function MonthlyReturnChart({
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {showGap ? (
               <>Each bar is the fund&rsquo;s return minus {market}: blue means ahead, orange behind.</>
             ) : (
@@ -123,7 +123,7 @@ export function MonthlyReturnChart({
               </>
             )}
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {isRolling ? "Each bar is the return for the 12 months ending that month." : "Each bar is one calendar month."}
           </p>
         </>

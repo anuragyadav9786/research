@@ -25,7 +25,7 @@ export function AllocationBar({ slices }: { slices: AllocationSlice[] }) {
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-400">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-400">
         {slices.map((slice, i) => (
           <li key={slice.label} className="flex items-center gap-1.5">
             <span className={`inline-block h-2.5 w-2.5 rounded-sm ${COLORS[i % COLORS.length]}`} />

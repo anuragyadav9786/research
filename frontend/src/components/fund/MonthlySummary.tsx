@@ -11,7 +11,7 @@ export function MonthlySummary({ rows }: { rows: MonthlyRow[] }) {
   const compared = stats.compared > 0 && stats.averageGap !== null;
   return (
     <div>
-      <h2 className="mb-3 text-sm uppercase tracking-wide text-slate-500">Last {stats.months} months</h2>
+      <h2 className="mb-3 text-xl font-semibold">Last {stats.months} months</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Beat benchmark" value={compared ? `${stats.beat} of ${stats.compared}` : "—"} />
         <StatCard

@@ -23,9 +23,9 @@ export function MetricDisclosure({
   tier3Label?: string;
 }) {
   return (
-    <div className="rounded-lg border border-slate-800 p-4 space-y-3">
+    <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-xs uppercase tracking-wide text-slate-500">{label}</h3>
+        <h3 className="text-sm text-slate-400">{label}</h3>
         <span className={`text-sm font-mono tabular-nums font-semibold ${valueClassName}`}>{value}</span>
       </div>
       <p className="text-sm text-slate-300">{sentence}</p>

@@ -2,7 +2,7 @@
 
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { formatDate, formatNav } from "@/lib/format";
+import { formatDate, formatMonthYear, formatNav } from "@/lib/format";
 import type { NavPoint } from "@/types/fund";
 
 const MAX_CHART_POINTS = 300;
@@ -115,9 +115,9 @@ export function NavChart({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-            <XAxis dataKey="date" tick={{ fill: "var(--chart-muted)", fontSize: 11 }} minTickGap={50} />
+            <XAxis dataKey="date" tickFormatter={formatMonthYear} tick={{ fill: "var(--chart-muted)", fontSize: 12 }} minTickGap={50} />
             <YAxis
-              tick={{ fill: "var(--chart-muted)", fontSize: 11 }}
+              tick={{ fill: "var(--chart-muted)", fontSize: 12 }}
               width={44}
               domain={[(min: number) => Math.floor(min * 0.97), (max: number) => Math.ceil(max * 1.03)]}
             />
@@ -139,7 +139,7 @@ export function NavChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-xs text-slate-500 mt-2">
+      <p className="text-sm text-slate-500 mt-2">
         Rebased to 100 at the start of the available history for comparison — not actual investment amounts. The
         y-axis is zoomed to the actual range of the two lines rather than starting at zero, to make their relative
         movement easier to read. Hover a point to see the actual NAV / index level on that date.

@@ -4,14 +4,14 @@ import type { AmfiBenchmarkReturns } from "@/types/fund";
 export function AmfiReturnsTable({ returns }: { returns: AmfiBenchmarkReturns }) {
   return (
     <section>
-      <h2 className="text-sm uppercase tracking-wide text-slate-500 mb-1">Against Its Benchmark (AMFI)</h2>
-      <p className="text-xs text-slate-500 mb-3">
+      <h2 className="text-xl font-semibold mb-1">Against Its Benchmark (AMFI)</h2>
+      <p className="text-sm text-slate-500 mb-3">
         {returns.benchmark_name} · annualised, Direct plan, up to {formatDate(returns.as_of_date)}
       </p>
-      <div className="rounded-lg border border-slate-800 p-4 overflow-x-auto">
+      <div className="rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm p-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-sm text-slate-400">
               <th className="py-1 font-normal">Period</th>
               <th className="py-1 font-normal text-right">Fund</th>
               <th className="py-1 font-normal text-right">Benchmark</th>

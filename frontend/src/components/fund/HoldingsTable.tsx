@@ -29,17 +29,17 @@ export function HoldingsTable({ holdings }: { holdings: HoldingItem[] }) {
   const showYtm = holdings.some((h) => h.ytm_pct !== null);
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-800">
+    <div className="overflow-x-auto rounded-lg border border-slate-800 bg-[var(--surface-1)] shadow-sm">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-800 text-left text-sm text-slate-400">
             <th className="px-4 py-2 font-medium">#</th>
             <th className="px-4 py-2 font-medium">Security</th>
-            <th className="px-4 py-2 font-medium">Sector</th>
-            <th className="px-4 py-2 font-medium">Market Cap</th>
-            {showInstrumentType && <th className="px-4 py-2 font-medium">Instrument Type</th>}
-            {showCreditRating && <th className="px-4 py-2 font-medium">Credit Rating</th>}
-            {showYtm && <th className="px-4 py-2 font-medium text-right">YTM</th>}
+            <th className="hidden px-4 py-2 sm:table-cell font-medium">Sector</th>
+            <th className="hidden px-4 py-2 sm:table-cell font-medium">Market Cap</th>
+            {showInstrumentType && <th className="hidden px-4 py-2 sm:table-cell font-medium">Instrument Type</th>}
+            {showCreditRating && <th className="hidden px-4 py-2 sm:table-cell font-medium">Credit Rating</th>}
+            {showYtm && <th className="hidden px-4 py-2 sm:table-cell font-medium text-right">YTM</th>}
             <th className="px-4 py-2 font-medium text-right">Weight</th>
           </tr>
         </thead>
@@ -51,19 +51,33 @@ export function HoldingsTable({ holdings }: { holdings: HoldingItem[] }) {
                 <Link href={`/research/securities/${h.security_id}`} className="hover:text-indigo-400">
                   {h.security_name}
                 </Link>
+                {/* On a phone the middle columns are folded in here, so the weight stays in view. */}
+                <span className="block text-slate-500 sm:hidden">
+                  {[
+                    h.sector?.replace(/^Sample: /, ""),
+                    h.market_cap_category && (MARKET_CAP_LABELS[h.market_cap_category] ?? h.market_cap_category),
+                    h.instrument_type &&
+                      h.instrument_type !== "equity" &&
+                      (INSTRUMENT_TYPE_LABELS[h.instrument_type] ?? h.instrument_type),
+                    h.credit_rating,
+                    h.ytm_pct !== null && `YTM ${formatNumber(h.ytm_pct, 2)}%`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               </td>
-              <td className="px-4 py-2 text-slate-400">{h.sector?.replace(/^Sample: /, "") ?? "—"}</td>
-              <td className="px-4 py-2 text-slate-400">
+              <td className="hidden px-4 py-2 sm:table-cell text-slate-400">{h.sector?.replace(/^Sample: /, "") ?? "—"}</td>
+              <td className="hidden px-4 py-2 sm:table-cell text-slate-400">
                 {h.market_cap_category ? (MARKET_CAP_LABELS[h.market_cap_category] ?? h.market_cap_category) : "—"}
               </td>
               {showInstrumentType && (
-                <td className="px-4 py-2 text-slate-400">
+                <td className="hidden px-4 py-2 sm:table-cell text-slate-400">
                   {h.instrument_type ? (INSTRUMENT_TYPE_LABELS[h.instrument_type] ?? h.instrument_type) : "—"}
                 </td>
               )}
-              {showCreditRating && <td className="px-4 py-2 text-slate-400">{h.credit_rating ?? "—"}</td>}
+              {showCreditRating && <td className="hidden px-4 py-2 sm:table-cell text-slate-400">{h.credit_rating ?? "—"}</td>}
               {showYtm && (
-                <td className="px-4 py-2 text-right text-slate-400">
+                <td className="hidden px-4 py-2 sm:table-cell text-right text-slate-400">
                   {h.ytm_pct !== null ? `${formatNumber(h.ytm_pct, 2)}%` : "—"}
                 </td>
               )}
