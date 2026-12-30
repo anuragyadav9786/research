@@ -112,6 +112,31 @@ def test_screener_reports_data_unavailable_never_fabricated_zero(two_seeded_fund
     )
 
 
+def test_screener_leaves_out_other_funds_that_have_returns(two_seeded_funds_with_returns, db):
+    """The rollup covers every fund for the fund list; the screener is for
+    equity funds with a benchmark only."""
+    debt = db.query(Scheme).filter(Scheme.category.ilike("Debt%"), Scheme.benchmark_id.is_not(None)).first()
+    flexicap = db.get(Scheme, two_seeded_funds_with_returns["flexicap_scheme_id"])
+    source_id = db.query(DataSource.id).filter(DataSource.name == "TEST FUND SCREENER SOURCE").scalar()
+    row = FundPeriodReturn(
+        scheme_variant_id=debt.variants[0].id, period="1y", return_pct=99.0,
+        as_of_date=AS_OF, anchor_date=date(2025, 10, 20), source_id=source_id,
+    )
+    benchmark_id = flexicap.benchmark_id
+    try:
+        db.add(row)
+        flexicap.benchmark_id = None
+        db.commit()
+        ids = [item["id"] for item in client.get("/api/funds/screener").json()["items"]]
+        assert debt.id not in ids
+        assert flexicap.id not in ids
+        assert two_seeded_funds_with_returns["bluechip_scheme_id"] in ids
+    finally:
+        flexicap.benchmark_id = benchmark_id
+        db.delete(row)
+        db.commit()
+
+
 def test_screener_ascending_sort(two_seeded_funds_with_returns):
     response = client.get("/api/funds/screener", params={"sort_by": "1y", "sort_dir": "asc"})
     assert response.status_code == 200, response.text

@@ -16,7 +16,7 @@ without lossy encoding, whereas /risk's shape does, losslessly.
 """
 from __future__ import annotations
 
-from datetime import date as _date, timedelta
+from datetime import date as _date
 from typing import Literal
 
 import pandas as pd
@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from analytics.alpha_beta import beta as compute_beta
-from analytics.returns import returns_series
+from analytics.returns import cagr, returns_series
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.reference import Benchmark, Scheme, SchemeBenchmarkReturns, SchemeExpenseRatio, SchemeVariant
@@ -43,6 +43,7 @@ from app.schemas.funds import (
     DrawdownResponse,
     FundDetail,
     FundFees,
+    FundListItem,
     FundListResponse,
     FundScreenerResponse,
     FundSummary,
@@ -103,6 +104,23 @@ def _fund_summary(scheme: Scheme) -> FundSummary:
     )
 
 
+def _fund_list_items(db: Session, schemes: list[Scheme]) -> list[FundListItem]:
+    ids = [s.id for s in schemes]
+    growth = fund_repository.get_growth_3y(db, ids)
+    fees = fund_repository.get_direct_fees(db, ids)
+
+    def yearly_growth(scheme_id: int) -> float | None:
+        if scheme_id not in growth:
+            return None
+        total_pct, start, end = growth[scheme_id]
+        return cagr(100, 100 + total_pct, (end - start).days / 365.25) * 100
+
+    return [
+        FundListItem(**_fund_summary(s).model_dump(), growth_3y_pct=yearly_growth(s.id), fee_pct=fees.get(s.id))
+        for s in schemes
+    ]
+
+
 def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
     shown = [v for v in scheme.variants if v.plan == "direct" and v.option == "growth"]
     return FundDetail(
@@ -114,13 +132,9 @@ def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
     )
 
 
-# AMFI's file is daily, so an older fee means the fund stopped being reported.
-_FEES_MAX_AGE = timedelta(days=60)
-
-
 def _fees(db: Session, scheme: Scheme) -> FundFees | None:
     stored = db.get(SchemeExpenseRatio, scheme.id)
-    if stored is None or stored.as_of_date < _date.today() - _FEES_MAX_AGE:
+    if stored is None or stored.as_of_date < _date.today() - fund_repository.FEES_MAX_AGE:
         return None
 
     def plan(name: str) -> PlanFees:
@@ -237,6 +251,9 @@ def list_funds(
         "callers (a fund <select>, say) as well as paged browsing.",
     ),
     offset: int = Query(0, ge=0, description="Number of funds to skip, for paging"),
+    sort: fund_repository.FundSort | None = Query(
+        None, description="'name', 'growth' (3 years, highest first) or 'fee' (lowest first). Default: best match."
+    ),
     db: Session = Depends(get_db),
 ) -> dict:
     # One extra row past `limit` (never returned to the caller) reveals
@@ -244,10 +261,10 @@ def list_funds(
     # what's now a 1,800+ row table.
     schemes = fund_repository.list_schemes(
         db, search=search, category=category, amc_name=amc, limit=limit + 1, offset=offset,
-        group=group, sub_category=sub_category,
+        group=group, sub_category=sub_category, sort=sort,
     )
     has_more = len(schemes) > limit
-    return {"items": [_fund_summary(s) for s in schemes[:limit]], "has_more": has_more}
+    return {"items": _fund_list_items(db, schemes[:limit]), "has_more": has_more}
 
 
 @router.get("/count")

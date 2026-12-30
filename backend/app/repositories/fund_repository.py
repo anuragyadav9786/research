@@ -8,15 +8,24 @@ analytics job) without dragging API concerns along.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
+from typing import Literal
 
 import pandas as pd
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.categories import classify_category
-from app.models.reference import AMC, Benchmark, FundBenchmarkHistory, FundFamily, Scheme, SchemeVariant
-from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory, PortfolioSnapshot
+from app.models.reference import (
+    AMC,
+    Benchmark,
+    FundBenchmarkHistory,
+    FundFamily,
+    Scheme,
+    SchemeExpenseRatio,
+    SchemeVariant,
+)
+from app.models.timeseries import BenchmarkHistory, FundMetric, FundPeriodReturn, NavHistory, PortfolioSnapshot
 
 # How tolerant fuzzy fund-name search is to typos: word_similarity() (from
 # the pg_trgm extension — see database/migrations/versions/*_phase_16_*)
@@ -25,6 +34,13 @@ from app.models.timeseries import BenchmarkHistory, FundMetric, NavHistory, Port
 # happen to share a few trigrams, so results stop feeling like typo
 # tolerance and start feeling random.
 FUZZY_SEARCH_THRESHOLD = 0.3
+
+# AMFI's fee file is daily, so an older fee means the fund stopped being reported.
+FEES_MAX_AGE = timedelta(days=60)
+# Growth is worked out daily too. Long holidays leave gaps of a few days.
+GROWTH_MAX_AGE = timedelta(days=14)
+
+FundSort = Literal["name", "growth", "fee"]
 
 
 # A scheme without a Direct Growth variant is not part of the catalogue.
@@ -91,6 +107,42 @@ def _name_search_filter(search: str):
     return or_(Scheme.name.ilike(f"%{search}%"), func.word_similarity(search, Scheme.name) > FUZZY_SEARCH_THRESHOLD)
 
 
+def _recent_growth_3y(db: Session):
+    """scheme_id, return_pct, anchor_date, as_of_date per scheme's Direct Growth plan."""
+    return (
+        db.query(
+            SchemeVariant.scheme_id,
+            FundPeriodReturn.return_pct,
+            FundPeriodReturn.anchor_date,
+            FundPeriodReturn.as_of_date,
+        )
+        .join(FundPeriodReturn, FundPeriodReturn.scheme_variant_id == SchemeVariant.id)
+        .filter(
+            SchemeVariant.plan == "direct",
+            SchemeVariant.option == "growth",
+            FundPeriodReturn.period == "3y",
+            FundPeriodReturn.as_of_date >= date.today() - GROWTH_MAX_AGE,
+        )
+    )
+
+
+def _recent_fees(db: Session):
+    """scheme_id, direct_total per scheme."""
+    return db.query(SchemeExpenseRatio.scheme_id, SchemeExpenseRatio.direct_total).filter(
+        SchemeExpenseRatio.as_of_date >= date.today() - FEES_MAX_AGE
+    )
+
+
+def get_growth_3y(db: Session, scheme_ids: list[int]) -> dict[int, tuple[float, date, date]]:
+    """{scheme id: (total growth in per cent, from date, to date)}."""
+    rows = _recent_growth_3y(db).filter(SchemeVariant.scheme_id.in_(scheme_ids))
+    return {scheme_id: (float(pct), start, end) for scheme_id, pct, start, end in rows}
+
+
+def get_direct_fees(db: Session, scheme_ids: list[int]) -> dict[int, float]:
+    return dict(_recent_fees(db).filter(SchemeExpenseRatio.scheme_id.in_(scheme_ids)).tuples())
+
+
 def list_schemes(
     db: Session,
     search: str | None = None,
@@ -100,7 +152,10 @@ def list_schemes(
     offset: int = 0,
     group: str | None = None,
     sub_category: str | None = None,
+    sort: FundSort | None = None,
 ) -> list[Scheme]:
+    """`sort` None means best match for a search, else by name. Funds without
+    a figure always come last."""
     query = (
         db.query(Scheme)
         .join(FundFamily, Scheme.fund_family_id == FundFamily.id)
@@ -116,13 +171,23 @@ def list_schemes(
         query = query.filter(_category_filter(category))
     if amc_name:
         query = query.filter(AMC.name.ilike(f"%{amc_name}%"))
-    if search:
+    if sort == "growth":
+        growth = _recent_growth_3y(db).subquery()
+        query = query.outerjoin(growth, growth.c.scheme_id == Scheme.id).order_by(
+            growth.c.return_pct.desc().nulls_last(), Scheme.name, Scheme.id
+        )
+    elif sort == "fee":
+        fees = _recent_fees(db).subquery()
+        query = query.outerjoin(fees, fees.c.scheme_id == Scheme.id).order_by(
+            fees.c.direct_total.asc().nulls_last(), Scheme.name, Scheme.id
+        )
+    elif search and sort is None:
         # Best-matching name first when fuzzy matching is in play; falls
         # back to alphabetical among equally-similar (e.g. exact-substring)
         # results so paging stays stable.
         query = query.order_by(func.word_similarity(search, Scheme.name).desc(), Scheme.name)
     else:
-        query = query.order_by(Scheme.name)
+        query = query.order_by(Scheme.name, Scheme.id)
     query = query.offset(offset)
     if limit is not None:
         query = query.limit(limit)

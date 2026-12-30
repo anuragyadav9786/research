@@ -92,10 +92,8 @@ def main() -> None:
                 f"metrics_written={precompute.metrics_written}"
             )
 
-            # Runs BEFORE the screener rollup below: that rollup's
-            # eligibility filter requires a fresh Scheme.benchmark_id,
-            # which only this sync sets (see benchmark_catalogue_sync.py
-            # and period_return_rollup.py's module docstring). Cheap
+            # Sets Scheme.benchmark_id, which the screener requires (see
+            # benchmark_catalogue_sync.py and fund_screener_service.py). Cheap
             # (one AMFI call per sub-category) and idempotent — safe to
             # run daily even though a scheme's disclosed benchmark rarely
             # changes, so a real re-benchmarking event is picked up
