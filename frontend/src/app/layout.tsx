@@ -23,7 +23,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // "./" is each page's own address without its "?" part.
   alternates: { canonical: "./" },
-  openGraph: { siteName: "ThinkFin", type: "website", locale: "en_IN" },
+  // WhatsApp asks for the address too. The picture is opengraph-image.jpg in
+  // this folder; keep it under 600 KB or WhatsApp leaves it out.
+  openGraph: { siteName: "ThinkFin", type: "website", locale: "en_IN", url: "./" },
   title: "ThinkFin — Free mutual fund information",
   description: "Search any mutual fund and see how it has done, in plain words.",
 };
