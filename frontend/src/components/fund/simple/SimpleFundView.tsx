@@ -8,9 +8,11 @@ import { MoneyCard } from "./MoneyCard";
 import { OwnsCard } from "./OwnsCard";
 import { ShortAnswer } from "./ShortAnswer";
 import { SaveFundButton } from "@/components/fund/SaveFundButton";
+import { ShareFundButton } from "@/components/fund/ShareFundButton";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { ApiError, getFundPortfolio, getFundRisk } from "@/lib/api";
 import { lastCalendarYears } from "@/lib/calendarYears";
+import { fundImageFacts } from "@/lib/fundImage";
 import { monthsAhead } from "@/lib/monthsAhead";
 import { categoryTint, plainCategory } from "@/lib/plainCategory";
 import { loadSimpleFigures, type SimpleFigures } from "@/lib/simpleFigures";
@@ -47,8 +49,9 @@ export async function SimpleFundView({ fund, pending = false }: { fund: FundDeta
         )}
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{fund.scheme_name}</h1>
         {category && <p className="text-slate-400">{category.description}</p>}
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-3">
           <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
+          <ShareFundButton facts={fundImageFacts(fund, portfolio)} />
         </div>
       </div>
 

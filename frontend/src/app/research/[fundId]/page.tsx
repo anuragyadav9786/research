@@ -43,6 +43,7 @@ import { AiSummaryPanel } from "@/components/fund/AiSummaryPanel";
 import { StressTestPanel } from "@/components/fund/StressTestPanel";
 import { SimpleFundView } from "@/components/fund/simple/SimpleFundView";
 import { SaveFundButton } from "@/components/fund/SaveFundButton";
+import { ShareFundButton } from "@/components/fund/ShareFundButton";
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { asViewMode, VIEW_COOKIE } from "@/lib/viewMode";
 import { UnifiedReturnCards } from "@/components/fund/UnifiedReturnCards";
@@ -61,6 +62,7 @@ import {
   interpretVolatility,
   volatilityContextSentence,
 } from "@/lib/metricInterpretation";
+import { fundImageFacts } from "@/lib/fundImage";
 import { fundPageMetadata } from "@/lib/fundPageMetadata";
 import { buildResearchSummary } from "@/lib/researchSummary";
 import { monthsAhead } from "@/lib/monthsAhead";
@@ -218,6 +220,7 @@ async function DetailedFundView({ fund, windowYears }: { fund: FundDetail; windo
           </div>
           <div className="flex flex-none flex-wrap gap-3">
             <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
+            <ShareFundButton facts={fundImageFacts(fund, portfolio)} />
             <Link
               href={`/research/compare?a=${fundId}`}
               className={`inline-flex min-h-10 flex-none items-center rounded-full border border-slate-700 px-4 text-sm font-semibold hover:border-slate-500 ${FOCUS_RING}`}
