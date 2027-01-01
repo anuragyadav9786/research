@@ -14,6 +14,7 @@ import type {
   NavHistoryResponse,
   SipFrequency,
 } from "@/types/fund";
+import type { PortfolioResponse } from "@/types/portfolio";
 import type { MixFund, MonthlyPrices } from "@/types/fundMix";
 import type { MarketPulse } from "@/types/marketRegime";
 import type { OverlapResponse } from "@/types/overlap";
@@ -200,6 +201,10 @@ export function getFundScreener(
   limit?: number,
 ): Promise<FundScreenerResponse> {
   return apiGet<FundScreenerResponse>("/api/funds/screener", { sort_by: sortBy, sort_dir: sortDir, limit });
+}
+
+export function getFundPortfolio(fundId: number): Promise<PortfolioResponse> {
+  return apiGet<PortfolioResponse>(`/api/funds/${fundId}/portfolio`);
 }
 
 export function getFundOverlap(fundId: number, compareTo: number): Promise<OverlapResponse> {

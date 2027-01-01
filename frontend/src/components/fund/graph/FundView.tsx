@@ -5,9 +5,10 @@ import { FundFacts } from "./FundFacts";
 import { FundGraph } from "./FundGraph";
 import { LoadHistory } from "@/components/fund/LoadHistory";
 import { SaveFundButton } from "@/components/fund/SaveFundButton";
-import { ApiError, getFundNavHistory } from "@/lib/api";
+import { ShareFundButton } from "@/components/fund/ShareFundButton";
+import { ApiError, getFundNavHistory, getFundPortfolio } from "@/lib/api";
 import { benchmarkSpan, prepareFundGraph } from "@/lib/fundGraph";
-import { categoryTint, plainCategory } from "@/lib/plainCategory";
+import { fundImageFacts } from "@/lib/fundImage";
 import type { FundDetail, NavHistoryResponse } from "@/types/fund";
 
 /** "Nifty 500" for "Nifty 500 TRI". Names made of several indexes are too
@@ -19,33 +20,31 @@ function shortBenchmark(name: string | null): string {
 
 /** The whole fund page: one graph, the figures for its months, a few facts. */
 export async function FundView({ fund, pending }: { fund: FundDetail; pending: boolean }) {
+  // Only the shared picture uses what the fund owns.
+  const portfolioLoading = getFundPortfolio(fund.id).catch(() => null);
   let history: NavHistoryResponse | null = null;
   try {
     if (!pending) history = await getFundNavHistory(fund.id);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
+  const portfolio = await portfolioLoading;
   const data = history && prepareFundGraph(history);
   const benchmark = history?.benchmark_name ?? fund.benchmark_name;
   const hasBenchmark = data !== null && benchmarkSpan(data.months) !== null;
   const hasMonths = data !== null && data.months.length > 0;
-  const category = plainCategory(fund.category);
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 py-7">
       <Link href="/research" className="block w-fit text-sm text-slate-500 hover:text-slate-300">
         ← All funds
       </Link>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          {category && (
-            <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${categoryTint(fund.category)}`}>
-              {category.label}
-            </span>
-          )}
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{fund.scheme_name}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{fund.scheme_name}</h1>
+        <div className="flex gap-2">
+          <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
+          <ShareFundButton facts={fundImageFacts(fund, portfolio)} />
         </div>
-        <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
       </div>
 
       {pending ? (
