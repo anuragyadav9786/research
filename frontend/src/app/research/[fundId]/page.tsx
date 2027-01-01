@@ -7,6 +7,7 @@ import { FundView } from "@/components/fund/graph/FundView";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ApiError, getFund, getFundFresh } from "@/lib/api";
 import { fundPageMetadata } from "@/lib/fundPageMetadata";
+import { readView, type LinkParams } from "@/lib/fundShare";
 import type { FundDetail } from "@/types/fund";
 
 /** One lookup shared by the page and its title. A fund marked as not loaded
@@ -32,18 +33,19 @@ export default async function FundDetailPage({
   searchParams,
 }: {
   params: Promise<{ fundId: string }>;
-  searchParams: Promise<{ prices?: string }>;
+  searchParams: Promise<LinkParams>;
 }) {
   const fund = await findFund(Number((await params).fundId));
   if (!fund) notFound();
 
-  const pending = Boolean(fund.history_pending) && (await searchParams).prices !== "saved";
+  const query = await searchParams;
+  const pending = Boolean(fund.history_pending) && query.prices !== "saved";
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <SiteHeader active="research" />
       <Suspense fallback={<FundLoading />}>
-        <FundView fund={fund} pending={pending} />
+        <FundView fund={fund} pending={pending} opening={readView(query)} />
       </Suspense>
     </div>
   );

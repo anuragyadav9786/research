@@ -1,16 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BarGraph } from "./BarGraph";
 import { BenchmarkFigures, MonthlyFigures, SipFigures } from "./Figures";
 import { Purchases } from "./Purchases";
 import { SipGraph } from "./SipGraph";
 import { benchmarkSpan, monthName, runSip, SHORT_MONTHS, yearOf, type FundGraphData, type MonthKey, type Span } from "@/lib/fundGraph";
+import { MAX_SIP_DAY, ordinal, setSharedView, type GraphTab, type GraphView } from "@/lib/fundShare";
 
-type Tab = "monthly" | "benchmark" | "sip";
-
-const TAB_NAMES: Record<Tab, string> = {
+const TAB_NAMES: Record<GraphTab, string> = {
   monthly: "Monthly performance",
   benchmark: "Monthly return above benchmark",
   sip: "SIP performance",
@@ -28,11 +27,6 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const SELECT = `min-h-11 cursor-pointer rounded-xl border border-slate-700 bg-[var(--surface-1)] px-2.5 font-semibold ${FOCUS}`;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-
-function ordinal(day: number): string {
-  const ending = day > 10 && day < 14 ? "th" : (["th", "st", "nd", "rd"][day % 10] ?? "th");
-  return `${day}${ending}`;
-}
 
 function MonthPicker({ label, value, years, onChange }: { label: string; value: MonthKey; years: number[]; onChange: (key: MonthKey) => void }) {
   return (
@@ -63,24 +57,31 @@ function MonthPicker({ label, value, years, onChange }: { label: string; value: 
 }
 
 /** The graph a fund page is built around, and the figures for the months it
- * shows. All tabs share one choice of months. */
-export function FundGraph({ data, benchmark }: { data: FundGraphData; benchmark: string }) {
+ * shows. All tabs share one choice of months. `opening` is what a shared
+ * link asked for; whatever this fund does not have falls back to the usual. */
+export function FundGraph({ data, benchmark, opening }: { data: FundGraphData; benchmark: string; opening: Partial<GraphView> }) {
   const { months } = data;
   const first = months[0].key;
   const last = months[months.length - 1].key;
   const withBenchmark = useMemo(() => benchmarkSpan(months), [months]);
-  const tabs: Tab[] = withBenchmark ? ["monthly", "benchmark", "sip"] : ["monthly", "sip"];
+  const tabs: GraphTab[] = withBenchmark ? ["monthly", "benchmark", "sip"] : ["monthly", "sip"];
   const periods = PERIODS.filter((period) => period.months <= months.length);
 
-  const [tab, setTab] = useState<Tab>("monthly");
-  const [period, setPeriod] = useState<number | "custom" | "all">(
-    periods.findLast((p) => p.months <= OPENING_MONTHS)?.months ?? "all",
+  const { from: askedFrom = first, to: askedTo = last } = opening;
+  const customFits = periods.length > 0 && opening.period === "custom" && askedFrom <= last && askedTo >= first;
+  const [tab, setTab] = useState<GraphTab>(opening.tab && tabs.includes(opening.tab) ? opening.tab : "monthly");
+  const [period, setPeriod] = useState<GraphView["period"]>(
+    customFits
+      ? "custom"
+      : ((periods.find((p) => p.months === opening.period) ?? periods.findLast((p) => p.months <= OPENING_MONTHS))?.months ?? "all"),
   );
-  const [custom, setCustom] = useState({ from: first, to: last });
-  const [amount, setAmount] = useState(10_000);
+  const [custom, setCustom] = useState(
+    customFits ? { from: clamp(askedFrom, first, last), to: clamp(askedTo, first, last) } : { from: first, to: last },
+  );
+  const [amount, setAmount] = useState(opening.amount ?? 10_000);
   const [draft, setDraft] = useState<string | null>(null);
-  const [sipDay, setSipDay] = useState(5);
-  const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [sipDay, setSipDay] = useState(opening.sipDay ?? 5);
+  const tabButtons = useRef<Partial<Record<GraphTab, HTMLButtonElement | null>>>({});
 
   const limits: Span = tab === "benchmark" && withBenchmark ? withBenchmark : { from: 0, to: months.length - 1 };
   const wanted: Span =
@@ -96,6 +97,20 @@ export function FundGraph({ data, benchmark }: { data: FundGraphData; benchmark:
     () => (tab === "sip" ? runSip(data, { from, to }, amount, sipDay) : null),
     [tab, data, from, to, amount, sipDay],
   );
+
+  useEffect(() => {
+    setSharedView(
+      from <= to
+        ? {
+            view: { tab, period, ...custom, amount, sipDay },
+            first: first + from,
+            last: first + to,
+            newest: to === months.length - 1,
+          }
+        : null,
+    );
+    return () => setSharedView(null);
+  }, [tab, period, custom, amount, sipDay, first, from, to, months]);
 
   function changeCustom(change: Partial<typeof custom>) {
     const next = { ...custom, ...change };
@@ -178,7 +193,7 @@ export function FundGraph({ data, benchmark }: { data: FundGraphData; benchmark:
               <label>
                 on the{" "}
                 <select value={sipDay} onChange={(e) => setSipDay(Number(e.target.value))} className={`ml-1 ${SELECT}`}>
-                  {Array.from({ length: 28 }, (_, i) => (
+                  {Array.from({ length: MAX_SIP_DAY }, (_, i) => (
                     <option key={i} value={i + 1}>{ordinal(i + 1)}</option>
                   ))}
                 </select>

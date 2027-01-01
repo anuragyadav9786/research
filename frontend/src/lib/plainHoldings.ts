@@ -1,4 +1,4 @@
-import type { HoldingItem, PortfolioResponse } from "@/types/portfolio";
+import type { PortfolioResponse } from "@/types/portfolio";
 
 /** Plain names for the kinds of investment a fund can hold. */
 const KINDS: Record<string, string> = {
@@ -12,8 +12,6 @@ const KINDS: Record<string, string> = {
   reit_invit: "Property and infrastructure",
   cash_equivalent: "Cash and overnight lending",
 };
-
-const CONTRACT_NAME = /\b(futures?|options?|swaps?)\b/i;
 
 /** Below this share a kind is too small to be worth a line. */
 const SMALLEST_SHARE_PCT = 0.5;
@@ -42,18 +40,6 @@ export function kindsOfInvestment(portfolio: PortfolioResponse): KindShare[] {
     .map(([label, pct]) => ({ label, pct }))
     .filter((kind) => kind.pct >= SMALLEST_SHARE_PCT)
     .sort((a, b) => b.pct - a.pct);
-}
-
-/** The biggest holdings that are investments, not spare cash or contracts. */
-export function biggestInvestments(portfolio: PortfolioResponse, count: number): HoldingItem[] {
-  return portfolio.top_holdings
-    .filter(
-      (h) =>
-        h.weight_pct > 0 &&
-        h.instrument_type !== "cash_equivalent" &&
-        !(h.instrument_type === "other" && CONTRACT_NAME.test(h.security_name)),
-    )
-    .slice(0, count);
 }
 
 /** Drops the footnote marks (**, #, $) fund houses put after a name. */
