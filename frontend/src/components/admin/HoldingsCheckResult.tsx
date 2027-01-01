@@ -106,7 +106,7 @@ export function HoldingsCheckResult({
           </button>
           <p className="text-sm text-slate-500">
             {replacing > 0 && `${plural(replacing, "fund")} already saved for this month will be replaced. `}
-            Visitors will see these holdings on the fund pages.
+            Visitors will see these holdings on the pages that use holdings.
           </p>
         </div>
       )}
