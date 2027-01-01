@@ -1,5 +1,5 @@
 /** Turns AMFI's category text ("Equity Scheme - Large Cap Fund") into a
- * short label and one plain sentence for the Simple fund page. Order
+ * short label and one plain sentence. Order
  * matters: the first match wins. */
 const PLAIN_CATEGORIES: [RegExp, string, string][] = [
   [/fof|fund of funds/i, "Fund of funds", "Invests your money in other funds."],

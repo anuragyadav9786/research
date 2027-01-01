@@ -73,8 +73,8 @@ export const GUIDES: Guide[] = [
       {
         title: "What to look at",
         text: [
-          "On a fund's page, “In bad times?” shows its biggest fall and how long it took to climb back. Ask yourself whether you could have sat through that.",
-          "Compare the fund with its market index too. If both fell by about the same, the market fell. If the fund fell much more, find out why.",
+          "A fund's page shows how much it rose or fell in every month, and names its worst month. Ask yourself whether you could have sat through the orange bars.",
+          "Compare the fund with its market index too, under “Monthly return above benchmark” where we have the index. If both fell by about the same, the market fell. If the fund fell much more, find out why.",
         ],
       },
     ],

@@ -12,8 +12,7 @@ export function yearsText(years: number): string {
   return years === 1 ? "1 year" : `${years} years`;
 }
 
-/** The bright blue answer card, matching the money card on fund pages, whose
- * colours are written out for the same reason. */
+/** The bright blue answer card. */
 export function ResultCard({
   question,
   answer,

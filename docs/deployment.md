@@ -45,7 +45,7 @@ anything.
 the cleanly read funds to `data/holdings/<YYYY-MM>/`. A pull request adds
 that file and lists the counts. Merging it is the approval:
 `.github/workflows/save-holdings.yml` saves the file to the live database
-with the `DATABASE_URL` secret, and the holdings show on the fund pages at
+with the `DATABASE_URL` secret, and the holdings are used by the site at
 once. Reverting the pull request does not remove saved holdings.
 
 **By upload page (in use).** `/admin/holdings` on the website is a private

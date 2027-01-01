@@ -76,16 +76,16 @@ export default function MethodologyPage() {
           <p>
             The live AMFI feed updates once per business day, matching AMFI&rsquo;s own publishing schedule. A
             fund&rsquo;s full historical backfill happens once, on-demand, the first time its research page is
-            requested — after that, its history is stored and reused rather than re-fetched. Every fund detail page
-            shows <span className="text-slate-100 font-medium">&ldquo;Latest NAV… as of [date]&rdquo;</span> next to
-            its current NAV, so you always know exactly how current the figures you&rsquo;re looking at are.
+            requested — after that, its history is stored and reused rather than re-fetched. A fund&rsquo;s page shows
+            whole months only: a month is added once it has ended, and &ldquo;How we work this out&rdquo; gives the first
+            and last price used.
           </p>
         </Section>
 
         <Section title="Benchmark methodology">
           <p>
             Where a fund has a stated benchmark index (e.g. Nifty 50 TRI, Nifty Midcap 150 TRI), all benchmark
-            comparisons on that fund&rsquo;s page — returns, drawdown, beta, alpha, capture ratios — are computed
+            comparisons of that fund — monthly returns, drawdown, beta, alpha, capture ratios — are computed
             from that fund&rsquo;s own actual linked benchmark series, not a generic stand-in index.
           </p>
         </Section>

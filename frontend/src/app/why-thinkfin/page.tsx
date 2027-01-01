@@ -121,7 +121,7 @@ export default function WhyThinkFinPage() {
             >
               <div className="font-medium text-slate-100">Research a fund</div>
               <div className="text-slate-500 mt-1">
-                See the full Return → Risk → Consistency → Behaviour → Portfolio Impact breakdown for any fund.
+                See what any fund did each month, and what a monthly SIP in it became.
               </div>
             </Link>
             <Link

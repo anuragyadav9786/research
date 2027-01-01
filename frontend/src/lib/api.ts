@@ -3,7 +3,6 @@ import type { AmcDetailResponse, AmcListResponse } from "@/types/amc";
 import type { SecurityHoldersResponse, SecuritySearchResponse } from "@/types/security";
 import type {
   CategoryGroup,
-  CategoryBenchmarkResponse,
   DiscoverFundsResponse,
   DiscoveryFiltersResponse,
   DrawdownResponse,
@@ -13,18 +12,13 @@ import type {
   IntelligenceResponse,
   InvestmentValueResponse,
   NavHistoryResponse,
-  ReturnsResponse,
-  RiskResponse,
-  RollingReturnsResponse,
   SipFrequency,
 } from "@/types/fund";
-import type { MixFund, MonthlyPrices } from "@/types/fundMix";
-import type { MarketPulse, MarketRegimeBehaviorResponse } from "@/types/marketRegime";
-import type { OverlapResponse } from "@/types/overlap";
 import type { PortfolioResponse } from "@/types/portfolio";
+import type { MixFund, MonthlyPrices } from "@/types/fundMix";
+import type { MarketPulse } from "@/types/marketRegime";
+import type { OverlapResponse } from "@/types/overlap";
 import type { PortfolioAnalysisResponse, PortfolioHoldingInput } from "@/types/portfolioAnalysis";
-import type { StressTestResponse } from "@/types/stressTest";
-import type { AISummaryResponse } from "@/types/aiSummary";
 import type { CASComparisonResponse, CASParseResponse } from "@/types/cas";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -178,14 +172,6 @@ export function getIndexableFunds(): Promise<{ fund_ids: number[] }> {
   return apiGet<{ fund_ids: number[] }>("/api/funds/indexable");
 }
 
-export function getFundReturns(fundId: number): Promise<ReturnsResponse> {
-  return apiGet<ReturnsResponse>(`/api/funds/${fundId}/returns`);
-}
-
-export function getFundRisk(fundId: number): Promise<RiskResponse> {
-  return apiGet<RiskResponse>(`/api/funds/${fundId}/risk`);
-}
-
 export function getFundInvestmentValue(
   fundId: number,
   params: { lumpsum?: number; sip_amount?: number; sip_frequency?: SipFrequency } = {},
@@ -193,19 +179,8 @@ export function getFundInvestmentValue(
   return apiGet<InvestmentValueResponse>(`/api/funds/${fundId}/investment-value`, params);
 }
 
-export function getFundRollingReturns(
-  fundId: number,
-  params: { window_years?: number } = {},
-): Promise<RollingReturnsResponse> {
-  return apiGet<RollingReturnsResponse>(`/api/funds/${fundId}/rolling-returns`, params);
-}
-
 export function getFundDrawdown(fundId: number): Promise<DrawdownResponse> {
   return apiGet<DrawdownResponse>(`/api/funds/${fundId}/drawdown`);
-}
-
-export function getFundCategoryBenchmark(fundId: number): Promise<CategoryBenchmarkResponse> {
-  return apiGet<CategoryBenchmarkResponse>(`/api/funds/${fundId}/category-benchmark`);
 }
 
 export function getCategories(): Promise<{ groups: CategoryGroup[] }> {
@@ -293,18 +268,8 @@ export async function compareCasStatements(
   return response.json();
 }
 
-export function getFundMarketRegimes(
-  fundId: number,
-): Promise<MarketRegimeBehaviorResponse> {
-  return apiGet<MarketRegimeBehaviorResponse>(`/api/funds/${fundId}/market-regimes`);
-}
-
 export function getMarketPulse(): Promise<MarketPulse> {
   return apiGet<MarketPulse>("/api/market/pulse");
-}
-
-export function getFundStressTest(fundId: number): Promise<StressTestResponse> {
-  return apiGet<StressTestResponse>(`/api/funds/${fundId}/stress-test`);
 }
 
 // Bundles returns + risk + rolling(3y) + drawdown into one backend call
@@ -312,10 +277,6 @@ export function getFundStressTest(fundId: number): Promise<StressTestResponse> {
 // a non-default rolling window, which still needs its own request.
 export function getFundIntelligence(fundId: number): Promise<IntelligenceResponse> {
   return apiGet<IntelligenceResponse>(`/api/funds/${fundId}/intelligence`);
-}
-
-export function getFundAiSummary(fundId: number): Promise<AISummaryResponse> {
-  return apiGet<AISummaryResponse>(`/api/funds/${fundId}/ai-summary`);
 }
 
 // Percent-encoded because an HTTP header cannot carry every character.

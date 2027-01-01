@@ -168,28 +168,6 @@ export interface DrawdownResponse {
   disclaimer: string;
 }
 
-export interface CategoryBenchmarkResponse {
-  available: boolean;
-  reason: string | null;
-  category: string;
-  growth_funds_included: number;
-  risk_funds_included: number;
-  /** False: the figures run from the fund's first price instead. */
-  covers_three_years: boolean;
-  fund_max_drawdown_pct: number | null;
-  fund_volatility_pct: number | null;
-  avg_cagr_3y_pct: number | null;
-  avg_max_drawdown_pct: number | null;
-  avg_volatility_pct: number | null;
-  benchmark_name: string | null;
-  benchmark_cagr_3y_pct: number | null;
-  benchmark_max_drawdown_pct: number | null;
-  benchmark_volatility_pct: number | null;
-  /** "no_benchmark_mapped" | "data_unavailable" | "insufficient_history" | null */
-  benchmark_reason: string | null;
-  disclaimer: string;
-}
-
 export interface DiscoveryFilterSummary {
   key: string;
   label: string;

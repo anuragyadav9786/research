@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 
+import { IconButton } from "@/components/fund/IconButton";
 import { makeFundImage, type FundImageFacts } from "@/lib/fundImage";
 
-const LABELS = {
-  ready: "Share as image",
+const NOTE_MS = 4000;
+const NOTES = {
+  ready: null,
   making: "Making the image…",
   saved: "Image saved",
   failed: "Could not make the image",
@@ -24,7 +26,13 @@ function save(file: File) {
 /** On a phone this opens the phone's own share list (WhatsApp and the rest)
  * with a picture of the fund. On a computer it saves the picture. */
 export function ShareFundButton({ facts }: { facts: FundImageFacts }) {
-  const [state, setState] = useState<keyof typeof LABELS>("ready");
+  const [state, setState] = useState<keyof typeof NOTES>("ready");
+
+  useEffect(() => {
+    if (state !== "saved" && state !== "failed") return;
+    const timer = setTimeout(() => setState("ready"), NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   async function share() {
     setState("making");
@@ -51,15 +59,8 @@ export function ShareFundButton({ facts }: { facts: FundImageFacts }) {
     }
   }
 
+  const making = state === "making";
   return (
-    <button
-      type="button"
-      onClick={share}
-      disabled={state === "making"}
-      className="inline-flex min-h-10 flex-none items-center gap-2 rounded-full border border-slate-700 px-4 text-sm font-semibold hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-    >
-      <Share2 aria-hidden="true" className="h-4 w-4 text-indigo-500" />
-      <span aria-live="polite">{LABELS[state]}</span>
-    </button>
+    <IconButton icon={Share2} label="Share fund as an image" note={NOTES[state]} onClick={share} disabled={making} aria-busy={making} />
   );
 }
