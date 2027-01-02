@@ -131,13 +131,16 @@ def _fund_list_items(db: Session, schemes: list[Scheme]) -> list[FundListItem]:
 
 
 def _fund_detail(db: Session, scheme: Scheme) -> FundDetail:
+    # The one the page's figures come from goes first.
+    main = fund_repository.get_variant(db, scheme.id, "direct", "growth")
     shown = [v for v in scheme.variants if v.plan == "direct" and v.option == "growth"]
+    shown.sort(key=lambda v: v.id != main.id)
     return FundDetail(
         **_fund_summary(scheme).model_dump(),
         variants=[_variant_summary(db, v) for v in shown],
         amfi_returns=_amfi_returns(db, scheme),
         fees=_fees(db, scheme),
-        history_pending=all(v.amfi_code and v.nav_history_backfilled_at is None for v in shown),
+        history_pending=main is None or bool(main.amfi_code and main.nav_history_backfilled_at is None),
     )
 
 
