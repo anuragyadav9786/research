@@ -15,6 +15,7 @@ import pandas as pd
 from sqlalchemy import Numeric, and_, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from analytics.unit_splits import in_todays_units
 from app.core.categories import classify_category
 from app.models.reference import (
     AMC,
@@ -238,10 +239,17 @@ def get_scheme(db: Session, scheme_id: int) -> Scheme | None:
     )
 
 
+# AMFI lists some funds more than once as Direct Growth. The daily rollup works
+# out which entry is the real one and gives only that one returns, so the fund
+# page and the fund list show the same plan.
+HAS_PERIOD_RETURN = exists().where(FundPeriodReturn.scheme_variant_id == SchemeVariant.id)
+
+
 def get_variant(db: Session, scheme_id: int, plan: str, option: str) -> SchemeVariant | None:
     return (
         db.query(SchemeVariant)
         .filter(SchemeVariant.scheme_id == scheme_id, SchemeVariant.plan == plan, SchemeVariant.option == option)
+        .order_by(HAS_PERIOD_RETURN.desc(), SchemeVariant.id)
         .first()
     )
 
@@ -265,7 +273,7 @@ def get_default_variant_ids(db: Session, scheme_ids: list[int]) -> list[int]:
     rows = (
         db.query(SchemeVariant.scheme_id, SchemeVariant.id, SchemeVariant.plan, SchemeVariant.option)
         .filter(SchemeVariant.scheme_id.in_(scheme_ids))
-        .order_by(SchemeVariant.id)
+        .order_by(HAS_PERIOD_RETURN, SchemeVariant.id.desc())
         .all()
     )
     chosen: dict[int, int] = {}
@@ -288,7 +296,14 @@ def get_latest_nav(db: Session, scheme_variant_id: int) -> NavHistory | None:
 
 def get_nav_series(db: Session, scheme_variant_id: int) -> pd.Series:
     """NAV history for one scheme variant as a date-indexed pandas Series,
-    the shape every `analytics/` function expects."""
+    the shape every `analytics/` function expects. Prices from before a unit
+    split are put in today's units, so the split never counts as growth."""
+    return in_todays_units(get_published_nav_series(db, scheme_variant_id))
+
+
+def get_published_nav_series(db: Session, scheme_variant_id: int) -> pd.Series:
+    """get_nav_series with each price exactly as published that day. For
+    multiplying by the units an investor held on that day."""
     rows = (
         db.query(NavHistory.date, NavHistory.nav)
         .filter(NavHistory.scheme_variant_id == scheme_variant_id)

@@ -39,7 +39,7 @@ _MAX_PARALLEL_FETCHES = 5
 class ResolvedHolding:
     scheme: Scheme
     plan: str  # "direct" or "regular"
-    nav: pd.Series  # date-indexed, same shape as fund_repository.get_nav_series
+    nav: pd.Series  # date-indexed, same shape as fund_repository.get_published_nav_series
     price_unavailable: bool = False  # fund identified, but its NAVs could not be fetched
 
 
@@ -56,7 +56,7 @@ def resolve_isins(db: Session, isins: set[str]) -> dict[str, ResolvedHolding]:
     resolved = {}
     for variant, scheme in rows:
         ensure_nav_history(db, variant)  # first request for a fund loads and keeps its history
-        resolved[variant.isin] = ResolvedHolding(scheme, "direct", fund_repository.get_nav_series(db, variant.id))
+        resolved[variant.isin] = ResolvedHolding(scheme, "direct", fund_repository.get_published_nav_series(db, variant.id))
 
     missing = isins - resolved.keys()
     if missing:

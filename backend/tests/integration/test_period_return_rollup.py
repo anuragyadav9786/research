@@ -8,14 +8,20 @@ exercised on every test run — but eligibility filtering, anchor-date
 math, return computation, and the real upsert-with-overwrite write all
 run for real against Postgres.
 """
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 import data_pipeline.orchestration.period_return_rollup as rollup_module
 from app.core.database import SessionLocal
 from app.models.reference import SchemeVariant
-from app.models.timeseries import FundPeriodReturn
+from app.models.timeseries import FundPeriodReturn, NavHistory
+from app.repositories.fund_repository import (
+    get_default_variant_ids,
+    get_nav_series,
+    get_published_nav_series,
+    get_variant,
+)
 from data_pipeline.orchestration.period_return_rollup import (
     PERIODS,
     _eligible_variants,
@@ -169,3 +175,139 @@ def test_fetch_with_fallback_skips_a_weekend_only_accrual_snapshot(monkeypatch):
     actual_date, navs = result
     assert actual_date == friday  # stepped back past the undersized Saturday snapshot
     assert len(navs) == 1500
+
+
+TODAY = date(2026, 10, 20)
+
+
+@pytest.fixture
+def entries(seeded_variants, db):
+    """The direct growth entry of a seeded fund, and two more for that fund."""
+    first = next(v for v in seeded_variants if v.plan == "direct" and v.option == "growth")
+    extra = [
+        SchemeVariant(scheme_id=first.scheme_id, plan="direct", option="growth", amfi_code=code)
+        for code in ("ROLLX1", "ROLLX2")
+    ]
+    db.add_all(extra)
+    db.commit()
+    ids = [v.id for v in extra]
+    yield first, *extra
+    db.rollback()
+    db.query(FundPeriodReturn).filter(FundPeriodReturn.scheme_variant_id.in_(ids)).delete(synchronize_session=False)
+    db.query(SchemeVariant).filter(SchemeVariant.id.in_(ids)).delete(synchronize_session=False)
+    db.commit()
+
+
+def _run(db, monkeypatch, today_navs, anchor_navs):
+    monkeypatch.setattr(
+        rollup_module, "_fetch_with_fallback", lambda d: (d, today_navs if d == TODAY else anchor_navs)
+    )
+    return run_period_return_rollup(db, today=TODAY)
+
+
+def _returns(db, variant):
+    rows = db.query(FundPeriodReturn).filter(FundPeriodReturn.scheme_variant_id == variant.id).all()
+    return {r.period: float(r.return_pct) for r in rows}
+
+
+def test_only_the_main_entry_of_a_fund_gets_returns(entries, db, monkeypatch):
+    """JM Liquid Fund: plans holding unclaimed money stay at one price, and
+    their 0% was shown as the fund's growth."""
+    first, unclaimed, main = entries
+    # What an earlier run left behind for the wrong entry.
+    source = rollup_module.get_or_create_data_source(
+        db, rollup_module.DATA_SOURCE_NAME, rollup_module.DATA_SOURCE_URL, "amfi"
+    )
+    stale = {"period": "3y", "return_pct": 0.0, "as_of_date": TODAY, "anchor_date": date(2023, 10, 20)}
+    rollup_module.write_period_returns(db, source, [{**stale, "scheme_variant_id": unclaimed.id}])
+    db.commit()
+
+    _run(
+        db,
+        monkeypatch,
+        {first.amfi_code: 20.0, unclaimed.amfi_code: 10.0, main.amfi_code: 78.9},
+        {first.amfi_code: 19.0, unclaimed.amfi_code: 10.0, main.amfi_code: 64.7},
+    )
+
+    assert _returns(db, unclaimed) == {}
+    assert _returns(db, first) == {}
+    assert _returns(db, main)["3y"] == pytest.approx((78.9 / 64.7 - 1) * 100, abs=0.001)
+    # The fund page and the comparison follow the same entry as the list.
+    assert get_variant(db, first.scheme_id, "direct", "growth").id == main.id
+    assert get_default_variant_ids(db, [first.scheme_id]) == [main.id]
+
+
+def test_a_slightly_dearer_plan_for_trusts_is_not_the_main_one(entries, db, monkeypatch):
+    """Kotak Gilt Fund, with a third entry that stays at one price."""
+    first, trusts, third = entries
+    navs = {first.amfi_code: 112.6087, trusts.amfi_code: 115.3375, third.amfi_code: 10.0}
+    _run(db, monkeypatch, navs, navs)
+
+    assert _returns(db, first)
+    assert _returns(db, trusts) == _returns(db, third) == {}
+
+
+@pytest.fixture
+def split_fund(seeded_variants, db):
+    """A seeded fund with no stored prices of its own in the days used here."""
+    variant = next(v for v in seeded_variants if v.plan == "direct" and v.option == "growth")
+    source = rollup_module.get_or_create_data_source(
+        db, rollup_module.DATA_SOURCE_NAME, rollup_module.DATA_SOURCE_URL, "amfi"
+    )
+    window = (NavHistory.scheme_variant_id == variant.id, NavHistory.date >= date(2021, 10, 1))
+    kept = [(r.date, r.nav, r.source_id) for r in db.query(NavHistory).filter(*window)]
+    db.query(NavHistory).filter(*window).delete(synchronize_session=False)
+    db.commit()
+
+    def store(prices: dict[date, float]) -> None:
+        db.add_all(
+            NavHistory(scheme_variant_id=variant.id, date=d, nav=nav, source_id=source.id)
+            for d, nav in prices.items()
+        )
+        db.commit()
+
+    yield variant, store
+    db.rollback()
+    db.query(NavHistory).filter(*window).delete(synchronize_session=False)
+    db.add_all(
+        NavHistory(scheme_variant_id=variant.id, date=d, nav=nav, source_id=source_id)
+        for d, nav, source_id in kept
+    )
+    db.commit()
+
+
+def test_a_unit_split_does_not_count_as_a_loss(split_fund, db, monkeypatch):
+    """UTI Liquid Fund, June 2026: one unit became ten, and the list said the
+    fund had lost half its value every year."""
+    variant, store = split_fund
+    split_day = date(2026, 6, 20)
+    store({split_day - timedelta(days=1): 4589.1243, split_day: 458.9915})
+    monkeypatch.setattr(
+        rollup_module,
+        "_fetch_with_fallback",
+        lambda d: (d, {variant.amfi_code: 470.0 if d == TODAY else 465.0 if d >= split_day else 3850.0}),
+    )
+    run_period_return_rollup(db, today=TODAY)
+
+    found = _returns(db, variant)
+    assert found["1m"] == pytest.approx((470 / 465 - 1) * 100, abs=0.001)  # after the split: untouched
+    assert found["3y"] == pytest.approx((4700 / 3850 - 1) * 100, abs=0.001)
+
+    # The fund page works from the same corrected prices, while a statement of
+    # units held keeps the published ones.
+    before = str(split_day - timedelta(days=1))
+    assert get_nav_series(db, variant.id)[before] == pytest.approx(458.91243)
+    assert get_published_nav_series(db, variant.id)[before] == pytest.approx(4589.1243)
+
+
+def test_an_unexplained_jump_shows_no_figure(split_fund, db, monkeypatch):
+    variant, _ = split_fund
+    navs = {variant.amfi_code: 100.0}
+    _run(db, monkeypatch, navs, navs)
+    assert "3y" in _returns(db, variant)
+
+    # No stored prices to explain the fall, so the old rows have to go too.
+    result = _run(db, monkeypatch, navs, {variant.amfi_code: 1000.0})
+
+    assert _returns(db, variant) == {}
+    assert result.returns_computed == 0

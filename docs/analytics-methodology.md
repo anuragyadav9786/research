@@ -36,6 +36,13 @@ until that's replaced with a real feed and this document is updated.
 
 **Simple return** — point-to-point, non-annualized: `nav_end/nav_start - 1`.
 
+**Unit splits** (`analytics/unit_splits.py`) — when a fund house changes a
+unit's face value, the price jumps to a tenth or ten times (or a hundredth or
+hundred times) overnight while nobody gains or loses. A one-day change within
+5% of a power of ten is treated as a split, and earlier prices are put in
+today's units. Stored prices stay as published. The daily returns job shows no
+figure when a return is impossible and no split explains it.
+
 ## Rolling returns (`analytics/rolling_returns.py`)
 
 - Definition: the distribution of CAGR outcomes across every historically
