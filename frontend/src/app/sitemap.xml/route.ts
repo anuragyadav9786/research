@@ -19,6 +19,7 @@ const PAGES = [
   "/calculators/monthly-saving",
   "/calculators/one-time",
   "/learn",
+  "/learn/guess-the-month",
   ...GUIDES.map((guide) => `/learn/${guide.slug}`),
   "/methodology",
   "/why-thinkfin",

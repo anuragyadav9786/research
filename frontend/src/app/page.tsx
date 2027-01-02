@@ -3,14 +3,18 @@ import Link from "next/link";
 import { BookOpen, Briefcase, GitCompare, TrendingUp } from "lucide-react";
 
 import { HomeSearch } from "@/components/home/HomeSearch";
+import { MarketMonths } from "@/components/home/MarketMonths";
 import { HIGHEST_RETURNS } from "@/lib/constants";
 
 const CARDS = [
-  { href: "/research", title: "Understand a fund", text: "See how it has done", icon: TrendingUp, tint: "bg-indigo-500 text-[#ffffff]" },
+  { href: "/research", title: "Understand a fund", text: "See it month by month", icon: TrendingUp, tint: "bg-indigo-500 text-[#ffffff]" },
   { href: "/research/compare", title: "Compare funds", text: "Put them side by side", icon: GitCompare, tint: "bg-violet-600 text-[#ffffff]" },
   { href: "/portfolio", title: "Check my portfolio", text: "Upload your statement", icon: Briefcase, tint: "bg-emerald-600 text-[#ffffff]" },
   { href: "/learn", title: "What is a mutual fund?", text: "Start from the basics", icon: BookOpen, tint: "bg-amber-500 text-white" },
 ];
+
+/** The market months on this page are made again at most this often. */
+export const revalidate = 3600;
 
 const LINK_CLASS = "rounded-sm underline underline-offset-4 hover:text-slate-200";
 
@@ -30,7 +34,7 @@ export default function Home() {
         <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
           Is your mutual fund <span className="text-indigo-500">really</span> doing well?
         </h1>
-        <p className="text-lg text-slate-400">Search any fund and see how it has done, in plain words.</p>
+        <p className="text-lg text-slate-400">See what any fund did, month by month, in plain words.</p>
 
         <HomeSearch />
 
@@ -51,6 +55,8 @@ export default function Home() {
             </Link>
           ))}
         </div>
+
+        <MarketMonths />
 
         <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
           <Link href="/research" className={LINK_CLASS}>

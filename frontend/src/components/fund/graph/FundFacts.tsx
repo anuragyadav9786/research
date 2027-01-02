@@ -1,11 +1,13 @@
+import { WordHelp } from "@/components/fund/WordHelp";
 import { formatDate } from "@/lib/format";
 import { dayName, type FundGraphData } from "@/lib/fundGraph";
+import { WORDS } from "@/lib/words";
 import type { FundDetail } from "@/types/fund";
 
-function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+function Fact({ label, value, note, help }: { label: string; value: string; note?: string; help?: string }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 py-2.5 sm:block sm:py-0">
-      <dt className="text-sm text-slate-400">{label}</dt>
+      <dt className="text-sm text-slate-400">{help ? <WordHelp word={label}>{help}</WordHelp> : label}</dt>
       <dd className="text-right sm:text-left">
         <b className="block text-[17px]">{value}</b>
         {note && <span className="block text-sm text-slate-400">{note}</span>}
@@ -43,10 +45,11 @@ export function FundFacts({
     >
       <Fact
         label="Yearly fee"
+        help={WORDS.fee}
         value={fund.fees ? `${fund.fees.direct.total.toFixed(2)}%` : "Not known"}
         note={fund.fees ? `On ${formatDate(fund.fees.as_of_date)}` : undefined}
       />
-      <Fact label="Benchmark" value={benchmark ?? "Not known"} note={benchmarkNote} />
+      <Fact label="Benchmark" help={WORDS.benchmark} value={benchmark ?? "Not known"} note={benchmarkNote} />
       {since && <Fact label="Prices since" value={since} note={data?.cut ? "Older prices left out" : "Direct plan"} />}
     </dl>
   );

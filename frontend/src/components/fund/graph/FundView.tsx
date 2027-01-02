@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ClosedSections } from "./ClosedSections";
 import { FundFacts } from "./FundFacts";
 import { FundGraph } from "./FundGraph";
+import { LiveThroughIt } from "./LiveThroughIt";
+import { MonthCalendar } from "./MonthCalendar";
 import { LoadHistory } from "@/components/fund/LoadHistory";
 import { SaveFundButton } from "@/components/fund/SaveFundButton";
 import { ShareFundButton } from "@/components/fund/ShareFundButton";
@@ -19,7 +21,8 @@ function shortBenchmark(name: string | null): string {
   return short && short.length <= 30 ? short : "benchmark";
 }
 
-/** The whole fund page: one graph, the figures for its months, a few facts. */
+/** The whole fund page: one graph, the figures for its months, the same
+ * months as a calendar and as something to live through, and a few facts. */
 export async function FundView({ fund, pending, opening }: { fund: FundDetail; pending: boolean; opening: Partial<GraphView> }) {
   let history: NavHistoryResponse | null = null;
   try {
@@ -57,6 +60,12 @@ export async function FundView({ fund, pending, opening }: { fund: FundDetail; p
         </p>
       )}
 
+      {hasMonths && (
+        <>
+          <MonthCalendar months={data.months} />
+          <LiveThroughIt months={data.months} what="this fund" />
+        </>
+      )}
       <FundFacts fund={fund} benchmark={benchmark} data={data} hasBenchmark={hasBenchmark} />
       {hasMonths && <ClosedSections data={data} benchmark={hasBenchmark ? benchmark : null} />}
       <p className="text-sm text-slate-400">Past returns do not tell you future returns.</p>

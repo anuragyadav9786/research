@@ -162,6 +162,11 @@ export function getIndexMonths(): Promise<MonthlyPrices> {
   return apiGet<MonthlyPrices>("/api/market/index-months", undefined, { cache: "no-store" });
 }
 
+/** The same months for the home page, kept like every other answer. */
+export function getMarketMonths(): Promise<MonthlyPrices> {
+  return apiGet<MonthlyPrices>("/api/market/index-months");
+}
+
 /** Makes the backend load and keep this fund's past prices. */
 export async function loadFundHistory(fundId: number): Promise<void> {
   await apiGet(`/api/funds/${fundId}/nav-history`, undefined, { cache: "no-store" });
