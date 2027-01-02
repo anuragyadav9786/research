@@ -1,11 +1,11 @@
-"""One fund's data for the "Test a mix of funds" page. The page asks for each
+"""One fund's data for the "Build a portfolio" page. The page asks for each
 fund on its own, so swapping one fund loads only that one."""
 from __future__ import annotations
 
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from analytics.fund_mix import month_start_prices
+from analytics.fund_mix import month_end_prices, month_start_prices
 from app.models.reference import Scheme, SchemeVariant
 from app.repositories import fund_repository, portfolio_repository
 from app.services.overlap_service import is_investment
@@ -14,11 +14,18 @@ from app.services.portfolio_intelligence_service import company_size_label
 MOSTLY_PCT = 50
 
 
-def _monthly(prices: pd.Series, digits: int) -> dict:
-    monthly = month_start_prices(prices)
+def _by_month(monthly: pd.Series, digits: int) -> dict:
     return {
         "first_month": str(monthly.index[0]) if len(monthly) else None,
         "prices": [round(float(p), digits) for p in monthly],
+    }
+
+
+def _monthly(prices: pd.Series, digits: int) -> dict:
+    """First prices for the results, and last prices for each month's change."""
+    return {
+        **_by_month(month_start_prices(prices), digits),
+        "month_ends": _by_month(month_end_prices(prices), digits),
     }
 
 

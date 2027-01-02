@@ -1,12 +1,18 @@
-"""What the "Test a mix of funds" page needs for one fund."""
+"""What the "Build a portfolio" page needs for one fund."""
 from datetime import date
 
 from pydantic import BaseModel
 
 
-class MonthlyPrices(BaseModel):
+class PricePerMonth(BaseModel):
     first_month: str | None  # "2013-01"; None when there is no usable price
-    prices: list[float]  # the first price of each month, none missing
+    prices: list[float]  # one for each month, none missing
+
+
+class MonthlyPrices(PricePerMonth):
+    """The first price of each month, and the last one of each finished month."""
+
+    month_ends: PricePerMonth
 
 
 class MixHolding(BaseModel):

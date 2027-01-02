@@ -17,13 +17,25 @@ function barPath(x: number, zero: number, width: number, end: number): string {
 }
 
 /** One bar for each month. With `benchmark`, the bars show how far the fund
- * was above or below it. */
-export function BarGraph({ months, benchmark }: { months: FundMonth[]; benchmark: string | null }) {
+ * was above or below it. `what` names the bars for screen readers, and
+ * `detail` is shown under the graph for the month that is picked. */
+export function BarGraph({
+  months,
+  benchmark,
+  what = "the fund",
+  detail,
+}: {
+  months: FundMonth[];
+  benchmark: string | null;
+  what?: string;
+  detail?: (at: number) => React.ReactNode;
+}) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [picked, setPicked] = useState<number | null>(null);
 
   const values = months.map(benchmark ? aboveBenchmark : (month) => month.fund);
-  const at = picked ?? months.length - 1;
+  // Fewer months may be shown than when one was picked.
+  const at = Math.min(picked ?? months.length - 1, months.length - 1);
 
   const step = Math.max(MIN_STEP, width / months.length);
   const plotWidth = step * months.length;
@@ -81,7 +93,7 @@ export function BarGraph({ months, benchmark }: { months: FundMonth[]; benchmark
             <svg
               role="img"
               tabIndex={0}
-              aria-label={`Bar chart of how ${benchmark ? "far the fund was above or below its benchmark" : "much the fund rose or fell"} in each month. Use the left and right arrow keys to read each month.`}
+              aria-label={`Bar chart of how ${benchmark ? `far ${what} was above or below its benchmark` : `much ${what} rose or fell`} in each month. Use the left and right arrow keys to read each month.`}
               width={plotWidth}
               height={PLOT_HEIGHT}
               className={PLOT_FOCUS}
@@ -109,6 +121,7 @@ export function BarGraph({ months, benchmark }: { months: FundMonth[]; benchmark
           )}
         </div>
       </div>
+      {detail?.(at)}
     </>
   );
 }

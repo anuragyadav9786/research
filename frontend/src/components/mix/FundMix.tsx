@@ -32,6 +32,7 @@ import { readDraft, writeDraft } from "@/lib/savedPortfolios";
 import { useMixData } from "@/lib/useMixData";
 import type { ViewMode } from "@/lib/viewMode";
 import type { MixFund } from "@/types/fundMix";
+import { Choices } from "./Choices";
 import { FundPicker } from "./FundPicker";
 import { FundRow } from "./FundRow";
 import { SaveAndShare } from "./SaveAndShare";
@@ -81,37 +82,6 @@ function Total({ shares, onFit }: { shares: number[]; onFit: () => void }) {
   );
 }
 
-function Choices<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; text: string; disabled?: boolean }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1 rounded-3xl bg-slate-900 p-1">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          disabled={option.disabled}
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={`min-h-11 flex-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 ${
-            option.value === value ? "bg-indigo-500 text-[#ffffff]" : "text-slate-300 hover:bg-slate-800"
-          }`}
-        >
-          {option.text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** `adding` is a fund to put into the portfolio this visitor was building,
  * from the button on that fund's page. */
 export function FundMix({ view, initial, adding }: { view: ViewMode; initial: Settings; adding: number | null }) {
@@ -133,7 +103,7 @@ export function FundMix({ view, initial, adding }: { view: ViewMode; initial: Se
   const way = !detailed && chosenWay === "rising" ? "monthly" : chosenWay;
   const yearsWanted = detailed || YEARS_SIMPLE.includes(wantedYears) ? wantedYears : 5;
   const amount = amounts[way];
-  const { funds: data, index, retry } = useMixData(slots.map((slot) => slot.id));
+  const { funds: data, index, indexEnds, retry } = useMixData(slots.map((slot) => slot.id));
 
   const path = mixPath({ funds: slots, way, amount: amount || START_AMOUNTS[way], years: yearsWanted });
   useEffect(() => {
@@ -252,7 +222,7 @@ export function FundMix({ view, initial, adding }: { view: ViewMode; initial: Se
 
   const result: ReadyMix | null =
     ready.mix && amount > 0
-      ? { ...ready, plan: { way, amount }, years, shortFor: years < yearsWanted ? yearsWanted : null }
+      ? { ...ready, indexEnds, plan: { way, amount }, years, shortFor: years < yearsWanted ? yearsWanted : null }
       : null;
 
   return (

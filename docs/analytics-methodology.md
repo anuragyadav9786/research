@@ -219,6 +219,9 @@ The server gives one price a month per fund; the visitor's browser does the sums
   stretched to 100%, and the page says so.
 - **How it grew**: the value at the start of each month, before that month's
   payment. The last point is the headline figure.
+- **Month by month**: each fund's change from one month-end price to the next,
+  counted by its share in every month. The months match the fund pages
+  (`month_end_prices` and `fundGraph.ts` follow the same rules).
 - **Best, usual and worst time**: the same number of years from every possible
   start month. "Usual" is the median. A length needs at least 12 start months.
 - **The four checks**: limits are in `LIMITS` in `fundMix.ts`. Overlap uses the
