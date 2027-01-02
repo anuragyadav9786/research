@@ -6,13 +6,13 @@ import { axisMoney } from "@/components/fund/graph/SipGraph";
 import { AXIS_TEXT, FOOT, PLOT_FOCUS, useWidth } from "@/components/fund/graph/useWidth";
 import { axisTicks, footLabel, monthStep } from "@/lib/fundGraph";
 import { growth, monthName, putIn } from "@/lib/fundMix";
-import { CARD, money, type ReadyMix } from "./MixResult";
+import { money, type ReadyMix } from "./MixResult";
 
 const HEIGHT = 280;
 const TOP = 12;
 const RIGHT = 8;
 /** fundMix counts months from January 2013, and fundGraph from year 0. */
-const JAN_2013 = 2013 * 12;
+export const JAN_2013 = 2013 * 12;
 
 function Key({ colour, dashed, name, value }: { colour: string; dashed?: boolean; name: string; value: number }) {
   return (
@@ -65,9 +65,8 @@ export function GrowthGraph({ mix: { mix, index, plan, end, years } }: { mix: Re
   }
 
   return (
-    <section className={CARD}>
-      <h2 className="text-lg font-bold">How it grew</h2>
-      <p className="text-sm text-slate-400">{monthName(start + at)}. Tap or point at the graph for another month.</p>
+    <>
+      <p className="mt-4 text-sm text-slate-400">{monthName(start + at)}. Tap or point at the graph for another month.</p>
       <p aria-live="polite" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <Key colour="var(--chart-fund)" name="Your portfolio" value={worth[at]} />
         {market && <Key colour="var(--color-amber-600)" name="Nifty 500" value={market[at]} />}
@@ -116,6 +115,6 @@ export function GrowthGraph({ mix: { mix, index, plan, end, years } }: { mix: Re
           )}
         </div>
       </div>
-    </section>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Disclosure } from "@/components/fund/Disclosure";
-import { GrowthGraph } from "./GrowthGraph";
+import { MixGraph } from "./MixGraph";
 import { formatLakh, formatRupees, formatSpokenRupees } from "@/lib/format";
 import {
   everyStart,
@@ -28,6 +28,8 @@ import {
 export interface ReadyMix {
   mix: (Part & HeldPart)[];
   index: Series | null;
+  /** The index at the end of each month; `index` is at the start of it. */
+  indexEnds: Series | null;
   from: Month;
   end: Month;
   newest: string;
@@ -190,7 +192,7 @@ export function MixResult({ mix: ready }: { mix: ReadyMix }) {
 
   return (
     <>
-      <GrowthGraph mix={ready} />
+      <MixGraph mix={ready} />
       {mix.length > 1 && <EachFund mix={ready} />}
       <section className={CARD}>
         <h2 className="text-lg font-bold">What if you had started at another time?</h2>

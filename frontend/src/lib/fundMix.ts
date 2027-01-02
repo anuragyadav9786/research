@@ -1,4 +1,4 @@
-import type { MixFund, MonthlyPrices } from "@/types/fundMix";
+import type { MixFund, PricePerMonth } from "@/types/fundMix";
 
 /** The sums behind "Build a portfolio". They run in the browser, so changing
  * a share or an amount asks the server for nothing. */
@@ -23,8 +23,8 @@ export interface Series {
   prices: number[];
 }
 
-export function toSeries(data: MonthlyPrices): Series | null {
-  if (!data.first_month || data.prices.length < 2) return null;
+export function toSeries(data: PricePerMonth | undefined): Series | null {
+  if (!data?.first_month || data.prices.length < 2) return null;
   const [year, month] = data.first_month.split("-").map(Number);
   return { first: (year - 2013) * 12 + month - 1, prices: data.prices };
 }
@@ -163,6 +163,44 @@ export function pieces(mix: Part[], plan: Plan, start: Month, months: number): P
   });
   const value = each.reduce((sum, piece) => sum + piece.value, 0);
   return each.map((piece) => ({ ...piece, nowPct: (piece.value / value) * 100 }));
+}
+
+/* ---- Month by month ---- */
+
+export interface MixMonth {
+  month: Month;
+  /** Change of the whole portfolio, as a part: 0.01 is 1%. */
+  change: number;
+  /** The same for the index. Null when it has no price for the month. */
+  market: number | null;
+  /** Each fund's own change, and how much of the portfolio's came from it. */
+  funds: { change: number; added: number }[];
+}
+
+const changeIn = ({ first, prices }: Series, month: Month) => prices[month - first] / prices[month - first - 1] - 1;
+const hasChange = (ends: Series, month: Month) => month > ends.first && month <= lastMonth(ends);
+
+/** The last `count` months, or as many as every fund has. Each fund's change
+ * counts by its share in every month, so a month's bar does not depend on how
+ * far back the graph goes, or on new money. `ends` holds month-end prices. */
+export function mixMonths(mix: { ends: Series; share: number }[], market: Series | null, count: number): MixMonth[] {
+  const total = sumOf(mix.map((part) => part.share));
+  const last = Math.min(...mix.map((part) => lastMonth(part.ends)));
+  const first = Math.max(last - count + 1, ...mix.map((part) => part.ends.first + 1));
+  const months: MixMonth[] = [];
+  for (let month = first; month <= last; month++) {
+    const funds = mix.map(({ ends, share }) => {
+      const change = changeIn(ends, month);
+      return { change, added: (change * share) / total };
+    });
+    months.push({
+      month,
+      change: sumOf(funds.map((fund) => fund.added)),
+      market: market && hasChange(market, month) ? changeIn(market, month) : null,
+      funds,
+    });
+  }
+  return months;
 }
 
 /** One result for every start month from `from` that has ended by `end`. */

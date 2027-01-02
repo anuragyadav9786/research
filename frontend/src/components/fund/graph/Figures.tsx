@@ -13,7 +13,7 @@ import {
 } from "@/lib/fundGraph";
 import { WORDS } from "@/lib/words";
 
-interface Figure {
+export interface Figure {
   label: string;
   value: string;
   note?: string;
@@ -22,7 +22,7 @@ interface Figure {
   help?: string;
 }
 
-const changeFigure = (label: string, change: number, note?: string, help?: string): Figure => ({
+export const changeFigure = (label: string, change: number, note?: string, help?: string): Figure => ({
   label,
   help,
   value: formatChange(change),
@@ -32,7 +32,7 @@ const changeFigure = (label: string, change: number, note?: string, help?: strin
 
 const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
-function FigureGrid({ figures }: { figures: Figure[] }) {
+export function FigureGrid({ figures }: { figures: Figure[] }) {
   // An odd last figure fills its row on a phone.
   const odd = figures.length % 2 === 1;
   const columns = { 3: "md:grid-cols-3", 5: "md:grid-cols-5" }[figures.length] ?? "md:grid-cols-4";

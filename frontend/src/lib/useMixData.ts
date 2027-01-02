@@ -26,7 +26,7 @@ async function loadFund(id: number): Promise<MixFund> {
  * small, and a new fund's past prices take it some time. */
 export function useMixData(ids: number[]) {
   const [funds, setFunds] = useState<Record<number, FundState>>({});
-  const [index, setIndex] = useState<Series | null>(null);
+  const [index, setIndex] = useState<{ starts: Series | null; ends: Series | null }>({ starts: null, ends: null });
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const asked = useRef(new Set<number | "index">());
 
@@ -47,9 +47,9 @@ export function useMixData(ids: number[]) {
     asked.current.add("index");
     queue.current = queue.current
       .then(() => getJson<MonthlyPrices>("index"))
-      .then((data) => setIndex(toSeries(data)))
+      .then((data) => setIndex({ starts: toSeries(data), ends: toSeries(data.month_ends) }))
       .catch(() => asked.current.delete("index")); // Tried again with the next fund.
   }, [key, load]);
 
-  return { funds, index, retry: load };
+  return { funds, index: index.starts, indexEnds: index.ends, retry: load };
 }
