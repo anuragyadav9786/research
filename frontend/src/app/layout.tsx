@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PageLoadSign } from "@/components/layout/PageLoadSign";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { VisitorCounts } from "@/components/layout/VisitorCounts";
-import { SITE_URL } from "@/lib/site";
+import { linkPreview, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Plus Jakarta Sans for text and headings, Geist Mono for numeric data cells.
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // "./" is each page's own address without its "?" part.
   alternates: { canonical: "./" },
-  openGraph: { siteName: "ThinkFin", type: "website", locale: "en_IN" },
+  openGraph: linkPreview("/share.png"),
   title: "ThinkFin — Free mutual fund information",
   description: "Search any mutual fund and see how it has done, in plain words.",
 };

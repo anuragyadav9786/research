@@ -4,10 +4,12 @@ import { LiveThroughIt } from "@/components/fund/graph/LiveThroughIt";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getMarketMonths } from "@/lib/api";
 import { monthsFromPrices } from "@/lib/monthStory";
+import { linkPreview } from "@/lib/site";
 
 export const metadata = {
   title: "Can you guess the next month? — ThinkFin",
   description: "Live through 12 real months of the Indian share market, one at a time, and see how hard it is to tell what comes next.",
+  openGraph: linkPreview("/share-game.png"),
 };
 
 // Asks for the months on each visit, so that a backend that was asleep when
