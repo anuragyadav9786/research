@@ -8,7 +8,7 @@ const KEEP = {
 };
 const DO_NOT_KEEP = { "Cache-Control": "no-store" };
 
-/** What "Test a mix of funds" needs for one fund, or for the Nifty 500 when the
+/** What "Build a portfolio" needs for one fund, or for the Nifty 500 when the
  * id is "index". */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

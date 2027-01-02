@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Disclosure } from "@/components/fund/Disclosure";
+import { GrowthGraph } from "./GrowthGraph";
 import { formatLakh, formatRupees, formatSpokenRupees } from "@/lib/format";
 import {
   everyStart,
@@ -10,6 +11,7 @@ import {
   LIMITS,
   lookInside,
   monthName,
+  pieces,
   putIn,
   ride,
   run,
@@ -58,6 +60,46 @@ function Tag({ verdict }: { verdict: Verdict }) {
   return <span className={`whitespace-nowrap rounded-xl px-2.5 py-1 text-sm font-semibold ${colours}`}>{text}</span>;
 }
 
+/** What each fund put in and became. */
+function EachFund({ mix: { mix, plan, end, years } }: { mix: ReadyMix }) {
+  const months = years * 12;
+  const each = pieces(mix, plan, end - months, months);
+  return (
+    <section className={CARD}>
+      <h2 className="text-lg font-bold">What each fund added</h2>
+      <table className="mt-2 w-full text-right tabular-nums">
+        <thead className="text-sm text-slate-400">
+          <tr>
+            <th scope="col" className="py-2 text-left font-medium">
+              Fund
+            </th>
+            <th scope="col" className="pl-3 font-medium">
+              Put in
+            </th>
+            <th scope="col" className="pl-3 font-medium">
+              Now
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {mix.map(({ fund, share }, i) => (
+            <tr key={fund.id} className="border-t border-slate-800 align-top">
+              <th scope="row" className="py-3 text-left font-normal">
+                {fund.name}
+                <span className="block text-sm text-slate-400">
+                  {Math.round(share)}% of what you put in, {Math.round(each[i].nowPct)}% now
+                </span>
+              </th>
+              <td className="whitespace-nowrap py-3 pl-3">{money(each[i].putIn)}</td>
+              <td className="whitespace-nowrap py-3 pl-3 font-bold">{money(each[i].value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 /** The bright card, when there is no result yet. */
 export function ResultNote({ children, busy }: { children: ReactNode; busy?: boolean }) {
   return (
@@ -96,24 +138,14 @@ function ResultBar({ value, yearly, card }: { value: string; yearly: string; car
   );
 }
 
-export function MixResult({ mix: ready }: { mix: ReadyMix }) {
-  const { mix, index, from, end, plan, years, shortFor, newest } = ready;
+/** What the money would be worth now: the first thing on the page. */
+export function MixHero({ mix: ready }: { mix: ReadyMix }) {
+  const { mix, index, end, plan, years, shortFor, newest } = ready;
   const card = useRef<HTMLElement>(null);
   const months = years * 12;
   const span = yearsText(years);
-
   const now = run(mix, plan, end - months, months);
   const market = index && run([{ series: index, share: 100 }], plan, end - months, months);
-  const { best, usual, worst, starts } = useMemo(() => {
-    const runs = everyStart(mix, plan, from, end, months);
-    return { ...spreadOfRuns(runs), starts: runs.length };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- plan is rebuilt on every render
-  }, [mix, plan.way, plan.amount, from, end, months]);
-  const checks = useMemo(
-    () => fourChecks(mix, lookInside(mix), ride(mix, from, end), index && ride([{ series: index, share: 100 }], from, end), from),
-    [mix, index, from, end],
-  );
-
   const invested =
     plan.way === "once"
       ? `${amountText(plan.amount)} invested ${span} ago`
@@ -137,7 +169,29 @@ export function MixResult({ mix: ready }: { mix: ReadyMix }) {
         )}
       </section>
       <ResultBar value={money(now.value)} yearly={percent(now.yearly)} card={card} />
+    </>
+  );
+}
 
+/** The graph, each fund's part, other times to start, and the four checks. */
+export function MixResult({ mix: ready }: { mix: ReadyMix }) {
+  const { mix, index, from, end, plan, years, newest } = ready;
+  const months = years * 12;
+  const span = yearsText(years);
+  const { best, usual, worst, starts } = useMemo(() => {
+    const runs = everyStart(mix, plan, from, end, months);
+    return { ...spreadOfRuns(runs), starts: runs.length };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- plan is rebuilt on every render
+  }, [mix, plan.way, plan.amount, from, end, months]);
+  const checks = useMemo(
+    () => fourChecks(mix, lookInside(mix), ride(mix, from, end), index && ride([{ series: index, share: 100 }], from, end), from),
+    [mix, index, from, end],
+  );
+
+  return (
+    <>
+      <GrowthGraph mix={ready} />
+      {mix.length > 1 && <EachFund mix={ready} />}
       <section className={CARD}>
         <h2 className="text-lg font-bold">What if you had started at another time?</h2>
         <p className="text-sm text-slate-400">Returns over {span}, depending on when you started</p>

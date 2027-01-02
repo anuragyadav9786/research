@@ -153,7 +153,7 @@ export function getFundFresh(fundId: number): Promise<FundDetail> {
   return apiGet<FundDetail>(`/api/funds/${fundId}`, undefined, { cache: "no-store", signal });
 }
 
-/** For "Test a mix of funds". Not kept here: /mix-data decides how long. */
+/** For "Build a portfolio". Not kept here: /mix-data decides how long. */
 export function getMixFund(fundId: number): Promise<MixFund> {
   return apiGet<MixFund>(`/api/funds/${fundId}/mix-data`, undefined, { cache: "no-store" });
 }

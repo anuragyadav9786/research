@@ -205,7 +205,7 @@ Portfolio-level volatility/Sharpe/Sortino reuse `analytics/risk.py`
 directly on the combined return series — no separate portfolio-risk
 formulas exist, by design (Rule 5: don't duplicate).
 
-## Testing a mix of funds (`analytics/fund_mix.py`, `frontend/src/lib/fundMix.ts`)
+## Building a portfolio (`analytics/fund_mix.py`, `frontend/src/lib/fundMix.ts`)
 
 The server gives one price a month per fund; the visitor's browser does the sums.
 
@@ -215,6 +215,10 @@ The server gives one price a month per fund; the visitor's browser does the sums
 - **Result**: every payment is split by share and left alone. Shares are not
   reset later. Monthly investing shows the yearly rate at which the payments
   grow to the final value (XIRR).
+- **Shares that do not add up to 100%**: the result uses the same proportions,
+  stretched to 100%, and the page says so.
+- **How it grew**: the value at the start of each month, before that month's
+  payment. The last point is the headline figure.
 - **Best, usual and worst time**: the same number of years from every possible
   start month. "Usual" is the median. A length needs at least 12 start months.
 - **The four checks**: limits are in `LIMITS` in `fundMix.ts`. Overlap uses the
