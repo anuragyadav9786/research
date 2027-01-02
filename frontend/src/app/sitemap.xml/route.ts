@@ -1,4 +1,5 @@
 import { getIndexableFunds, listAmcs } from "@/lib/api";
+import { FUND_KINDS } from "@/lib/fundKinds";
 import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 const PAGES = [
   "/",
   "/research",
+  ...FUND_KINDS.map(({ slug }) => `/funds/${slug}`),
   "/research/amcs",
   "/research/compare",
   "/research/highest-returns",

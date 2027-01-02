@@ -32,15 +32,15 @@ const QUESTIONS = [
   { href: "/calculators/goal", title: "How much should I save each month?", text: "Work it out from your goal", icon: Target, tint: "bg-amber-500 text-white" },
 ];
 
-const kind = (group: string, sub?: string) => `/research?${new URLSearchParams(sub ? { group, sub } : { group })}`;
+const kind = (group: string) => `/research?${new URLSearchParams({ group })}`;
 
 const KINDS = [
-  { href: kind("Equity", "Large Cap"), label: "Large companies" },
-  { href: kind("Equity", "Mid Cap"), label: "Medium companies" },
-  { href: kind("Equity", "Small Cap"), label: "Small companies" },
-  { href: kind("Equity", "Flexi Cap"), label: "Any company size" },
-  { href: kind("Equity", "ELSS (Tax Saver)"), label: "Tax saving" },
-  { href: kind("Index Funds & ETFs"), label: "Index funds and ETFs" },
+  { href: "/funds/large-cap", label: "Large companies" },
+  { href: "/funds/mid-cap", label: "Medium companies" },
+  { href: "/funds/small-cap", label: "Small companies" },
+  { href: "/funds/flexi-cap", label: "Any company size" },
+  { href: "/funds/elss-tax-saving", label: "Tax saving" },
+  { href: "/funds/index-funds", label: "Index funds and ETFs" },
   { href: kind("Hybrid"), label: "Mixed" },
   { href: kind("Debt"), label: "Lending" },
   { href: "/research/amcs", label: "By fund house" },
