@@ -1,4 +1,5 @@
 import { COMPANY } from "@/lib/company";
+import { feeParts } from "@/lib/fees";
 import { formatDate } from "@/lib/format";
 import { plainCategory } from "@/lib/plainCategory";
 import type { FundDetail } from "@/types/fund";
@@ -14,10 +15,12 @@ export interface FundImageFacts {
 export function fundImageFacts(fund: FundDetail, benchmark: string | null): FundImageFacts {
   const boxes = [];
   if (fund.fees) {
+    const { total, base } = fund.fees.direct;
+    const parts = feeParts(total, base);
     boxes.push({
-      label: "Yearly fee",
-      value: `${fund.fees.direct.total.toFixed(2)}%`,
-      note: `Direct plan, ${formatDate(fund.fees.as_of_date)}`,
+      label: `Yearly cost, ${formatDate(fund.fees.as_of_date)}`,
+      value: `${total.toFixed(2)}%`,
+      note: `Fee ${parts.own.toFixed(2)}% + trading ${parts.trading.toFixed(2)}%`,
     });
   }
   if (benchmark) {

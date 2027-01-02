@@ -81,7 +81,7 @@ export function ClosedSections({ data, benchmark }: { data: FundGraphData; bench
           final value.
         </p>
         <p>
-          Prices are for the Direct plan, from {dayName(data.firstDay)} to {dayName(lastDay)}. The fund&rsquo;s yearly fee is
+          Prices are for the Direct plan, from {dayName(data.firstDay)} to {dayName(lastDay)}. The fund&rsquo;s yearly cost is
           already taken out. Tax is not.
         </p>
       </Closed>

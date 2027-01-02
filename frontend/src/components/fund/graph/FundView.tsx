@@ -33,6 +33,7 @@ export async function FundView({ fund, pending, opening }: { fund: FundDetail; p
   const data = history && prepareFundGraph(history);
   const benchmark = history?.benchmark_name ?? fund.benchmark_name;
   const hasBenchmark = data !== null && benchmarkSpan(data.months) !== null;
+  const firstPrice = history?.fund_points.reduce<string | null>((first, { date }) => (first && first < date ? first : date), null) ?? null;
   const hasMonths = data !== null && data.months.length > 0;
 
   return (
@@ -66,7 +67,7 @@ export async function FundView({ fund, pending, opening }: { fund: FundDetail; p
           <LiveThroughIt months={data.months} what="this fund" />
         </>
       )}
-      <FundFacts fund={fund} benchmark={benchmark} data={data} hasBenchmark={hasBenchmark} />
+      <FundFacts fund={fund} benchmark={benchmark} data={data} hasBenchmark={hasBenchmark} firstPrice={firstPrice} />
       {hasMonths && <ClosedSections data={data} benchmark={hasBenchmark ? benchmark : null} />}
       <p className="text-sm text-slate-400">Past returns do not tell you future returns.</p>
     </main>

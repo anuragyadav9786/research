@@ -30,7 +30,7 @@ def figures():
     db.flush()
     added = []
 
-    def add(name: str, growth: float | None = None, fee: float | None = None, age: timedelta = timedelta(0)):
+    def add(name: str, growth: float | None = None, fee: float | None = None, age: timedelta = timedelta(0), levies: float = 0):
         scheme = db.query(Scheme).filter(Scheme.name == name).one()
         day = TODAY - age
         if growth is not None:
@@ -44,8 +44,8 @@ def figures():
         if fee is not None:
             added.append(
                 SchemeExpenseRatio(
-                    scheme_id=scheme.id, as_of_date=day, direct_base=fee, direct_brokerage=0,
-                    direct_transaction=0, direct_levies=0, direct_total=fee,
+                    scheme_id=scheme.id, as_of_date=day, direct_base=fee - levies, direct_brokerage=0,
+                    direct_transaction=0, direct_levies=levies, direct_total=fee,
                 )
             )
         db.add_all(added)
@@ -84,6 +84,15 @@ def test_missing_and_old_figures_are_null(figures):
     for item in _list():
         assert item["growth_3y_pct"] is None
         assert item["fee_pct"] is None
+        assert item["own_fee_pct"] is None
+
+
+def test_fee_is_the_total_with_the_funds_own_part_beside_it(figures):
+    figures(BLUECHIP, fee=15.0, levies=14.25)
+    item = next(i for i in _list() if i["scheme_name"] == BLUECHIP)
+    assert item["fee_pct"] == 15.0
+    assert item["own_fee_pct"] == 0.75
+    assert BLUECHIP not in _names(max_fee=1), "the filter must go by what is really paid"
 
 
 def test_sort_by_growth_puts_highest_first_and_unknown_last(figures):
