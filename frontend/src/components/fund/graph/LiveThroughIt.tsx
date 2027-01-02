@@ -6,6 +6,8 @@ import { useState } from "react";
 import { changeColour, formatChange, formatMoney, monthName } from "@/lib/fundGraph";
 import { afterLastMonth, canGuess, playRound, ROUND, roundStart, STORY_AMOUNT, type Guess, type StoryMonth } from "@/lib/monthStory";
 
+import { GuessBars } from "./GuessBars";
+
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2";
 const MAIN = `min-h-12 rounded-full bg-indigo-500 px-6 font-semibold text-[#ffffff] hover:bg-indigo-700 ${FOCUS}`;
 /** Both guesses look alike, so that neither seems to be the right one. */
@@ -18,34 +20,6 @@ const STEPS = [
   "Guess if the next month goes up or down. Up keeps your money in. Down keeps it out.",
   `See what really happened. After ${ROUND} months we show you the dates and your score.`,
 ];
-
-/** The months met so far as bars, and a "?" for each one still to come. */
-function Bars({ months, right }: { months: StoryMonth[]; right: boolean[] }) {
-  const biggest = Math.max(0.02, ...months.map(({ fund }) => Math.abs(fund)));
-  return (
-    <div aria-hidden="true" className="mt-4 flex gap-1">
-      {Array.from({ length: ROUND }, (_, i) => {
-        const change = months[i]?.fund;
-        return (
-          <span key={i} className="flex-1 text-center text-sm font-bold">
-            <span className="relative block h-24">
-              <span className="absolute inset-x-0 top-1/2 h-px bg-slate-700" />
-              {change === undefined ? (
-                <span className="absolute inset-0 flex items-center justify-center rounded-md bg-[var(--canvas)] text-slate-600">?</span>
-              ) : (
-                <span
-                  className={`absolute inset-x-0 rounded-[3px] ${change < 0 ? "top-1/2 bg-[var(--fall)]" : "bottom-1/2 bg-[var(--gain)]"}`}
-                  style={{ height: `${Math.max(2, (Math.abs(change) / biggest) * 50)}%` }}
-                />
-              )}
-            </span>
-            <span className="block h-6 text-slate-300">{i < right.length && (right[i] ? "✓" : "✗")}</span>
-          </span>
-        );
-      })}
-    </div>
-  );
-}
 
 /** What the last guess did, in words. */
 function Feedback({ guess, change, right, before }: { guess: Guess; change: number; right: boolean; before: number }) {
@@ -180,7 +154,7 @@ export function LiveThroughIt({ months, what }: { months: StoryMonth[]; what: st
             )}
           </div>
 
-          <Bars months={lived} right={right} />
+          <GuessBars months={lived} right={right} count={ROUND} />
 
           {done ? (
             <div className="space-y-4">

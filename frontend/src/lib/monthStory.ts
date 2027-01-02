@@ -36,6 +36,8 @@ function outOfTen(part: number, total: number): number {
 
 /** Short enough to finish, and to try again with other months. */
 export const ROUND = 12;
+/** On the home page, where people have not yet decided to stay. */
+export const SHORT_ROUND = 6;
 /** With fewer falls than this there is nothing to guess: saying "up" is
  * nearly always right, as in a fund that lends for a few days. */
 const FEWEST_FALLS = 0.1;
@@ -47,7 +49,8 @@ export function canGuess(changes: number[]): "yes" | "too new" | "rarely falls" 
 
 /** A random place to start, so that nobody is shown a hand-picked stretch.
  * `random` is from 0 up to 1. */
-export const roundStart = (total: number, random: number) => Math.min(total - ROUND, Math.floor(random * (total - ROUND + 1)));
+export const roundStart = (total: number, random: number, length = ROUND) =>
+  Math.min(total - length, Math.floor(random * (total - length + 1)));
 
 export type Guess = "up" | "down";
 
