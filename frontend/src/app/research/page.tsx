@@ -205,7 +205,7 @@ export default async function ResearchPage({
             {funds.length === 0 ? (
               <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
                 {minGrowth || maxFee
-                  ? "No fund fits everything you picked. Try a lower growth, a higher fee or another kind of fund."
+                  ? "No fund fits everything you picked. Try a lower growth, a higher cost or another kind of fund."
                   : "No fund found. Try fewer words, such as the fund house name."}
               </p>
             ) : (

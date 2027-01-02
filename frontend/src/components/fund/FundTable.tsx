@@ -24,7 +24,8 @@ function NotKnown() {
 const FIGURE = "py-3.5 pl-3 text-right font-semibold tabular-nums sm:pl-6";
 
 /** The fund list. What each figure means is said once, at the top. The fund
- * house is left out because nearly every fund's name begins with it. */
+ * house is left out because nearly every fund's name begins with it, and the two parts of the
+ * yearly cost are on the fund's own page. */
 export function FundTable({ funds }: { funds: FundListItem[] }) {
   return (
     <div className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] px-4 sm:px-6">
@@ -33,7 +34,7 @@ export function FundTable({ funds }: { funds: FundListItem[] }) {
           <tr className="border-b border-slate-800 align-bottom text-xs text-slate-400 sm:text-sm">
             <th scope="col" className="py-3 text-left font-normal">Fund</th>
             <th scope="col" className="w-20 py-3 pl-3 text-right font-normal sm:w-56 sm:pl-6">Growth a year, last 3 years</th>
-            <th scope="col" className="w-20 py-3 pl-3 text-right font-normal sm:w-40 sm:pl-6">Yearly fee on {formatRupees(EXAMPLE_AMOUNT)}</th>
+            <th scope="col" className="w-20 py-3 pl-3 text-right font-normal sm:w-40 sm:pl-6">Yearly cost on {formatRupees(EXAMPLE_AMOUNT)}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-800">

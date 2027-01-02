@@ -84,7 +84,7 @@ export function FundFilters({ groups, current, searching }: { groups: CategoryGr
         <Picker label="Sort by" value={picked.sort ?? ""} onPick={(sort, element) => pick({ sort }, element)}>
           <option value="">{searching ? "Best match" : "Name"}</option>
           <option value="growth">Highest past growth</option>
-          <option value="fee">Lowest fee</option>
+          <option value="fee">Lowest cost</option>
         </Picker>
         <button
           type="button"
@@ -108,7 +108,7 @@ export function FundFilters({ groups, current, searching }: { groups: CategoryGr
               <option key={pct} value={pct}>{pct}% or more</option>
             ))}
           </Picker>
-          <Picker label={`Yearly fee on ${formatRupees(EXAMPLE_AMOUNT)}`} value={picked.fee ?? ""} onPick={(fee, element) => pick({ fee }, element)}>
+          <Picker label={`Yearly cost on ${formatRupees(EXAMPLE_AMOUNT)}`} value={picked.fee ?? ""} onPick={(fee, element) => pick({ fee }, element)}>
             <option value="">Any</option>
             {MAX_FEES.map((pct) => (
               <option key={pct} value={pct}>{formatRupees((EXAMPLE_AMOUNT * pct) / 100)} or less</option>
@@ -119,7 +119,7 @@ export function FundFilters({ groups, current, searching }: { groups: CategoryGr
           <p className="text-sm text-slate-400">
             {picked.growth
               ? "Funds without these figures are left out, such as those less than 3 years old."
-              : "Funds whose fee we do not have are left out."}
+              : "Funds whose cost we do not have are left out."}
           </p>
         )}
       </div>
