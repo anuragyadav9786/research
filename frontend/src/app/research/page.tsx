@@ -6,6 +6,7 @@ import { FundTable } from "@/components/fund/FundTable";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { MAX_FEES, MIN_GROWTHS, pickFigure } from "@/lib/fundFilters";
+import { kindPage } from "@/lib/fundKinds";
 import { plainCategory } from "@/lib/plainCategory";
 
 export const metadata = {
@@ -80,6 +81,8 @@ export default async function ResearchPage({
     : await countFunds({ search, category, group, sub_category: sub, amc, min_growth: minGrowth, max_fee: maxFee })
         .then((r) => r.count)
         .catch(() => null);
+
+  const about = group ? kindPage(group, sub) : null;
 
   function pageUrlFor(targetPage: number) {
     const qs = new URLSearchParams();
@@ -193,6 +196,11 @@ export default async function ResearchPage({
                 {page > 1 && ` · page ${page}`}
                 {funds.length > 0 && (
                   <span className="block">Direct plan. Past growth does not tell you future growth.</span>
+                )}
+                {about && (
+                  <Link href={about} className="text-indigo-500 underline underline-offset-4">
+                    About this kind of fund
+                  </Link>
                 )}
               </p>
               {(search || category || group || amc || minGrowth || maxFee) && (
