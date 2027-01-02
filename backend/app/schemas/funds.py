@@ -100,6 +100,9 @@ class IndexableFundsResponse(BaseModel):
 class FundListItem(FundSummary):
     growth_3y_pct: float | None = Field(..., description="Growth per cent a year over the last 3 years; null if unknown")
     fee_pct: float | None = Field(..., description="Direct plan's total yearly fee in per cent; null if unknown")
+    own_fee_pct: float | None = Field(
+        ..., description="The part of fee_pct the fund house charges. The rest is trading costs and taxes"
+    )
 
 
 class FundListResponse(BaseModel):

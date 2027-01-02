@@ -44,7 +44,7 @@ export function FigureFilters({ minGrowth, maxFee }: { minGrowth?: number; maxFe
           options={MIN_GROWTHS.map((pct) => [String(pct), `${pct}% or more`])}
         />
         <Picker
-          label={`Yearly fee on ${formatRupees(EXAMPLE_AMOUNT)}`}
+          label={`Yearly cost on ${formatRupees(EXAMPLE_AMOUNT)}`}
           value={picked.fee}
           onPick={(value, element) => pick("fee", value, element)}
           options={MAX_FEES.map((pct) => [String(pct), `${formatRupees((EXAMPLE_AMOUNT * pct) / 100)} or less`])}
@@ -54,7 +54,7 @@ export function FigureFilters({ minGrowth, maxFee }: { minGrowth?: number; maxFe
         <p className="text-sm text-slate-500">
           {picked.growth
             ? "Funds without these figures are left out, such as those less than 3 years old."
-            : "Funds whose fee we do not have are left out."}
+            : "Funds whose cost we do not have are left out."}
         </p>
       )}
     </div>

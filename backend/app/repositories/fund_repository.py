@@ -127,8 +127,10 @@ def _recent_growth_3y(db: Session):
 
 
 def _recent_fees(db: Session):
-    """scheme_id, direct_total per scheme."""
-    return db.query(SchemeExpenseRatio.scheme_id, SchemeExpenseRatio.direct_total).filter(
+    """scheme_id, direct_total, direct_base per scheme."""
+    return db.query(
+        SchemeExpenseRatio.scheme_id, SchemeExpenseRatio.direct_total, SchemeExpenseRatio.direct_base
+    ).filter(
         SchemeExpenseRatio.as_of_date >= date.today() - FEES_MAX_AGE
     )
 
@@ -139,8 +141,10 @@ def get_growth_3y(db: Session, scheme_ids: list[int]) -> dict[int, tuple[float, 
     return {scheme_id: (float(pct), start, end) for scheme_id, pct, start, end in rows}
 
 
-def get_direct_fees(db: Session, scheme_ids: list[int]) -> dict[int, float]:
-    return dict(_recent_fees(db).filter(SchemeExpenseRatio.scheme_id.in_(scheme_ids)).tuples())
+def get_direct_fees(db: Session, scheme_ids: list[int]) -> dict[int, tuple[float, float]]:
+    """{scheme id: (total yearly cost, the fund house's own fee within it)}, in per cent."""
+    rows = _recent_fees(db).filter(SchemeExpenseRatio.scheme_id.in_(scheme_ids))
+    return {scheme_id: (total, base) for scheme_id, total, base in rows}
 
 
 def _filtered_schemes(

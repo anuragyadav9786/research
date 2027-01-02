@@ -18,7 +18,7 @@ const PAGE_SIZE = 50;
 
 const SORTS = [
   ["growth", "Growth"],
-  ["fee", "Lowest fee"],
+  ["fee", "Lowest cost"],
 ] as const;
 
 export default async function ResearchPage({
@@ -128,7 +128,7 @@ export default async function ResearchPage({
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
-          <p className="mt-1 text-slate-400">Search by name, or narrow the list by kind, past growth and yearly fee.</p>
+          <p className="mt-1 text-slate-400">Search by name, or narrow the list by kind, past growth and yearly cost.</p>
         </div>
 
         {discover ? (
@@ -276,7 +276,7 @@ export default async function ResearchPage({
             {funds.length === 0 ? (
               <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
                 {minGrowth || maxFee
-                  ? "No fund fits everything you picked. Try a lower growth, a higher fee or another kind of fund."
+                  ? "No fund fits everything you picked. Try a lower growth, a higher cost or another kind of fund."
                   : "No fund found. Try fewer words, such as the fund house name."}
               </p>
             ) : (
@@ -294,7 +294,7 @@ export default async function ResearchPage({
                         </span>
                         {fund.amc_name}
                       </span>
-                      <FundFigures growth={fund.growth_3y_pct} fee={fund.fee_pct} />
+                      <FundFigures growth={fund.growth_3y_pct} fee={fund.fee_pct} ownFee={fund.own_fee_pct} />
                     </Link>
                   </li>
                 ))}

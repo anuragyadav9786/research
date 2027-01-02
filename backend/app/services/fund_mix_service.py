@@ -33,7 +33,7 @@ def mix_fund(db: Session, scheme: Scheme, variant: SchemeVariant) -> dict:
         "name": scheme.name,
         "category": scheme.category,
         "history_pending": bool(variant.amfi_code) and variant.nav_history_backfilled_at is None,
-        "fee_pct": fund_repository.get_direct_fees(db, [scheme.id]).get(scheme.id),
+        "fee_pct": fund_repository.get_direct_fees(db, [scheme.id]).get(scheme.id, (None, None))[0],
         "holdings_date": snapshot.as_of_date if rows else None,
         "holds_funds": in_funds > MOSTLY_PCT,
         "holdings": [

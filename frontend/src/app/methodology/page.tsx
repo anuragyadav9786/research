@@ -63,11 +63,13 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
-        <Section title="Yearly fees">
+        <Section title="Yearly costs">
           <p>
-            A fund&rsquo;s yearly fee (its total expense ratio) comes from the figures AMFI publishes for every fund
+            A fund&rsquo;s yearly cost (its total expense ratio) comes from the figures AMFI publishes for every fund
             house, checked once a day. The total is made of the fund house&rsquo;s own fee, the cost of the
-            fund&rsquo;s buying and selling, and taxes. A fund whose fee AMFI does not report, or reports as zero, is
+            fund&rsquo;s buying and selling, and taxes. We always show the total and split it into the fund house&rsquo;s own
+            fee and the rest. AMFI states every part as a yearly rate. A new fund&rsquo;s first purchases can therefore
+            look very large for a while, although its own fee has not changed. A fund whose fee AMFI does not report, or reports as zero, is
             shown as having no fee information, never as free.
           </p>
         </Section>

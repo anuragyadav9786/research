@@ -119,8 +119,14 @@ def _fund_list_items(db: Session, schemes: list[Scheme]) -> list[FundListItem]:
         return cagr(100, 100 + total_pct, (end - start).days / 365.25) * 100
 
     return [
-        FundListItem(**_fund_summary(s).model_dump(), growth_3y_pct=yearly_growth(s.id), fee_pct=fees.get(s.id))
+        FundListItem(
+            **_fund_summary(s).model_dump(),
+            growth_3y_pct=yearly_growth(s.id),
+            fee_pct=total,
+            own_fee_pct=own,
+        )
         for s in schemes
+        for total, own in [fees.get(s.id, (None, None))]
     ]
 
 
