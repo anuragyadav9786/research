@@ -34,7 +34,7 @@ def get_market_pulse(db: Session = Depends(get_db)) -> dict:
 def get_index_months(db: Session = Depends(get_db)) -> dict:
     index = db.query(Benchmark).filter(Benchmark.name == market_pulse_service.MARKET_INDEX).first()
     if index is None:
-        return {"first_month": None, "prices": []}
+        return {"first_month": None, "prices": [], "month_ends": {"first_month": None, "prices": []}}
     index_id = index.id
     # The same top-up a fund measured against this index triggers when opened.
     ensure_benchmark_history(db, index, FIRST_DAY.date(), date.today())
