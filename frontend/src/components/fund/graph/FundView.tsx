@@ -6,9 +6,10 @@ import { FundGraph } from "./FundGraph";
 import { LoadHistory } from "@/components/fund/LoadHistory";
 import { SaveFundButton } from "@/components/fund/SaveFundButton";
 import { ShareFundButton } from "@/components/fund/ShareFundButton";
-import { ApiError, getFundNavHistory, getFundPortfolio } from "@/lib/api";
+import { ApiError, getFundNavHistory } from "@/lib/api";
 import { benchmarkSpan, prepareFundGraph } from "@/lib/fundGraph";
 import { fundImageFacts } from "@/lib/fundImage";
+import type { GraphView } from "@/lib/fundShare";
 import type { FundDetail, NavHistoryResponse } from "@/types/fund";
 
 /** "Nifty 500" for "Nifty 500 TRI". Names made of several indexes are too
@@ -19,16 +20,13 @@ function shortBenchmark(name: string | null): string {
 }
 
 /** The whole fund page: one graph, the figures for its months, a few facts. */
-export async function FundView({ fund, pending }: { fund: FundDetail; pending: boolean }) {
-  // Only the shared picture uses what the fund owns.
-  const portfolioLoading = getFundPortfolio(fund.id).catch(() => null);
+export async function FundView({ fund, pending, opening }: { fund: FundDetail; pending: boolean; opening: Partial<GraphView> }) {
   let history: NavHistoryResponse | null = null;
   try {
     if (!pending) history = await getFundNavHistory(fund.id);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 404)) throw err;
   }
-  const portfolio = await portfolioLoading;
   const data = history && prepareFundGraph(history);
   const benchmark = history?.benchmark_name ?? fund.benchmark_name;
   const hasBenchmark = data !== null && benchmarkSpan(data.months) !== null;
@@ -43,14 +41,14 @@ export async function FundView({ fund, pending }: { fund: FundDetail; pending: b
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{fund.scheme_name}</h1>
         <div className="flex gap-2">
           <SaveFundButton fund={{ id: fund.id, name: fund.scheme_name, category: fund.category }} />
-          <ShareFundButton facts={fundImageFacts(fund, portfolio)} />
+          <ShareFundButton facts={fundImageFacts(fund, benchmark)} />
         </div>
       </div>
 
       {pending ? (
         <LoadHistory fundId={fund.id} />
       ) : hasMonths ? (
-        <FundGraph data={data} benchmark={shortBenchmark(benchmark)} />
+        <FundGraph data={data} benchmark={shortBenchmark(benchmark)} opening={opening} />
       ) : (
         <p className="rounded-3xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
           {history && history.fund_points.length > 0
