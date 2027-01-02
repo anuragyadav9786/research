@@ -10,7 +10,7 @@ const RIGHT = 8;
 /** Trading days an arrow key moves: about two weeks. */
 const KEY_MOVE = 10;
 
-function axisMoney(value: number): string {
+export function axisMoney(value: number): string {
   if (value >= 1e7) return `₹${Number((value / 1e7).toFixed(2))} Cr`;
   if (value >= 1e5) return `₹${Number((value / 1e5).toFixed(2))} L`;
   return value === 0 ? "0" : `₹${value.toLocaleString("en-IN")}`;

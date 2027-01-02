@@ -8,7 +8,7 @@ const FOOTER_LINKS = [
   { href: "/portfolio", label: "Portfolio" },
   { href: "/calculators", label: "Calculators" },
   { href: "/market", label: "Market Pulse" },
-  { href: "/saved", label: "Saved funds" },
+  { href: "/saved", label: "Saved" },
   { href: "/learn", label: "Learn" },
   { href: "/methodology", label: "Data & Methodology" },
   { href: "/why-thinkfin", label: "Why ThinkFin?" },

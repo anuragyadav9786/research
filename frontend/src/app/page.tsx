@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Briefcase, GitCompare, Target, TrendingUp } from "lucide-react";
+import { Briefcase, GitCompare, PieChart, Target, TrendingUp } from "lucide-react";
 
 import { HomeGame } from "@/components/home/HomeGame";
 import { HomeSearch } from "@/components/home/HomeSearch";
@@ -30,6 +30,7 @@ const QUESTIONS = [
   { href: "/research/compare", title: "How do these two funds differ?", text: "Put them side by side", icon: GitCompare, tint: "bg-violet-600 text-[#ffffff]" },
   { href: "/portfolio", title: "What do I really own?", text: "Upload your statement", icon: Briefcase, tint: "bg-emerald-600 text-[#ffffff]" },
   { href: "/calculators/goal", title: "How much should I save each month?", text: "Work it out from your goal", icon: Target, tint: "bg-amber-500 text-white" },
+  { href: "/portfolio/build", title: "How would my funds have done together?", text: "Build a portfolio and test it on past prices", icon: PieChart, tint: "bg-rose-600 text-[#ffffff]" },
 ];
 
 const kind = (group: string) => `/research?${new URLSearchParams({ group })}`;
@@ -93,7 +94,7 @@ export default async function Home() {
           <h2 className={HEADING}>What do you want to know?</h2>
           <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
             {QUESTIONS.map((card) => (
-              <Link key={card.href} href={card.href} className={`flex items-center gap-3.5 ${CARD}`}>
+              <Link key={card.href} href={card.href} className={`flex items-center gap-3.5 sm:last:odd:col-span-2 ${CARD}`}>
                 <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl ${card.tint}`}>
                   <card.icon aria-hidden="true" className="h-5 w-5" />
                 </span>

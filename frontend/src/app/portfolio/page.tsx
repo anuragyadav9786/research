@@ -1,4 +1,6 @@
+import { PieChart } from "lucide-react";
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 import { ViewSwitch } from "@/components/fund/ViewSwitch";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -33,6 +35,17 @@ export default async function PortfolioPage({
         </div>
 
         <PortfolioHome view={view} />
+
+        <Link
+          href="/portfolio/build"
+          className="flex items-center gap-4 rounded-[28px] border border-slate-800 bg-[var(--surface-1)] p-5 hover:border-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:p-6"
+        >
+          <PieChart aria-hidden="true" className="h-8 w-8 flex-none text-indigo-500" />
+          <span>
+            <span className="block text-lg font-bold">No statement? Build a portfolio</span>
+            <span className="block text-slate-400">Pick any funds and see how they would have done together.</span>
+          </span>
+        </Link>
 
         <p className="text-center text-xs text-slate-500">Information, not investment advice.</p>
       </main>

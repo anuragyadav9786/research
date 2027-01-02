@@ -37,8 +37,8 @@ const SECTIONS: PlainSection[] = [
     title: "What stays in your browser",
     body: (
       <p>
-        Funds you save are kept in your own browser. One cookie remembers whether you chose the Simple or Detailed view.
-        Clearing your browser data removes both.
+        Funds and portfolios you save, and a portfolio you are still building, are kept in your own browser. One cookie remembers whether you chose the Simple or Detailed view.
+        Clearing your browser data removes all of these.
       </p>
     ),
   },

@@ -1,6 +1,6 @@
 import type { MixFund, MonthlyPrices } from "@/types/fundMix";
 
-/** The sums behind "Test a mix of funds". They run in the browser, so changing
+/** The sums behind "Build a portfolio". They run in the browser, so changing
  * a share or an amount asks the server for nothing. */
 
 export const MAX_FUNDS = 5;
@@ -33,29 +33,39 @@ export const lastMonth = (series: Series): Month => series.first + series.prices
 
 /* ---- Shares ---- */
 
-/** The most the fund at `i` can take: what the funds above it leave. */
-export const roomFor = (shares: number[], i: number) => 100 - shares.slice(0, i).reduce((sum, s) => sum + s, 0);
-
-/** A change never touches the funds above. More comes out of the last fund
- * first, then the one above it; less goes to the last fund. `before` is the mix
- * when the slide began, so sliding back puts everything back. */
-export function withShare(before: number[], i: number, wanted: number): number[] {
-  const shares = [...before];
-  const last = shares.length - 1;
-  shares[i] = Math.max(0, Math.min(roomFor(before, i), Math.round(wanted) || 0));
-  let extra = shares[i] - before[i];
-  if (extra < 0) shares[last] -= extra;
-  for (let j = last; j > i && extra > 0; j--) {
-    const taken = Math.min(extra, shares[j]);
-    shares[j] -= taken;
-    extra -= taken;
-  }
-  return shares;
-}
-
 /** Whole numbers that add up to 100, any remainder going to the first funds. */
 export const equalShares = (count: number) =>
   Array.from({ length: count }, (_, i) => Math.floor(100 / count) + (i < 100 % count ? 1 : 0));
+
+export const sumOf = (shares: number[]) => shares.reduce((sum, share) => sum + share, 0);
+
+/** The same proportions in whole numbers that add up to `total`. What rounding
+ * down leaves over goes to the shares that lost the most by it. */
+export function fitShares(shares: number[], total = 100): number[] {
+  const sum = sumOf(shares);
+  if (sum === 0) return shares.length ? fitShares(shares.map(() => 1), total) : [];
+  const exact = shares.map((share) => (share * total) / sum);
+  const fitted = exact.map(Math.floor);
+  const mostLost = exact.map((share, i) => ({ i, lost: share - fitted[i] })).sort((a, b) => b.lost - a.lost || a.i - b.i);
+  const left = total - sumOf(fitted);
+  for (const { i } of mostLost.slice(0, left)) fitted[i] += 1;
+  return fitted;
+}
+
+/** Makes room for one more fund with an equal part, keeping the others in
+ * proportion to each other. */
+export function withNewFund(shares: number[]): number[] {
+  if (shares.length === 0) return [100];
+  const part = Math.round(100 / (shares.length + 1));
+  return [...fitShares(shares, 100 - part), part];
+}
+
+export const SHARE_STEP = 5;
+/** The next multiple of five up or down, so 33% goes to 35% or 30%. */
+export function stepShare(share: number, up: boolean): number {
+  const next = up ? Math.floor(share / SHARE_STEP) + 1 : Math.ceil(share / SHARE_STEP) - 1;
+  return Math.max(0, Math.min(100, next * SHARE_STEP));
+}
 
 /* ---- Results ---- */
 
@@ -87,7 +97,7 @@ export function putIn(plan: Plan, months: number): number {
 }
 
 const priceIn = ({ first, prices }: Series, month: Month) => prices[month - first];
-const totalShare = (mix: Part[]) => mix.reduce((sum, part) => sum + part.share, 0);
+const totalShare = (mix: Part[]) => sumOf(mix.map((part) => part.share));
 
 /** The monthly rate at which the payments grow to `value`, found by halving. */
 function yearlyRate(plan: Plan, months: number, value: number): number {
@@ -118,6 +128,41 @@ export function run(mix: Part[], plan: Plan, start: Month, months: number): Run 
   }
   const yearly = plan.way === "once" ? (value / plan.amount) ** (12 / months) - 1 : yearlyRate(plan, months, value);
   return { start, value, yearly: yearly * 100 };
+}
+
+/** What the money was worth at the start of each month, from `start` on. With
+ * monthly investing it opens at nothing, and each figure is from just before
+ * that month's payment. The last one is what `run` gives. */
+export function growth(mix: Part[], plan: Plan, start: Month, months: number): number[] {
+  const total = totalShare(mix);
+  const values: number[] = Array(months + 1).fill(0);
+  for (const { series, share } of mix) {
+    let units = plan.way === "once" ? (plan.amount * share) / total / priceIn(series, start) : 0;
+    for (let k = 0; k <= months; k++) {
+      const price = priceIn(series, start + k);
+      values[k] += units * price;
+      if (plan.way !== "once") units += (paid(plan, k) * share) / total / price;
+    }
+  }
+  return values;
+}
+
+export interface Piece {
+  putIn: number;
+  value: number;
+  /** Its part of the whole at the end, in per cent. */
+  nowPct: number;
+}
+
+/** What each fund did with its own part of the money. */
+export function pieces(mix: Part[], plan: Plan, start: Month, months: number): Piece[] {
+  const total = totalShare(mix);
+  const each = mix.map((part) => {
+    const own = { ...plan, amount: (plan.amount * part.share) / total };
+    return { putIn: putIn(own, months), value: own.amount > 0 ? run([part], own, start, months).value : 0 };
+  });
+  const value = each.reduce((sum, piece) => sum + piece.value, 0);
+  return each.map((piece) => ({ ...piece, nowPct: (piece.value / value) * 100 }));
 }
 
 /** One result for every start month from `from` that has ended by `end`. */
@@ -406,6 +451,8 @@ export interface Settings {
 export const START_AMOUNTS: Record<Way, number> = { once: 300000, monthly: 5000, rising: 5000 };
 export const MAX_AMOUNT = 1e8;
 
+export const BUILDER = "/portfolio/build";
+
 /** Reads "?funds=12-40,7-60&way=once&amount=300000&years=5". Anything that
  * does not make sense is ignored. */
 export function readSettings(params: Record<string, string | string[] | undefined>): Settings {
@@ -422,7 +469,8 @@ export function readSettings(params: Record<string, string | string[] | undefine
     })
     .map(([id, share]) => ({ id, share }))
     .slice(0, MAX_FUNDS);
-  if (funds.reduce((sum, f) => sum + f.share, 0) !== 100) {
+  // Shares that do not make 100 yet are kept: someone may still be at it.
+  if (sumOf(funds.map((f) => f.share)) === 0) {
     const shares = equalShares(funds.length);
     funds = funds.map((f, i) => ({ ...f, share: shares[i] }));
   }
@@ -438,6 +486,6 @@ export function readSettings(params: Record<string, string | string[] | undefine
 }
 
 export function mixPath({ funds, way, amount, years }: Settings): string {
-  if (funds.length === 0) return "/portfolio/mix";
-  return `/portfolio/mix?funds=${funds.map((f) => `${f.id}-${f.share}`).join(",")}&way=${way}&amount=${amount}&years=${years}`;
+  if (funds.length === 0) return BUILDER;
+  return `${BUILDER}?funds=${funds.map((f) => `${f.id}-${f.share}`).join(",")}&way=${way}&amount=${amount}&years=${years}`;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PieChart } from "lucide-react";
 
 import { ClosedSections } from "./ClosedSections";
 import { FundFacts } from "./FundFacts";
@@ -48,6 +49,16 @@ export async function FundView({ fund, pending, opening }: { fund: FundDetail; p
           <ShareFundButton facts={fundImageFacts(fund, benchmark)} />
         </div>
       </div>
+      {hasMonths && (
+        <Link
+          href={`/portfolio/build?add=${fund.id}`}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-700 bg-[var(--surface-1)] px-5 text-sm font-semibold hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <PieChart aria-hidden="true" className="h-4 w-4 text-indigo-500" />
+          Add to a portfolio
+        </Link>
+      )}
 
       {pending ? (
         <LoadHistory fundId={fund.id} />

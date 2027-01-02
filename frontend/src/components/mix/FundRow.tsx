@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 import type { PickedFund } from "@/components/fund/FundSearchBox";
+import { stepShare } from "@/lib/fundMix";
 import { plainCategory } from "@/lib/plainCategory";
 import type { FundState } from "@/lib/useMixData";
 import { FundPicker } from "./FundPicker";
@@ -12,7 +13,7 @@ import { FundPicker } from "./FundPicker";
 function ShareBox({ label, value, onSet }: { label: string; value: number; onSet: (share: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
-    if (draft !== null && draft !== "" && Number(draft) !== value) onSet(Number(draft));
+    if (draft !== null && draft !== "" && Number(draft) !== value) onSet(Math.min(100, Number(draft)));
     setDraft(null);
   };
   return (
@@ -35,17 +36,26 @@ function ShareBox({ label, value, onSet }: { label: string; value: number; onSet
   );
 }
 
+function StepButton({ label, sign, disabled, onClick }: { label: string; sign: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="h-11 w-11 flex-none rounded-full bg-slate-900 text-xl font-bold text-indigo-500 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40"
+    >
+      {sign}
+    </button>
+  );
+}
+
 export function FundRow({
   name,
   state,
   share,
-  room,
-  only,
-  last,
   chosen,
-  onSlide,
-  onSlideEnd,
-  onType,
+  onShare,
   onSwap,
   onRemove,
   onRetry,
@@ -53,14 +63,8 @@ export function FundRow({
   name: string;
   state: FundState | undefined;
   share: number;
-  /** The most this fund can take, or null when nothing above limits it. */
-  room: number | null;
-  only: boolean;
-  last: boolean;
   chosen: number[];
-  onSlide: (share: number) => void;
-  onSlideEnd: () => void;
-  onType: (share: number) => void;
+  onShare: (share: number) => void;
   onSwap: (fund: PickedFund) => void;
   onRemove: () => void;
   onRetry: () => void;
@@ -107,7 +111,7 @@ export function FundRow({
                 </button>
               </>
             ) : fund ? (
-              (plainCategory(fund.category)?.label ?? fund.category) + (room !== null ? `, up to ${room}%` : "")
+              (plainCategory(fund.category)?.label ?? fund.category)
             ) : (
               "Getting its past prices…"
             )}
@@ -122,32 +126,12 @@ export function FundRow({
           ×
         </button>
       </div>
-      {last ? (
-        <p className="mt-1 flex min-h-11 items-center justify-between gap-3 text-sm">
-          <span className="text-slate-400">
-            {only ? "All your money" : share > 0 ? "Takes what is left" : "Lower a fund above to give this one a share"}
-          </span>
-          <b className="text-base tabular-nums">{share}%</b>
-        </p>
-      ) : (
-        <div className="mt-1 flex items-center gap-3">
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={share}
-            aria-label={`Share of ${name}`}
-            aria-valuetext={`${share}%`}
-            onChange={(e) => onSlide(Number(e.target.value))}
-            onPointerUp={onSlideEnd}
-            onTouchEnd={onSlideEnd}
-            onKeyUp={onSlideEnd}
-            onBlur={onSlideEnd}
-            className="h-11 min-w-0 flex-1 cursor-pointer rounded-md accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          />
-          <ShareBox label={`Share of ${name}`} value={share} onSet={onType} />
-        </div>
-      )}
+      <div className="mt-2 flex items-center gap-2">
+        <StepButton label={`Less ${name}`} sign="−" disabled={share <= 0} onClick={() => onShare(stepShare(share, false))} />
+        <ShareBox label={`Share of ${name}`} value={share} onSet={onShare} />
+        <StepButton label={`More ${name}`} sign="+" disabled={share >= 100} onClick={() => onShare(stepShare(share, true))} />
+        {share === 0 && <span className="ml-1 text-sm text-slate-400">Left out for now</span>}
+      </div>
     </li>
   );
 }
