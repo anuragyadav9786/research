@@ -185,6 +185,7 @@ export const GUIDES: Guide[] = [
         text: [
           "Compare fees between funds of the same kind. Index funds are usually cheap because nobody picks the investments, and share funds usually cost more than lending funds.",
           "A low fee does not make a fund good, and a high one does not mean better results. Fees can change, so check the date beside the figure.",
+          "We split the yearly cost in two: the fund house's own fee, and the cost of buying and selling investments with taxes. The second part can be very high for a new fund, because it is buying everything for the first time.",
         ],
       },
     ],

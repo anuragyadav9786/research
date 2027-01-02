@@ -28,6 +28,8 @@ export interface FundSummary {
 export interface FundListItem extends FundSummary {
   growth_3y_pct: number | null;
   fee_pct: number | null;
+  /** The fund house's own part of fee_pct. Missing in an older kept answer. */
+  own_fee_pct?: number | null;
 }
 
 export interface AmfiBenchmarkReturns {
