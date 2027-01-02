@@ -9,11 +9,14 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getMarketMonths } from "@/lib/api";
 import { HIGHEST_RETURNS } from "@/lib/constants";
 import { monthsFromPrices, type StoryMonth } from "@/lib/monthStory";
+import { linkPreview } from "@/lib/site";
 
 export const metadata: Metadata = {
   // The layout's "./" turns into "/index" whenever Vercel makes this page
   // again, and search engines would then list the wrong address.
   alternates: { canonical: "/" },
+  // Shared scores lead here.
+  openGraph: linkPreview("/share-game.png"),
 };
 
 /** The market months on this page are made again at most this often. */
