@@ -49,6 +49,7 @@ test("a round always fits inside the months there are", () => {
   assert.equal(roundStart(12, 0.999), 0);
   assert.equal(roundStart(30, 0), 0);
   assert.equal(roundStart(30, 0.9999), 18);
+  assert.equal(roundStart(30, 0.9999, 6), 24, "a shorter round can start later");
 });
 
 test("no guessing for a fund that is new or hardly ever falls", () => {

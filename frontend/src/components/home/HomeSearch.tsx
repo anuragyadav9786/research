@@ -18,7 +18,7 @@ export function HomeSearch() {
   const { funds } = useFundSuggestions(useFundNames(used), query, SUGGESTIONS);
 
   return (
-    <div className="w-full max-w-2xl space-y-2">
+    <div className="relative w-full max-w-2xl">
       <form
         action="/research"
         role="search"
@@ -38,17 +38,17 @@ export function HomeSearch() {
         />
         <button
           type="submit"
-          aria-label="Search"
-          className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-indigo-500 text-[#ffffff] hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          className="flex h-12 flex-none items-center gap-2 rounded-full bg-indigo-500 px-4 font-semibold text-[#ffffff] hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           <Search aria-hidden="true" className="h-5 w-5" />
+          Search
         </button>
       </form>
 
       {funds && (
         <ul
           aria-label="Matching funds"
-          className="overflow-hidden rounded-2xl border border-slate-800 bg-[var(--surface-1)] text-left shadow-lg"
+          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-slate-800 bg-[var(--surface-1)] text-left shadow-lg"
         >
           {funds.length === 0 && (
             <li className="px-5 py-3 text-sm text-slate-400">No fund found. Try fewer words, such as the fund house name.</li>
