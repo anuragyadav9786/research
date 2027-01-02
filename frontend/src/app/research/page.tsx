@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { FigureFilters } from "@/components/fund/FigureFilters";
-import { FundFigures } from "@/components/fund/FundFigures";
+import { FundFilters } from "@/components/fund/FundFilters";
+import { FundTable } from "@/components/fund/FundTable";
 import { ExploreResearchFilters } from "@/components/fund/ExploreResearchFilters";
 import { ApiError, countFunds, getCategories, getDiscoveredFunds, getDiscoveryFilters, listFunds } from "@/lib/api";
 import { MAX_FEES, MIN_GROWTHS, pickFigure } from "@/lib/fundFilters";
-import { categoryChip, categoryTint, plainCategory, plainGroup } from "@/lib/plainCategory";
+import { plainCategory } from "@/lib/plainCategory";
 
 export const metadata = {
   title: "Find a fund — ThinkFin",
@@ -16,10 +16,7 @@ export const metadata = {
 
 const PAGE_SIZE = 50;
 
-const SORTS = [
-  ["growth", "Growth"],
-  ["fee", "Lowest fee"],
-] as const;
+const SORTS = ["growth", "fee"];
 
 export default async function ResearchPage({
   searchParams,
@@ -42,33 +39,11 @@ export default async function ResearchPage({
   const maxFee = pickFigure(MAX_FEES, fee);
   const page = Math.max(1, Number(pageParam) || 1);
 
-  const sort = SORTS.find(([key]) => key === sortParam)?.[0];
+  const sort = SORTS.find((key) => key === sortParam);
 
   const { filters: discoveryFilters } = await getDiscoveryFilters().catch(() => ({ filters: [] }));
 
   const { groups } = await getCategories().catch(() => ({ groups: [] }));
-  const activeGroup = groups.find((g) => g.group === group);
-
-  function categoryUrl(nextGroup?: string, nextSub?: string) {
-    const qs = new URLSearchParams();
-    if (search) qs.set("search", search);
-    if (amc) qs.set("amc", amc);
-    if (nextGroup) qs.set("group", nextGroup);
-    if (nextSub) qs.set("sub", nextSub);
-    if (sort) qs.set("sort", sort);
-    if (minGrowth) qs.set("growth", String(minGrowth));
-    if (maxFee) qs.set("fee", String(maxFee));
-    const query = qs.toString();
-    return query ? `/research?${query}` : "/research";
-  }
-
-  function chipClass(active: boolean) {
-    return `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-      active
-        ? "border-indigo-500 bg-indigo-500 font-semibold text-[#ffffff]"
-        : "border-slate-800 bg-[var(--surface-1)] text-slate-300 hover:border-slate-700"
-    }`;
-  }
 
   const plainLabel = (raw: string) => plainCategory(raw)?.label ?? raw;
 
@@ -106,7 +81,7 @@ export default async function ResearchPage({
         .then((r) => r.count)
         .catch(() => null);
 
-  function pageUrlFor(targetPage: number, targetSort: string | undefined = sort) {
+  function pageUrlFor(targetPage: number) {
     const qs = new URLSearchParams();
     if (search) qs.set("search", search);
     if (category) qs.set("category", category);
@@ -115,7 +90,7 @@ export default async function ResearchPage({
     if (amc) qs.set("amc", amc);
     if (minGrowth) qs.set("growth", String(minGrowth));
     if (maxFee) qs.set("fee", String(maxFee));
-    if (targetSort) qs.set("sort", targetSort);
+    if (sort) qs.set("sort", sort);
     if (targetPage > 1) qs.set("page", String(targetPage));
     const query = qs.toString();
     return query ? `/research?${query}` : "/research";
@@ -126,10 +101,7 @@ export default async function ResearchPage({
       <SiteHeader active="research" />
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
-          <p className="mt-1 text-slate-400">Search by name, or narrow the list by kind, past growth and yearly fee.</p>
-        </div>
+        <h1 className="text-3xl font-bold tracking-tight">Find a fund</h1>
 
         {discover ? (
           <div className="space-y-4">
@@ -208,70 +180,27 @@ export default async function ResearchPage({
               {sort && <input type="hidden" name="sort" value={sort} />}
             </form>
 
-            <FigureFilters minGrowth={minGrowth} maxFee={maxFee} />
+            <FundFilters
+              groups={groups}
+              current={{ group, sub, category, sort, growth: minGrowth?.toString(), fee: maxFee?.toString() }}
+              searching={Boolean(search)}
+            />
 
-            {groups.length > 0 && (
-              <nav aria-label="Kinds of fund" className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  <Link href={categoryUrl()} className={chipClass(!group && !category)}>
-                    All kinds
-                  </Link>
-                  {groups.map((g) => (
-                    <Link key={g.group} href={categoryUrl(g.group)} className={chipClass(g.group === group)}>
-                      {plainGroup(g.group)}
-                    </Link>
-                  ))}
-                </div>
-                {activeGroup && (
-                  <div className="flex flex-wrap gap-2 rounded-2xl bg-slate-900 p-3">
-                    {activeGroup.sub_categories.map((c) => (
-                      <Link
-                        key={c.name}
-                        href={categoryUrl(activeGroup.group, c.name === sub ? undefined : c.name)}
-                        className={chipClass(c.name === sub)}
-                      >
-                        {categoryChip(activeGroup.group, c.name)}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </nav>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
+            <div className="flex items-baseline justify-between gap-4 text-sm text-slate-400">
               <p aria-live="polite">
-                {total !== null && `${total.toLocaleString("en-IN")} fund${total === 1 ? "" : "s"}`}
+                <b className="text-base text-slate-100">{total !== null && `${total.toLocaleString("en-IN")} fund${total === 1 ? "" : "s"}`}</b>
                 {amc && ` from fund houses matching “${amc}”`}
                 {page > 1 && ` · page ${page}`}
+                {funds.length > 0 && (
+                  <span className="block">Direct plan. Past growth does not tell you future growth.</span>
+                )}
               </p>
               {(search || category || group || amc || minGrowth || maxFee) && (
-                <Link href="/research" className="underline underline-offset-4 hover:text-slate-200">
+                <Link href="/research" className="flex-none underline underline-offset-4 hover:text-slate-200">
                   Clear all
                 </Link>
               )}
             </div>
-
-            {funds.length > 0 && (
-              <div className="space-y-2">
-                <nav aria-label="Sort funds" className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-sm text-slate-400">Sort by</span>
-                  {/* "" rather than undefined, which would keep the current sort. */}
-                  {[["", search ? "Best match" : "Name"] as const, ...SORTS].map(([key, label]) => (
-                    <Link
-                      key={key}
-                      href={pageUrlFor(1, key)}
-                      aria-current={key === (sort ?? "") ? "true" : undefined}
-                      className={chipClass(key === (sort ?? ""))}
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </nav>
-                <p className="text-sm text-slate-500">
-                  Figures are for the Direct plan. Past growth does not tell you future growth.
-                </p>
-              </div>
-            )}
 
             {funds.length === 0 ? (
               <p className="rounded-2xl border border-slate-800 bg-[var(--surface-1)] p-6 text-slate-400">
@@ -280,25 +209,7 @@ export default async function ResearchPage({
                   : "No fund found. Try fewer words, such as the fund house name."}
               </p>
             ) : (
-              <ul className="space-y-2">
-                {funds.map((fund) => (
-                  <li key={fund.id}>
-                    <Link
-                      href={`/research/${fund.id}`}
-                      className="block rounded-2xl border border-slate-800 bg-[var(--surface-1)] px-5 py-4 transition-colors hover:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                      <span className="block font-semibold">{fund.scheme_name}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${categoryTint(fund.category)}`}>
-                          {plainLabel(fund.category)}
-                        </span>
-                        {fund.amc_name}
-                      </span>
-                      <FundFigures growth={fund.growth_3y_pct} fee={fund.fee_pct} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <FundTable funds={funds} />
             )}
           </>
         )}

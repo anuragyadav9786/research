@@ -27,22 +27,6 @@ export function plainCategory(category: string): { label: string; description: s
   return match ? { label: match[1], description: match[2] } : null;
 }
 
-const TINTS: [RegExp, string][] = [
-  [/^(Gold|Mixed)$/, "bg-amber-900 text-amber-300"],
-  [/^Silver$/, "bg-slate-800 text-slate-300"],
-  [/^Follows an index$/, "bg-sky-100 text-sky-800"],
-  [/lending$/i, "bg-violet-100 text-violet-700"],
-  [/^(Fund of funds|Arbitrage)$/, "bg-fuchsia-100 text-fuchsia-800"],
-];
-
-/** A label's colours by broad kind of fund. Funds that buy company shares,
- * and anything unknown, get the site's blue. Green and orange are left out
- * because they mean gains and falls. */
-export function categoryTint(category: string): string {
-  const label = plainCategory(category)?.label ?? "";
-  return TINTS.find(([pattern]) => pattern.test(label))?.[1] ?? "bg-indigo-900 text-indigo-300";
-}
-
 const PLAIN_GROUPS: Record<string, string> = {
   Equity: "Company shares",
   Hybrid: "Mixed",
