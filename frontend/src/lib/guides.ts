@@ -11,6 +11,42 @@ export interface Guide {
  * limits that SEBI changes are described, not quoted. */
 export const GUIDES: Guide[] = [
   {
+    slug: "why-look-at-months",
+    title: "Why look at months, not one yearly number?",
+    summary: "What “12% a year” leaves out, and how to read a fund month by month instead.",
+    sections: [
+      {
+        title: "One number hides the ride",
+        text: [
+          "Most places describe a fund with one number, such as “12% a year”. It sounds as if the money grows a little every month. It almost never does.",
+          "Think of a school report that shows only your average mark. Two students can have the same average when one scored about the same in every test and the other went from top to bottom and back. The average cannot tell you which is which. The separate marks can.",
+        ],
+      },
+      {
+        title: "The number can change when nothing happened",
+        text: [
+          "“Last 1 year” always means the 12 months up to today. Every month, a new month comes in and the oldest one drops out. This is called a trailing return.",
+          "Say a fund fell 10% in January and then did not move at all. At the end of December its 1-year return is −10%. One month later January drops out, and the 1-year return is 0%. The fund looks much better, but it did nothing.",
+        ],
+      },
+      {
+        title: "How to read the months",
+        text: [
+          "Each bar on a fund's page is one month. Green means it went up and orange means it went down.",
+          "Ask three things. How many months went down? How bad was the worst one? Could you have left your money alone through it?",
+        ],
+      },
+      {
+        title: "What months cannot tell you",
+        text: [
+          "One good or bad month says very little, so look at many of them together. More up months do not always mean more money, either: one big fall can undo several small rises.",
+          "So use the months to understand the ride, and the total to see where it ended. Neither one tells you what will happen next.",
+        ],
+      },
+    ],
+    next: { href: "/learn/guess-the-month", label: "Can you guess the next month?" },
+  },
+  {
     slug: "monthly-saving-sip",
     title: "What is an SIP?",
     summary: "How investing a fixed amount every month works, and what it can and cannot do for you.",

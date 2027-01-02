@@ -24,8 +24,8 @@ export function ClosedSections({ data, benchmark }: { data: FundGraphData; bench
           <thead className="align-bottom">
             <tr>
               <th scope="col" className="text-left">Year</th>
-              <th scope="col">Positive months</th>
-              <th scope="col">Negative months</th>
+              <th scope="col">Months up</th>
+              <th scope="col">Months down</th>
               <th scope="col">Worst month</th>
               <th scope="col">Best month</th>
             </tr>
@@ -51,6 +51,14 @@ export function ClosedSections({ data, benchmark }: { data: FundGraphData; bench
           <b>Each bar</b> is the change from the last price of the month before to the last price of that month. The first
           one is {monthName(months[0].key)}, because our first price is from {dayName(data.firstDay)}. A month is added once
           it has ended.
+        </p>
+        <p>
+          <b>An average up month</b> adds up only the months that went up and divides by how many there were. An average down
+          month does the same with the months that went down. Both are shown on ₹10,000.
+        </p>
+        <p>
+          <b>Live through it</b> picks 12 real months in a row, at random. Guessing &ldquo;down&rdquo; keeps your money out
+          for that month, and it earns nothing. Tax and exit charges are not counted.
         </p>
         {data.cut && (
           <p>
